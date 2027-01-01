@@ -112,6 +112,7 @@ type ToolMark struct {
 	Square bool   // how a handle looks
 	Turns  bool   // a handle is for its direction from the Middle of the Plane, see TurnStep
 	Along  bool   // a handle goes only along the X of the Plane, which then needs no Y
+	Over   bool   // a handle goes over what is under the pointer, in 3D
 }
 
 // ToolMarkKind says what a ToolMark is.

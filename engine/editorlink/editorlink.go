@@ -147,6 +147,9 @@ type Game interface {
 	// Surface returns the places at some points on the game's screen, as the children of an
 	// entity count them. It leaves out points where nothing is.
 	Surface(entity api.EntityID, at []api.Vec2, eye *scene.Eye) []api.Vec3
+	// PreviewSurface is Surface for the 3D world of a preview, as the editor sees it now. It can go
+	// through what is selected.
+	PreviewSurface(id int, at []api.Vec2, through bool) []api.Vec3
 	// Outline returns where an entity in the 3D world is seen, also from an eye. It is nil
 	// for others.
 	Outline(e *scene.Entity, eye *scene.Eye) *scene.Outline

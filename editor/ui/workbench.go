@@ -22,6 +22,7 @@ import (
 type work interface {
 	ShowPreview(show protocol.ShowPreview)
 	UseTool(at session.ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string))
+	TouchPreview(at []api.Vec2, through bool, touched func(places []api.Vec3))
 	EditData(at session.Place, edits ...data.Edit) error
 	AddPart(owner api.DataID, path api.FieldPath) (key api.EntryKey, err error)
 	Nudge(do func())

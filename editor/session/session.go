@@ -157,8 +157,7 @@ type Session struct {
 	thumbnail   protocol.DrawThumbnail // has a File until the game has drawn it
 	pick        question[*protocol.Placement]
 	measure     question[scene.Extent]
-	touch       question[[]api.Vec3]
-	lastTool    int // of all workbenches
+	lastAsked   int // the last ID of a UseTool, Touch or TouchPreview, of all workbenches
 	data        gameData
 	components  *scene.Catalogue // of the engine, and of the newest game that has run
 	comments    project.Comments // never changed in place, because views share it
@@ -587,7 +586,7 @@ func (s *Session) handle(from *game, m protocol.Message) {
 		answer(s, from, &s.measure, m.ID, m.Extent)
 		return
 	case protocol.Touched:
-		answer(s, from, &s.touch, m.ID, m.Places)
+		s.answerTouch(from, m)
 		return
 	case protocol.ToolUsed:
 		s.answerTool(from, m)

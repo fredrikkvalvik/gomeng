@@ -38,6 +38,7 @@ func (noProject) Edit(scene.Edit) error                                         
 func (noProject) Pick(api.Vec2, func(*protocol.Placement))                                    {}
 func (noProject) Measure(func(scene.Extent))                                                  {}
 func (noProject) UseTool(session.ToolPlace, api.ToolCall, bool, func(api.ToolAnswer, string)) {}
+func (noProject) TouchPreview([]api.Vec2, bool, func([]api.Vec3))                             {}
 func (noProject) Touch(api.EntityID, []api.Vec2, func([]api.Vec3))                            {}
 func (noProject) Add(session.New) (api.EntityID, error)                                       { return api.NoEntity, errNoProject }
 func (noProject) Duplicate(api.EntityID) (api.EntityID, error)                                { return api.NoEntity, errNoProject }

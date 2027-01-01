@@ -205,6 +205,10 @@ path = { bends = [{ along = 0.5, off = 0.25 }] }
 
 [[entry]]
 key = "arrow"
+`).With("data/camps.toml", `format = 1
+
+[[entry]]
+key = "north"
 `)
 
 // painted is a scene with only a map of 4 by 3 cells of 32 pixels, from the corner.
@@ -787,6 +791,24 @@ type Swing struct{ Far float64 }
 // Shot is an entry of the table shots.
 type Shot struct{ Path Path }
 
+// Camp is an entry of the table camps, with a tent and a path that stand on what is there.
+type Camp struct {
+	Tent script.Vec3
+	Path []script.Vec3
+}
+
+func pitchCamp(t *script.Tool, c *Camp) {
+	if tent := t.HandleOver("Tent", c.Tent); tent.Moved {
+		c.Tent = tent.At
+	}
+}
+
+func walkCamp(t *script.Tool, c *Camp) {
+	if stroke, drawn := t.Stroke3D(); drawn {
+		c.Path = stroke.Way
+	}
+}
+
 // Path is the type of a field, and has a tool of its own.
 type Path struct {
 	Bends []Bend
@@ -857,6 +879,10 @@ func init() {
 		w.Panel("Sums", sumsOfGate)
 	})
 	script.RegisterPreview(func(script.Preview, script.Ref[Shot]) {})
+	script.RegisterData("camps", func() Camp { return Camp{} })
+	script.RegisterPreview(func(script.Preview, script.Ref[Camp]) {})
+	script.RegisterTool("Pitch", pitchCamp)
+	script.RegisterTool("Walk", walkCamp)
 	script.RegisterPreview(func(script.Preview, script.Ref[Tower]) {}) // the fake game shows nothing in it
 	script.RegisterBlock("burn", func() Burn { return Burn{Seconds: 2} })
 	script.RegisterTool("Upgrade", upgrade)

@@ -61,6 +61,14 @@ func (t *Tool) Handle3D(name MarkName, at Vec3) Grip3D {
 	return t.handle(name, api.ToolMark{Points: []Vec3{at}})
 }
 
+// HandleOver shows a place in the 3D world that the user can drag over what is under the pointer,
+// such as a hill, or else over the ground. So something can be put on top of something else. The
+// drag goes through what the preview shows by the same name as the handle, with Show3D: that is what
+// the user drags. On the side of something steep, At is just inside of it.
+func (t *Tool) HandleOver(name MarkName, at Vec3) Grip3D {
+	return t.handle(name, api.ToolMark{Points: []Vec3{at}, Over: true})
+}
+
 // HandleOn shows a place that the user can drag on a plane. at and the At of the Grip count
 // in the steps of the plane, which works in 2D and in 3D. A plane that is seen from its side in 3D
 // has no handles, because nobody could drag them. A square handle looks different from the

@@ -303,12 +303,52 @@ func (g *game) Surface(entity api.EntityID, at []api.Vec2, eye *scene.Eye) (plac
 		}
 		return g.seen(o)
 	}
+	for _, place := range g.surfaceIn(s, lens, at, others, e.World3D().Origin()) {
+		places = append(places, back.Apply(place))
+	}
+	return places
+}
+
+// PreviewSurface is Surface for the 3D world of a preview, where the ground is at height 0. It can
+// go through what the preview shows by the name of something that is selected.
+func (g *game) PreviewSurface(id int, at []api.Vec2, through bool) []api.Vec3 {
+	i := slices.IndexFunc(g.previews.open, func(p *previewer) bool { return p.id == id })
+	if i < 0 {
+		return nil
+	}
+	p := g.previews.open[i]
+	if p.game == nil || p.game.current == nil || !p.framed || p.first.World == nil || p.problem != "" {
+		return nil
+	}
+	p.game.arrange()
+	lens := p.game.lensOf(p.view(g).Eye)
+	s, ok := p.game.sightOf(lens)
+	if !ok {
+		return nil
+	}
+	shapes := p.game.seen
+	if through {
+		shapes = func(e *scene.Entity) []shape {
+			for _, ref := range p.script.Held {
+				if held := p.game.Entity(ref.ID()); held != nil && (e == held || e.MovesWith(held)) {
+					return nil
+				}
+			}
+			return p.game.seen(e)
+		}
+	}
+	return p.game.surfaceIn(s, lens, at, shapes, api.Vec3{})
+}
+
+// surfaceIn returns the places in the 3D world at some points on the game's screen: on the closest
+// of the shapes, or else at the height of the ground. It leaves out points where nothing is.
+func (g *game) surfaceIn(s sight, lens lens, at []api.Vec2, shapes func(*scene.Entity) []shape, ground api.Vec3) (places []api.Vec3) {
 	parts := g.order(lens)
 	for _, p := range at {
-		if hits := g.seenAt(p, s, parts, others); len(hits) > 0 {
-			places = append(places, back.Apply(hits[0].place))
-		} else if on, ok := s.ray(p).Meets(e.World3D().Origin(), api.Vec3{Y: 1}); ok {
-			places = append(places, back.Apply(on))
+		if hits := g.seenAt(p, s, parts, shapes); len(hits) > 0 {
+			places = append(places, hits[0].place)
+		} else if on, ok := s.ray(p).Meets(ground, api.Vec3{Y: 1}); ok {
+			places = append(places, on)
 		}
 	}
 	return places

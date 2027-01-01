@@ -32,8 +32,8 @@ func (w *Workbench) UseTool(at ToolPlace, call api.ToolCall, try bool, answered 
 	if !w.isOpen() {
 		return
 	}
-	s.lastTool++
-	id := s.lastTool
+	s.lastAsked++
+	id := s.lastAsked
 	if w.toolUsed == nil {
 		w.toolUsed = map[int]func(protocol.ToolUsed){}
 	}
@@ -65,11 +65,10 @@ func (s *Session) giveUpTool() {
 		for _, used := range w.toolUsed {
 			go used(protocol.ToolUsed{Problem: "The game has stopped."})
 		}
-		w.toolUsed = nil
-	}
-	if touched := s.touch.answered; touched != nil {
-		s.touch.answered = nil
-		go touched(nil)
+		for _, touched := range w.touched {
+			go touched(nil)
+		}
+		w.toolUsed, w.touched = nil, nil
 	}
 }
 
@@ -92,16 +91,52 @@ func childrenOf(in *scene.Scene, entity api.EntityID) (all []api.ToolChild) {
 }
 
 // Touch finds the places at some points on the game's screen, as the children of an entity
-// count them. It calls touched later. Only the last Touch gets an answer.
+// count them. It calls touched later. Every Touch gets one answer, also when the game ends before.
 func (s *Session) Touch(entity api.EntityID, at []api.Vec2, touched func(places []api.Vec3)) {
+	s.askTouch(touched, func(id int) protocol.Message { return protocol.Touch{ID: id, Entity: entity, At: at} })
+}
+
+// TouchPreview is Touch for the 3D world of the preview that the workbench shows. It can go through
+// what is selected there, see protocol.TouchPreview.
+func (w *Workbench) TouchPreview(at []api.Vec2, through bool, touched func(places []api.Vec3)) {
+	w.askTouch(touched, func(id int) protocol.Message {
+		return protocol.TouchPreview{ID: id, Preview: w.id, At: at, Through: through}
+	})
+}
+
+// askTouch sends a question that Touched answers.
+func (w *Workbench) askTouch(touched func([]api.Vec3), question func(id int) protocol.Message) {
+	s := w.s
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	id := s.touch.ask(touched)
+	if !w.isOpen() {
+		return
+	}
+	s.lastAsked++
+	if w.touched == nil {
+		w.touched = map[int]func([]api.Vec3){}
+	}
+	w.touched[s.lastAsked] = touched
 	if s.game == nil {
 		s.giveUpTool()
 		return
 	}
-	s.send(protocol.Touch{ID: id, Entity: entity, At: at})
+	s.send(question(s.lastAsked))
+}
+
+func (s *Session) answerTouch(from *game, m protocol.Touched) {
+	s.mu.Lock()
+	var touched func([]api.Vec3)
+	for _, w := range s.all() {
+		if waits := w.touched[m.ID]; s.game == from && waits != nil {
+			touched = waits
+			delete(w.touched, m.ID)
+		}
+	}
+	s.mu.Unlock()
+	if touched != nil {
+		touched(m.Places)
+	}
 }
 
 func (s *Session) answerTool(from *game, m protocol.ToolUsed) {

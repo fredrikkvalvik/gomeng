@@ -75,6 +75,7 @@ type run struct {
 	pictures    int  // of the scene that the editor got
 	overlays    protocol.ShowOverlays
 	previews    map[int]protocol.ShowPreview // those that the editor shows, by their ID
+	hill        *scene.Box                   // what stands in all 3D previews, or nil
 	begun       int                          // how often one of them has begun
 	handles     []api.PreviewHandle          // in every preview
 	playing     bool
@@ -304,6 +305,8 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		return []protocol.Message{protocol.Measured{ID: m.ID, Extent: scene.Extent{Screen: g.extent(r), World: r.extent3D()}}}
 	case protocol.Touch:
 		return []protocol.Message{protocol.Touched{ID: m.ID, Places: r.surface(m)}}
+	case protocol.TouchPreview:
+		return []protocol.Message{protocol.Touched{ID: m.ID, Places: r.previewSurface(m)}}
 	case protocol.UseTool:
 		r.toolsUsed++
 		used := protocol.ToolUsed{ID: m.ID}

@@ -116,13 +116,14 @@ type preview struct {
 
 	// The engine reads these.
 	Handles []api.PreviewHandle
-	Follows bool // it calls step
-	Repeats bool // show can be called again without starting over: nothing is from Spawn
-	Spawned bool // something is from Spawn
-	Selects bool // it depends on the Selection
-	Over    bool // it wants to start over
-	Around  Vec3 // how much there is to see at least; zero if nothing says so
-	Dark    bool // black is behind everything
+	Follows bool        // it calls step
+	Repeats bool        // show can be called again without starting over: nothing is from Spawn
+	Spawned bool        // something is from Spawn
+	Selects bool        // it depends on the Selection
+	Over    bool        // it wants to start over
+	Around  Vec3        // how much there is to see at least; zero if nothing says so
+	Dark    bool        // black is behind everything
+	Held    []EntityRef // what is shown by a name in the Selection
 
 	show    func(p Preview, key EntryKey)
 	showing bool // show is being called
@@ -181,9 +182,21 @@ func (p *preview) Update(ctx Context, dt float64) {
 		p.Changed = false
 		p.showAll(ctx)
 	}
+	p.hold()
 	if p.step != nil {
 		p.step(dt)
 	}
+}
+
+// hold finds what the user has hold of when they drag a handle: what has the same name as that.
+func (p *preview) hold() {
+	var held []EntityRef
+	for _, name := range p.Selection {
+		if s := p.shown[string(name)]; s != nil {
+			held = append(held, s.entity)
+		}
+	}
+	p.Held = held
 }
 
 // showAll calls show, and removes what it does not show any more.

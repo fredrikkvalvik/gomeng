@@ -186,6 +186,8 @@ func (p *gripped) toolGizmos() (all []gizmo) {
 			case mark.Plane != nil:
 				g.kind, g.value, g.at = gizmoPlace, valueOf(api.Vec2{X: at.X, Y: at.Y}), v.on(*mark.Plane)
 				place = func(v api.Value) api.Vec3 { to := vectorOf(v); return api.Vec3{X: to.X, Y: to.Y} }
+			case v.world != nil && mark.Over:
+				g.kind, g.value, g.at, g.space = gizmoOver, valueOf(at), v.at(at), &v.toolSpace
 			case v.world != nil:
 				g.kind, g.value, g.at = gizmoMove3D, valueOf(at), v.at(at)
 			default:
@@ -335,8 +337,8 @@ func (p *gripped) lineAt(in api.Vec2) (line markOf, place api.Vec3, found bool) 
 				continue
 			}
 			for i := 1; i < len(mark.Points); i++ {
-				a, okA := p.inSurface(v, mark.Points[i-1])
-				b, okB := p.inSurface(v, mark.Points[i])
+				a, okA := p.inSurface(v.toolSpace, mark.Points[i-1])
+				b, okB := p.inSurface(v.toolSpace, mark.Points[i])
 				along, long := api.Vec2{X: b.X - a.X, Y: b.Y - a.Y}, distance(a, b)
 				if !okA || !okB || long == 0 {
 					continue
@@ -355,7 +357,7 @@ func (p *gripped) lineAt(in api.Vec2) (line markOf, place api.Vec3, found bool) 
 	return line, place, found
 }
 
-func (p *gripped) inSurface(v toolView, place api.Vec3) (api.Vec2, bool) {
+func (p *gripped) inSurface(v toolSpace, place api.Vec3) (api.Vec2, bool) {
 	at, ok := v.see(place)
 	x, y := p.shown.fromScreen(at)
 	return api.Vec2{X: x, Y: y}, ok
@@ -388,7 +390,7 @@ func (p *gripped) paintTool(r *fluidui.Renderer, panel fluidui.Rect, v toolView)
 			part = nil
 		}
 		for _, place := range points {
-			if at, ok := p.inSurface(v, place); ok {
+			if at, ok := p.inSurface(v.toolSpace, place); ok {
 				part = append(part, [2]float64{panel.X + at.X, panel.Y + at.Y})
 			} else {
 				end()
@@ -398,13 +400,13 @@ func (p *gripped) paintTool(r *fluidui.Renderer, panel fluidui.Rect, v toolView)
 	}
 	dots := func(places []api.Vec3) {
 		for _, place := range places {
-			if at, ok := p.inSurface(v, place); ok && !math.IsNaN(at.X+at.Y) {
+			if at, ok := p.inSurface(v.toolSpace, place); ok && !math.IsNaN(at.X+at.Y) {
 				r.Fill(fluidui.Rect{X: panel.X + at.X - toolDot, Y: panel.Y + at.Y - toolDot, W: 2 * toolDot, H: 2 * toolDot}, toolDot, r.Theme.Foreground)
 			}
 		}
 	}
 	spot := func(place api.Vec3, chosen bool) {
-		if at, ok := p.inSurface(v, place); ok {
+		if at, ok := p.inSurface(v.toolSpace, place); ok {
 			box := fluidui.Rect{X: panel.X + at.X - toolSpot, Y: panel.Y + at.Y - toolSpot, W: 2 * toolSpot, H: 2 * toolSpot}
 			inside := r.Theme.Background
 			if chosen {
@@ -555,7 +557,7 @@ func (p *gripped) spotAt(in api.Vec2) (found markOf) {
 			if !v.canSelect(mark) {
 				continue
 			}
-			if at, ok := p.inSurface(v, placeOfMark(mark)); ok && distance(in, at) < best {
+			if at, ok := p.inSurface(v.toolSpace, placeOfMark(mark)); ok && distance(in, at) < best {
 				best, found = distance(in, at), markOf{v.box, mark.ID, mark.Name}
 			}
 		}
@@ -605,7 +607,7 @@ func (p *gripped) selectIn(area scene.Rect) {
 			if !v.canSelect(mark) {
 				continue
 			}
-			if at, ok := p.inSurface(v, placeOfMark(mark)); ok && at.X >= area.Min.X && at.X <= area.Max.X && at.Y >= area.Min.Y && at.Y <= area.Max.Y {
+			if at, ok := p.inSurface(v.toolSpace, placeOfMark(mark)); ok && at.X >= area.Min.X && at.X <= area.Max.X && at.Y >= area.Min.Y && at.Y <= area.Max.Y {
 				inside[v.box] = append(inside[v.box], mark.Name)
 			}
 		}
@@ -665,7 +667,7 @@ func (p *gripped) findPlaces() {
 	}
 	points, stroke := d.points, d.stroke
 	d.points, d.asked = nil, true
-	p.surface(points, func(places []api.Vec3) {
+	p.surface(points, false, func(places []api.Vec3) {
 		d.asked, d.at, p.stale = false, nil, true
 		if len(places) > 0 {
 			d.at = &places[len(places)-1]
@@ -680,30 +682,70 @@ func (p *gripped) findPlaces() {
 	})
 }
 
-// roundedPlaces leaves out of places what nobody can see: less than a point of the surface, as
-// for a handle. Files then have short numbers.
+// roundedPlaces is rounded for the tool that the pointer draws for.
 func (p *gripped) roundedPlaces(places []api.Vec3) []api.Vec3 {
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	v, ok := p.drawn()
+	p.mu.Unlock()
 	if !ok {
 		return places
 	}
+	return p.rounded(v.toolSpace, places)
+}
+
+// rounded leaves out of places what nobody can see: less than a point of the surface, as for a
+// handle. Files then have short numbers. In 3D it goes on a bit in the direction that the user looks
+// in, so that a place on the side of a hill is on that hill, and not on what is beside it.
+func (p *gripped) rounded(in toolSpace, places []api.Vec3) []api.Vec3 {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	rounded := slices.Clone(places)
 	for i, at := range rounded {
-		here, ok := p.inSurface(v, at)
+		here, ok := p.inSurface(in, at)
 		most := 0.0 // how many points one unit is, in the direction where that is most
 		for _, unit := range []api.Vec3{{X: 1}, {Y: 1}, {Z: 1}} {
-			if there, seen := p.inSurface(v, at.Add(unit)); seen {
+			if there, seen := p.inSurface(in, at.Add(unit)); seen {
 				most = max(most, distance(here, there))
 			}
 		}
-		if ok && most > 0 {
-			step := stepFor(1 / most)
-			rounded[i] = api.Vec3{X: roundTo(at.X, step), Y: roundTo(at.Y, step), Z: roundTo(at.Z, step)}
+		if !ok || most == 0 {
+			continue
 		}
+		step := stepFor(1 / most)
+		way := in.farther(at)
+		rounded[i] = api.Vec3{X: roundTo(pastStep(at.X, way.X, step), step), Y: roundTo(at.Y, step), Z: roundTo(pastStep(at.Z, way.Z, step), step)}
 	}
 	return rounded
+}
+
+// farther returns where the user looks past a place, along the ground. It is zero in 2D, and for
+// somebody who looks up.
+func (s toolSpace) farther(at api.Vec3) api.Vec3 {
+	if s.world == nil {
+		return api.Vec3{}
+	}
+	on, ok := s.world.See(at)
+	if !ok {
+		return api.Vec3{}
+	}
+	_, below, ok := s.world.On(scene.Ground(at.Y-1), on)
+	if !ok {
+		return api.Vec3{}
+	}
+	return api.Vec3{X: below.X - at.X, Z: below.Z - at.Z}
+}
+
+// pastStep returns the next step from a number in a direction, which is not the one that it is on, but
+// for its last digits.
+func pastStep(v, way, step float64) float64 {
+	const digits = 1e-3
+	switch {
+	case way > 1e-6:
+		return math.Ceil(v/step+digits) * step
+	case way < -1e-6:
+		return math.Floor(v/step-digits) * step
+	}
+	return v
 }
 
 // tellStroke shows what a tool makes of the stroke so far, or lets it have all of it.
@@ -766,26 +808,25 @@ func (p *gripped) leaveTool() {
 }
 
 // surfaceOf lets the game find the places at points of the scene.
-func (p *scenePanel) surfaceOf(at []api.Vec2, found func([]api.Vec3)) {
+func (p *scenePanel) surfaceOf(at []api.Vec2, _ bool, found func([]api.Vec3)) {
 	ui := p.m.ui.Load()
 	p.m.session().Touch(p.m.selected.Get(), at, func(places []api.Vec3) { ui.Post(func() { found(places) }) })
 }
 
-// surfaceOf finds the places at points of the preview: in the 3D world, on the ground.
-func (p *previewPanel) surfaceOf(at []api.Vec2, found func([]api.Vec3)) {
+// surfaceOf finds the places at points of the preview. Only the game knows what is there in the 3D
+// world.
+func (p *previewPanel) surfaceOf(at []api.Vec2, through bool, found func([]api.Vec3)) {
 	p.mu.Lock()
 	v, ok := p.space()
 	p.mu.Unlock()
+	if ok && v.world != nil {
+		ui := p.m.ui.Load()
+		p.m.session().TouchPreview(at, through, func(places []api.Vec3) { ui.Post(func() { found(places) }) })
+		return
+	}
 	var places []api.Vec3
-	back, some := v.flat.Inverse()
-	for _, on := range at {
-		switch {
-		case !ok:
-		case v.world != nil:
-			if _, place, ok := v.world.On(scene.Ground(0), on); ok {
-				places = append(places, place)
-			}
-		case some:
+	if back, some := v.flat.Inverse(); ok && some {
+		for _, on := range at {
 			flat := back.Apply(on)
 			places = append(places, api.Vec3{X: flat.X, Y: flat.Y})
 		}

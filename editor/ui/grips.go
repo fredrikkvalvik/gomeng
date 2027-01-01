@@ -20,7 +20,8 @@ type gripped struct {
 	// tools returns what the open tools of the game show here. Call it with mu held.
 	tools func() []toolView
 	// surface finds the places of the tools at points on the game's screen, now or later.
-	surface func(at []api.Vec2, found func(places []api.Vec3))
+	// It can go through what is selected, which the user drags.
+	surface func(at []api.Vec2, through bool, found func(places []api.Vec3))
 	drawing drawing
 
 	paintedLook int // which look of the tools is on the screen
@@ -118,6 +119,11 @@ func (p *gripped) pull(in, at api.Vec2) {
 		return
 	}
 	d.moved = true
+	if d.kind == gizmoOver {
+		d.next = &at
+		p.followSurface(d)
+		return
+	}
 	place := d.at
 	if d.followed {
 		p.mu.Lock()
@@ -163,6 +169,16 @@ func (p *gripped) letGo() bool {
 	d := p.held
 	outdated := p.outdated()
 	p.held = nil
+	if d.asked {
+		d.done = true // followSurface does the rest
+		return true
+	}
+	p.finish(d, outdated)
+	return d.moved
+}
+
+// finish stores what a drag has changed.
+func (p *gripped) finish(d *gripDrag, outdated bool) {
 	if d.moved && !outdated && format(d.now) != format(d.value) {
 		d.change(d.now)
 	} else if d.moved && d.putBack != nil {
@@ -171,7 +187,34 @@ func (p *gripped) letGo() bool {
 	if !d.moved && d.click != nil {
 		d.click()
 	}
-	return d.moved
+}
+
+// followSurface moves a gizmoOver to what is under the pointer. Only the game knows that, so the
+// answer can come after the button is up.
+func (p *gripped) followSurface(d *gripDrag) {
+	if d.asked || d.next == nil {
+		return
+	}
+	at := *d.next
+	d.asked, d.next = true, nil
+	p.surface([]api.Vec2{at}, true, func(places []api.Vec3) {
+		d.asked = false
+		if p.held != d && !d.done {
+			return // it was put back
+		}
+		if len(places) > 0 {
+			if v := valueOf(p.rounded(*d.space, places)[0]); format(v) != format(d.now) {
+				d.now, p.stale = v, true
+				if d.next == nil && !d.done {
+					d.preview(v)
+				}
+			}
+		}
+		p.followSurface(d)
+		if d.done && !d.asked {
+			p.finish(d, false)
+		}
+	})
 }
 
 // putBack ends a drag without an edit. It returns false if there is none.
@@ -261,7 +304,7 @@ func (p *gripped) paintGrip(r *fluidui.Renderer, panel fluidui.Rect, g grip, act
 	if g.kind == gizmoMove3D || g.kind == gizmoMove {
 		size += 1.5 // it is the one to use most
 	}
-	if g.kind == gizmoRotate || g.kind == api.GizmoPoint || g.kind == gizmoPlace {
+	if g.kind == gizmoRotate || g.kind == api.GizmoPoint || g.kind == gizmoPlace || g.kind == gizmoOver {
 		size, radius = size+0.5, size+0.5
 	}
 	if g.corner {

@@ -218,3 +218,26 @@ func TestMistakesWithShow(t *testing.T) {
 	assert.Len(t, b.tiles(), 1)
 	assert.Len(t, b.v.problems, 4)
 }
+
+// What is drawn on the surface of a preview goes over what stands there.
+func TestTheSurfaceOfAPreview(t *testing.T) {
+	skipIfShort(t)
+	b := openBoard(t)
+	b.store("Tiles", []scripts.BoardTile{{Name: "a", Crate: true}})
+	eye := &scene.Eye{Distance: 20, Tilt: 89.999}
+	b.change(func(w *editorlink.Preview) {
+		w.Look, w.Eye = &scene.Look{Middle: api.Vec2{X: 160, Y: 90}, Scale: 1}, eye
+	})
+	places := b.g.PreviewSurface(0, []api.Vec2{{X: 160, Y: 90}, {X: 160, Y: 170}}, false)
+	require.Len(t, places, 2)
+	assert.Greater(t, places[0].Y, 0.1, "it is on the crate")
+	assert.InDelta(t, 0, places[1].Y, 1e-3, "beside it is the ground")
+	assert.Greater(t, places[1].Z, 1.0)
+
+	middle := []api.Vec2{{X: 160, Y: 90}}
+	assert.Equal(t, places[:1], b.g.PreviewSurface(0, middle, true), "nothing is selected")
+	b.change(func(w *editorlink.Preview) { w.Selected = []api.MarkName{"a"} })
+	assert.InDelta(t, 0, b.g.PreviewSurface(0, middle, true)[0].Y, 1e-3, "the user drags the crate, so it is not in the way")
+	assert.Equal(t, places[:1], b.g.PreviewSurface(0, middle, false), "but one can paint on it")
+	assert.Empty(t, b.g.PreviewSurface(7, []api.Vec2{{}}, false), "there is no such preview")
+}

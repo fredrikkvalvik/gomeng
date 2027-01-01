@@ -26,6 +26,7 @@ type Workbench struct {
 	id       int                             // of its preview, for the game
 	preview  protocol.ShowPreview            // the pictures of it that the window wants
 	toolUsed map[int]func(protocol.ToolUsed) // wait for the answer to a UseTool, by its ID
+	touched  map[int]func([]api.Vec3)        // the same for a Touch and a TouchPreview
 }
 
 // all returns the main workbench and the others. Call it with mu held.
@@ -66,7 +67,7 @@ func (w *Workbench) Close() {
 
 func (s *Session) closeWorkbench(w *Workbench) {
 	s.workbenches = slices.DeleteFunc(s.workbenches, func(other *Workbench) bool { return other == w })
-	w.toolUsed = nil
+	w.toolUsed, w.touched = nil, nil
 	if w.preview.Space != (image.Point{}) {
 		w.preview = protocol.ShowPreview{ID: w.id}
 		s.send(w.preview)

@@ -18,6 +18,7 @@ const (
 	gizmoScale  api.Gizmo = "scale"
 	gizmoRotate api.Gizmo = "rotate"
 	gizmoPlace  api.Gizmo = "place" // like api.GizmoPoint, but not measured from an entity
+	gizmoOver   api.Gizmo = "over"  // a place in the 3D world, on what is under the pointer
 	gizmoMove   api.Gizmo = "move"  // only for what is flat in the 3D world: elsewhere one drags the entity
 	// Those of a Transform3D.
 	gizmoMove3D    api.Gizmo = "move 3D"
@@ -56,6 +57,7 @@ type gizmo struct {
 	chosen bool                // it is selected, for keys and buttons
 	corner bool                // it is drawn as a square, for a corner
 	turns  bool                // a place is for its direction from the middle, and stops as a rotation does
+	space  *toolSpace          // of a gizmoOver: where it is
 	way    api.Vec3            // of a gizmoAlong: where its line goes, with a length of 1
 	own    bool                // a point counts inside the entity, as a size does, not like the positions of its siblings
 	middle api.Vec2            // of a size, inside the entity
@@ -105,6 +107,10 @@ type gripDrag struct {
 	moved    bool   // it is a drag, not a click
 	followed bool   // the entity moves by itself, so its newest place counts
 	click    func() // what else a click on it does, or nil
+	// These are for a gizmoOver, which waits for answers of the game.
+	next  *api.Vec2 // where the pointer is on the game's screen, if that is not asked yet
+	asked bool      // an answer is on its way
+	done  bool      // the button is up
 }
 
 // entityGizmos returns what can be changed in the scene: that of the component that is handled. The
@@ -329,6 +335,12 @@ func (g gizmo) grips(at *protocol.Placement, shown placedPicture) []grip {
 			return nil // it would be in the way of dragging the entity
 		}
 		return []grip{{gizmo: g, line: ring}}
+	case gizmoOver:
+		on, ok := g.space.see(vector3Of(g.value))
+		if !ok {
+			return nil
+		}
+		return []grip{{gizmo: g, line: []api.Vec2{in(on)}}}
 	case api.GizmoPoint, gizmoPlace:
 		to := vectorOf(g.value)
 		if g.own {

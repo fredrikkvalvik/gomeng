@@ -100,6 +100,14 @@ func (g *fakeGame) Surface(_ api.EntityID, at []api.Vec2, _ *scene.Eye) (places 
 	return places
 }
 
+// PreviewSurface finds the ID of the preview at every point.
+func (g *fakeGame) PreviewSurface(id int, at []api.Vec2, _ bool) (places []api.Vec3) {
+	for range at {
+		places = append(places, api.Vec3{X: float64(id)})
+	}
+	return places
+}
+
 // RunTool answers with the button that was clicked, or a mistake if there was none.
 func (g *fakeGame) RunTool(call api.ToolCall) (api.ToolAnswer, error) {
 	if call.Act.ID == "" {
@@ -627,4 +635,8 @@ func TestTouch(t *testing.T) {
 	require.NoError(t, conn.Send(protocol.Touch{ID: 4, Entity: "a", At: []api.Vec2{{X: 1, Y: 2}, {}, {X: 3}}}))
 	updateUntil(t, link, func() bool { return len(received) == 1 })
 	assert.Equal(t, protocol.Touched{ID: 4, Places: []api.Vec3{{X: 1, Z: 2}, {X: 3}}}, <-received)
+
+	require.NoError(t, conn.Send(protocol.TouchPreview{ID: 5, Preview: 2, At: []api.Vec2{{X: 1}}}))
+	updateUntil(t, link, func() bool { return len(received) == 1 })
+	assert.Equal(t, protocol.Touched{ID: 5, Places: []api.Vec3{{X: 2}}}, <-received)
 }

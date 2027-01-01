@@ -280,6 +280,8 @@ func (e *editor) handle(m protocol.Message) error {
 		return e.queue(picked)
 	case protocol.Touch:
 		return e.queue(protocol.Touched{ID: m.ID, Places: e.game.Surface(m.Entity, m.At, e.show.Eye)})
+	case protocol.TouchPreview:
+		return e.queue(protocol.Touched{ID: m.ID, Places: e.game.PreviewSurface(m.Preview, m.At, m.Through)})
 	case protocol.UseTool:
 		answer, err := e.game.RunTool(m.Call)
 		return e.queue(protocol.ToolUsed{ID: m.ID, Problem: textOf(err), Answer: answer})

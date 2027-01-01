@@ -148,6 +148,14 @@ func TestTouch(t *testing.T) {
 	require.NoError(t, p.conn.Send(protocol.Touched{ID: asked.ID, Places: []api.Vec3{{Y: 2}}}))
 	assert.Equal(t, []api.Vec3{{Y: 2}}, <-found)
 
+	s.TouchPreview([]api.Vec2{{X: 3}}, true, func(places []api.Vec3) { found <- places })
+	inPreview := (<-p.received).(protocol.TouchPreview)
+	assert.Equal(t, protocol.TouchPreview{ID: inPreview.ID, At: []api.Vec2{{X: 3}}, Through: true}, inPreview)
+	s.Touch(s.id, nil, func([]api.Vec3) {})
+	<-p.received
+	require.NoError(t, p.conn.Send(protocol.Touched{ID: inPreview.ID, Places: []api.Vec3{{Z: 4}}}))
+	assert.Equal(t, []api.Vec3{{Z: 4}}, <-found, "another question does not take its answer")
+
 	s.Touch(s.id, nil, func(places []api.Vec3) { found <- places })
 	<-p.received
 	require.NoError(t, p.conn.Close())

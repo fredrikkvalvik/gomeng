@@ -157,3 +157,42 @@ func (r *run) previewPicture(m protocol.ShowPreview) protocol.PreviewPicture {
 	p.Picture.Selected = &protocol.Placement{Entity: api.MustEntityID("preview"), Transform: scene.NewTransform(), Look: scene.Matrix{A: 1, D: 1}, Parent: unit}
 	return p
 }
+
+// HasAHill puts a box in all 3D previews from now on, which tools can put things on.
+func (g *Game) HasAHill(hill scene.Box) {
+	g.t.Helper()
+	g.now(func(r *run) { r.hill = &hill })
+}
+
+// previewSurface answers TouchPreview: what is seen of the hill, or else the ground.
+func (r *run) previewSurface(m protocol.TouchPreview) (places []api.Vec3) {
+	show := r.previews[m.Preview]
+	world := r.previewPicture(show).Picture.World
+	if world == nil {
+		return nil
+	}
+	eye := show.Eye
+	if eye == nil {
+		_, eye = r.previewPicture(show).First.LookAll(screenSize, show.Space, false)
+	}
+	from := eye.Place().Origin()
+	for _, at := range m.At {
+		_, best, found := world.On(scene.Ground(0), at)
+		if r.hill != nil {
+			x, y, z := api.Vec3{X: 1}, api.Vec3{Y: 1}, api.Vec3{Z: 1}
+			for _, corner := range []api.Vec3{r.hill.Min, r.hill.Max} {
+				for _, side := range []scene.Matrix3D{scene.Plane(corner, x, y), scene.Plane(corner, y, z), scene.Plane(corner, z, x)} {
+					_, place, ok := world.On(side, at)
+					on := scene.Box{Min: place.Sub(api.Vec3{X: 1e-6, Y: 1e-6, Z: 1e-6}), Max: place.Add(api.Vec3{X: 1e-6, Y: 1e-6, Z: 1e-6})}
+					if ok && on.Overlaps(*r.hill) && (!found || place.Sub(from).Length() < best.Sub(from).Length()) {
+						best, found = place, true
+					}
+				}
+			}
+		}
+		if found {
+			places = append(places, best)
+		}
+	}
+	return places
+}

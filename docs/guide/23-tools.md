@@ -84,7 +84,16 @@ if far, moved := t.HandleAlongOn("Width", badge, script.Vec2{X: 1}, k.Width/2); 
 
 `t.HandleOn` and `t.Turn` take such a plane too. The tool does not know where the user looks from, so the methods `At` and `Steps` of this plane say nothing useful.
 
-`t.In3D()` says if the entity or the preview is in 3D. There, use `Handle3D`, `Line3D`, `Dots3D`, `Brush3D` and `Spawn3D`. `Brush3D` paints on what is under the pointer, such as a hill. `Spot3D` and `Stroke3D` are there too.
+`t.In3D()` says if the entity or the preview is in 3D. There, use `Handle3D`, `Line3D`, `Dots3D`, `Brush3D` and `Spawn3D`. `Brush3D` and `Stroke3D` draw on what is under the pointer, such as a hill. `Spot3D` is there too.
+
+`t.HandleOver("tower 1", at)` is a handle in 3D that goes over what is under the pointer: drag it to the top of a hill, and it is on top of that. Where nothing is, it goes over the ground. Use it for things that stand on something. If the preview shows the thing itself with `p.Show3D`, give that the same name as the handle. Then the thing that you drag is not in its own way:
+
+```go
+p.Show3D("tower 1", m.Tower, m.At, nil) // in the preview
+m.At = t.HandleOver("tower 1", m.At).At // in the tool
+```
+
+On the steep side of something, the place is just inside of it. So on a map of tiles, pointing at the side of a raised tile gives that tile.
 
 Handles, lines, spots and dots that are made inside of a `t.Group` belong to that section. A click on the title of a section, or on one of its fields, selects it. What the other sections draw is then faint and cannot be dragged. Escape makes all of it bright again. What is made outside of any section is always bright. In a tool with many handles, this shows which of them belong to which values.
 

@@ -125,6 +125,7 @@ type previewScript struct {
 	Handles                                        []api.PreviewHandle
 	Follows, Repeats, Spawned, Selects, Over, Dark bool
 	Around                                         api.Vec3
+	Held                                           []api.EntityRef
 }
 
 type copyResult struct {
@@ -201,7 +202,8 @@ func (p *previewer) changed(real *game, was editorlink.Preview, stored bool) boo
 	}
 	tries := !reflect.DeepEqual(was.Try, p.wanted.Try)
 	remembers := !reflect.DeepEqual(was.Remembered, p.wanted.Remembered)
-	selects := p.script.Selects && !slices.Equal(was.Selected, p.wanted.Selected)
+	reselected := !slices.Equal(was.Selected, p.wanted.Selected)
+	selects := p.script.Selects && reselected
 	if (tries || remembers || selects) && (!p.script.Follows && !p.script.Repeats || p.problem != "") {
 		p.startAgain(real)
 		return true
@@ -218,14 +220,14 @@ func (p *previewer) changed(real *game, was editorlink.Preview, stored bool) boo
 	if remembers {
 		p.tell(rememberedField, p.wanted.Remembered)
 	}
-	if !slices.Equal(was.Selected, p.wanted.Selected) {
+	if reselected {
 		p.tell(selectionField, p.wanted.Selected) // a later step can ask for it
 	}
 	some := tries || stored || drags || remembers || selects
 	if some && p.script.Repeats {
 		p.tell(changedField, true)
 	}
-	return some
+	return some || reselected && p.script.Repeats // so that it says what is Held
 }
 
 // tell sets a field of the script of the preview.

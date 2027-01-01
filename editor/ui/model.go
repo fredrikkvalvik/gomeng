@@ -27,6 +27,7 @@ type controls interface {
 	Measure(measured func(scene.Extent))
 	UseTool(at session.ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string))
 	Touch(entity api.EntityID, at []api.Vec2, touched func(places []api.Vec3))
+	TouchPreview(at []api.Vec2, through bool, touched func(places []api.Vec3))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
 	Nudge(do func())
