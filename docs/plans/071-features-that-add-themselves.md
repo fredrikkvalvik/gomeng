@@ -97,3 +97,21 @@ The long list of what the window asks the session to do, `controls`, can then be
 - Only the scene asks for the step, and no workbench does. So `addSnapping` makes the state and gives it to the `scenePanel`.
 - What the session says about the overlays is in `shared`, as the rest of a view is, because the headers in the inspector need it too. The feature watches it, so the main window no longer tells it about every view. The session declares the settings, because it needs them before there is a window.
 - The model of the main window has one field less than before this step: `overlays` and `statusItems` are gone, and `bars` is new.
+
+**Step 4, the rest, 2027-01-01.** Export, New Project and the way to write a color add themselves.
+
+- `addDialog` adds a dialog: what is in it, and whether it is open. Only these two dialogs use it. The others are of parts that stay where they are.
+- Export and New Project keep their state to themselves, and the model no longer has a field for either.
+- **New Project…** and **Open Project…** are each in a section of their own, so that their order in the menu does not depend on who adds first. The menus are the same as before.
+- The button **New Project…** on the start page does the command, as it cannot reach the dialog.
+- The choice of how to write a color stays in `shared`, because the picker of every window shows it. Its listener is what moved, and `colorSettings` declares its setting.
+
+These stay where they are, each for a reason. Look at the reason before moving one:
+
+- **Back and Forward.** Every jump to a place goes through the trail: from the finder, the project list, a new thing that was made, and a link in the inspector. It also keeps what was selected in each scene and table. The model would still need it, and only two commands and a listener would move.
+- **The questions, the selection, the entity list and whether the user is outside the scene.** Many parts use them. They are what features build on.
+- **The finder.** Six files use it, among them the handling of keys and the workbenches.
+- **The sheet editor and the preview.** They are surfaces that the window is made of, and not additions to it.
+- **The thumbnails.** Every window uses them.
+
+The plan is built and waits for the review of the owner.
