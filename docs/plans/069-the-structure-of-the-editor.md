@@ -42,3 +42,9 @@ Values are passed and code is moved. A border that needs many interfaces or call
 
 - The engine, which the map did not look at.
 - Numbers and units with types of their own.
+
+## Outcome
+
+**Steps 1 and 2, 2027-01-01.** The duplicates of step 1 are joined, except where two only looked alike: waiting for the answer of a tool, of which there can be several at once, and what the scene and the preview paint around the picture.
+
+Every search uses `hasWords` in `editor/ui/words.go`. The entity list, the project list and the picker for an entity looked for the whole text before. The finder also found letters with others in between, such as `DayNight` for `dnt`; it no longer does, so that it works like the rest.
