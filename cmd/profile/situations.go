@@ -110,7 +110,8 @@ func (s situation) begin(w *ui.Window) error {
 	w.SetPlaying(s.playing)
 	w.SetFocused(!s.playing)
 	if s.effect.IsSet() {
-		w.OpenWorkbench(session.Place{Table: "effects", Key: s.effect})
+		const effects api.TableName = "effects" // of the package particles
+		w.OpenWorkbench(session.Place{Table: effects, Key: s.effect})
 		return waitFor(w, "a preview of the effect", w.ShowsPreviews)
 	}
 	if s.playing {

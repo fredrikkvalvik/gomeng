@@ -20,10 +20,12 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
+const effectTable script.TableName = "effects"
+
 func init() {
-	script.RegisterData("effects", func() Effect { return Effect{Parts: []Part{firstPart(false)}} })
+	script.RegisterData(effectTable, func() Effect { return Effect{Parts: []Part{firstPart(false)}} })
 	script.RegisterComponent(func() Emitter { return Emitter{} }, script.WithIcon(icon.Sparkles))
-	script.Compile(New, Play, PlayAt, PlayAt3D, Effect{}, Part{}, Facing(""), EffectRef{}, Emitter{})
+	script.Compile(New, Play, PlayAt, PlayAt3D, Effect{}, Part{}, FacingAny, EffectRef{}, Emitter{})
 }
 
 // Effect is what particles look like and what they do.

@@ -202,7 +202,7 @@ func write(dir paths.OnDisk, module, title string, from original) error {
 		return err
 	}
 
-	for file, pattern := range map[paths.InGame]string{".gitignore": "gitignore", miseFile: "mise.toml"} {
+	for file, pattern := range map[paths.InGame]string{ignoreFile: "gitignore", miseFile: "mise.toml"} {
 		text, err := embedded.ReadFile("everygame/" + pattern + ".tmpl")
 		if err != nil {
 			return err

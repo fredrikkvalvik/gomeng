@@ -51,12 +51,15 @@ func explain(err error) error {
 // gameProgram is what a program is called that Build makes for a moment.
 const gameProgram paths.OnDisk = "game"
 
+// windowsEnding is what the name of a program ends with on Windows, or that would not start it.
+const windowsEnding paths.OnDisk = ".exe"
+
 // Build makes a program of the game in a folder, whose scripts reload. On Windows its name gets an
 // ending, so it returns the path.
 func Build(ctx context.Context, dir, to paths.OnDisk) (program paths.OnDisk, err error) {
 	program = to
 	if runtime.GOOS == "windows" {
-		program += ".exe" // or Windows would not start it
+		program += windowsEnding
 	}
 	return program, runGo(ctx, dir, "build", "-tags", devTag, "-o", string(program), ".")
 }

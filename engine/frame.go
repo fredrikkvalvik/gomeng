@@ -170,7 +170,7 @@ func (g *game) panelVisual(e *scene.Entity, p *scene.Panel) visual {
 	if !ok || size == (api.Vec2{}) {
 		return nil
 	}
-	return frameVisual{frame: f, size: size, style: g.style("").OfPlain()}
+	return frameVisual{frame: f, size: size, style: g.style(api.NoFilter).OfPlain()}
 }
 
 // imageFrame returns an image as a frame, in its own size if size is zero.
@@ -182,7 +182,7 @@ func (g *game) imageFrame(path api.ImageRef, edge int, size api.Vec2) visual {
 	if size == (api.Vec2{}) {
 		size = api.Vec2{X: float64(img.Bounds().Dx()), Y: float64(img.Bounds().Dy())}
 	}
-	return frameVisual{image: img, edge: edge, size: size, style: g.style("")}
+	return frameVisual{image: img, edge: edge, size: size, style: g.style(api.NoFilter)}
 }
 
 // buttonVisual returns how a button looks now, or nil if there is nothing to
@@ -237,7 +237,7 @@ func (g *game) buttonVisual(e *scene.Entity, b *scene.Button) visual {
 		return nil
 	}
 	f.faint = dim
-	return frameVisual{f, b.Size, g.style("").OfPlain(), mark}
+	return frameVisual{f, b.Size, g.style(api.NoFilter).OfPlain(), mark}
 }
 
 // theme returns the closest Theme for an entity that says what is asked for, or

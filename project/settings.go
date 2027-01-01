@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
@@ -144,8 +143,9 @@ func setOld(settings *api.GameSettings, name string, value ast.Expr) bool {
 	case "UnitPixels":
 		settings.UnitPixels, err = strconv.ParseFloat(text, 64)
 	case "Filter":
-		settings.Filter = api.Filter(strings.ToLower(text))
-		return text == "Crisp" || text == "Smooth"
+		old := map[string]api.Filter{"Crisp": api.Crisp, "Smooth": api.Smooth} // the constants of Go
+		settings.Filter = old[text]
+		return settings.Filter != api.NoFilter
 	case "SmallScreen":
 		settings.SmallScreen, err = strconv.ParseBool(text)
 	case "WholeSteps":

@@ -96,7 +96,7 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 	t.Parallel()
 	// Outside the bubble, because removing it takes real time.
 	temp := func() paths.OnDisk { return paths.NewOnDisk(t.TempDir()) }
-	dir, cache := temp().Join("game"), temp()
+	dir, cache := temp().Join(paths.NewOnDisk("game")), temp()
 	folders := session.Folders{Settings: temp(), State: temp()}
 	project.writeTo(t, dir)
 	synctest.Test(t, func(t *testing.T) {
@@ -162,7 +162,7 @@ func (e *Editor) runGo() error {
 // are about it once it is open.
 func (e *Editor) OtherProject(project Project) (dir paths.OnDisk) {
 	e.t.Helper()
-	dir = e.Dir.Folder().Join("other")
+	dir = e.Dir.Folder().Join(paths.NewOnDisk("other"))
 	project.writeTo(e.t, dir)
 	return dir
 }

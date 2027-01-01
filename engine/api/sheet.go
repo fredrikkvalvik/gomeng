@@ -89,8 +89,9 @@ func (s *Sheet) moving(frame int) *Animation {
 type Filter string
 
 const (
-	Crisp  Filter = "crisp"  // keeps its pixels, for pixel art
-	Smooth Filter = "smooth" // blends them, for detailed pictures
+	NoFilter Filter = ""       // is for an image that uses the one of the game
+	Crisp    Filter = "crisp"  // keeps its pixels, for pixel art
+	Smooth   Filter = "smooth" // blends them, for detailed pictures
 )
 
 // Choices are what a Filter in data can be.

@@ -23,6 +23,11 @@ import (
 // first process only makes that and removes it, also if the editor crashes.
 const folderEnv = "GOMENG_PROFILE"
 
+// What is in that folder.
+const gameFolder, settingsFolder, stateFolder paths.OnDisk = "game", "settings", "state"
+
+const goMod, goSum paths.OnDisk = "go.mod", "go.sum"
+
 const (
 	gameDir = "cmd/profile/testdata/game"
 	// endsWithin is how long the editor has to close by itself.
@@ -61,7 +66,7 @@ func inFolder() error {
 		return err
 	}
 	defer os.RemoveAll(folder)
-	if err := copyGame(paths.NewOnDisk(folder).Join("game")); err != nil {
+	if err := copyGame(paths.NewOnDisk(folder).Join(gameFolder)); err != nil {
 		return fmt.Errorf("copy the game: %w", err)
 	}
 	program, err := os.Executable()
@@ -86,11 +91,11 @@ func copyGame(dir paths.OnDisk) error {
 	if err != nil {
 		return err
 	}
-	module, err := os.ReadFile("go.mod")
+	module, err := os.ReadFile(string(goMod))
 	if err != nil {
 		return err
 	}
-	sums, err := os.ReadFile("go.sum")
+	sums, err := os.ReadFile(string(goSum))
 	if err != nil {
 		return err
 	}
@@ -100,16 +105,16 @@ func copyGame(dir paths.OnDisk) error {
 	const name = "github.com/fredrikkvalvik/gomeng"
 	module = regexp.MustCompile(`(?m)^module .*$`).ReplaceAll(module, []byte("module game"))
 	module = fmt.Appendf(module, "\nrequire %s v0.0.0\n\nreplace %s => %s\n", name, name, engine)
-	return errors.Join(os.WriteFile(string(dir.Join("go.mod")), module, 0o644), os.WriteFile(string(dir.Join("go.sum")), sums, 0o644))
+	return errors.Join(os.WriteFile(string(dir.Join(goMod)), module, 0o644), os.WriteFile(string(dir.Join(goSum)), sums, 0o644))
 }
 
 // profile opens the editor and measures some situations in it.
 func profile(folder paths.OnDisk, chosen []situation, details bool) error {
 	p := &profiler{details: details}
 	p.driver = &ui.Driver{
-		Folders: session.Folders{Settings: folder.Join("settings"), State: folder.Join("state")},
+		Folders: session.Folders{Settings: folder.Join(settingsFolder), State: folder.Join(stateFolder)},
 		Drive:   func(w *ui.Window) error { return p.measure(w, chosen) },
 		Frame:   func() { p.frames.Add(1) },
 	}
-	return p.driver.Run(folder.Join("game"))
+	return p.driver.Run(folder.Join(gameFolder))
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
@@ -37,7 +38,7 @@ func (p Project) Without(file paths.InGame) Project {
 
 func (p Project) writeTo(t require.TestingT, dir paths.OnDisk) {
 	settings := usualSettings
-	if _, ok := p["scenes/global.toml"]; ok {
+	if _, ok := p[filekind.FileOf(api.RefTo[api.SceneRef]("global"))]; ok {
 		settings += "global = \"global\"\n"
 	}
 	write(t, dir, data.FileOf(api.SettingsTable), settings)

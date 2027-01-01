@@ -15,7 +15,7 @@ import (
 )
 
 // Files that every game has in its folder for the tools.
-const goMod, goSum, miseFile paths.InGame = "go.mod", "go.sum", "mise.toml"
+const goMod, goSum, miseFile, ignoreFile paths.InGame = "go.mod", "go.sum", "mise.toml", ".gitignore"
 
 // Updated is what Update has done.
 type Updated struct {

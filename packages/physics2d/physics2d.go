@@ -30,7 +30,7 @@ func init() {
 	script.RegisterComponent(func() Tiles { return Tiles{} }, script.WithIcon(icon.Blocks))
 	script.Compile(
 		New, SetGravity, Velocity, SetVelocity, Push, Walk, OnGround, Touching, Near, InTiles, Ray,
-		Settings{}, Collider{}, Body{}, Tiles{}, Shape(""), Hit{}, RayHit{}, Touched{}, Parted{},
+		Settings{}, Collider{}, Body{}, Tiles{}, ShapeBox, Hit{}, RayHit{}, Touched{}, Parted{},
 	)
 }
 

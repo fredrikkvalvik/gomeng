@@ -81,7 +81,7 @@ func (a *assets) list(before []File) (files []File) {
 
 // timeTemplates finds out when the templates were last written.
 func (a *assets) timeTemplates(game fs.FS, times map[paths.InGame]time.Time) {
-	templates, _ := fs.Glob(game, string(filekind.Path(api.RefTemplate, "*")))
+	templates, _ := fs.Glob(game, string(filekind.Path(api.RefTemplate, api.NewRefName("*"))))
 	for _, name := range templates {
 		if info, err := fs.Stat(game, name); err == nil {
 			times[paths.NewInGame(name)] = info.ModTime()

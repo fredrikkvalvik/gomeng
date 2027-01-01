@@ -432,7 +432,7 @@ func (s *Session) takeOver(next, current *game) error {
 				s.send(w.preview)
 			}
 		}
-		if s.thumbnail.File != "" {
+		if s.thumbnail.File.IsSet() {
 			s.send(s.thumbnail)
 		}
 		switch {

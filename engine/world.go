@@ -237,7 +237,7 @@ func (g *game) warnOfLack(err error, e *scene.Entity) {
 func (g *game) warnOfLacks(file paths.InGame, s *scene.Scene) {
 	for _, lack := range lacks.In(s, *g.scripts.Types(), g.scripts.Has) {
 		_, inScript := lack.On.Data.(*scene.Script)
-		if lack.To.Name != "" && lack.To.Kind.What != api.RefEntity && !inScript {
+		if lack.To.Name.IsSet() && lack.To.Kind.What != api.RefEntity && !inScript {
 			continue // fetch and check say so, with more about it
 		}
 		if problem := string(file) + ": " + lack.Where() + ": " + lack.Text(); !g.warned[problem] {

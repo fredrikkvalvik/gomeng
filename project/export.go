@@ -82,7 +82,7 @@ func Export(ctx context.Context, dir paths.OnDisk, targets ...Target) ([]paths.O
 	for _, t := range targets {
 		name := dir.Base()
 		if t.OS == "windows" {
-			name += ".exe"
+			name += windowsEnding
 		}
 		// The folders tell two kinds of processors apart only if there are two.
 		folder := paths.NewOnDisk(t.OS)

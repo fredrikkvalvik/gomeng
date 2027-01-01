@@ -348,7 +348,7 @@ func (r *run) load(dir paths.OnDisk, state scene.GameState) error {
 	if err != nil {
 		return err
 	}
-	r.scene, r.scripts, r.others, r.current = loaded, map[*scene.Component]int{}, nil, ""
+	r.scene, r.scripts, r.others, r.current = loaded, map[*scene.Component]int{}, nil, paths.NoFile
 	settings, _ := data.SettingsIn(r.data)
 	global := filekind.FileOf(settings.Global)
 	if !settings.Global.IsSet() || state.Current.File == global {
