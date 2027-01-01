@@ -88,4 +88,14 @@ The fields and components that the code itself knows are constants: in `engine/a
 
 - Found on the way: a row of the inspector had one text for the ID of a control or for the name of what it selects.
 
-**The list of the checker, 2027-01-01.** It has 11 whole packages and 24 files of others. With everything on the list it would report about 1,420 places. Most are text for people, such as titles and problems. After that come the keys of the keyboard, `api.Key`, which has a type but no constants for most of them, and the names that only the editor's window uses.
+**Keys, 2027-01-01.** Every `api.Key` is a constant in `engine/api`, and `engine/script` passes all of them on. Scripts had names for 15 of the 112.
+
+**Colors, 2027-01-01.** The colors in the code are constants, next to the code that uses them. `api.NewHexColor` checks any other text. Files with a wrong color say the same as before.
+
+**Names in the editor's window, 2027-01-01.** An open tool has a `toolName`, a header that folds a `foldName`, and what a panel shows a `session.ViewName`.
+
+- Found on the way: one map had the names of tables and of tools as its keys, and another the labels of headers and the names of sections. The names of the views were written down twice, in `session` and in `ui`.
+- The keys of rows are still text. They are the IDs of elements in FluidUI, and about 70 places add a part such as `/menu` to one, which is used only there. A constant for each would not find mistakes.
+- The modes and panels of a workbench are still text too: games name them, and people read them.
+
+**The list of the checker, 2027-01-01.** It has 11 whole packages and 37 files of others. With everything on the list it would report about 1,230 places. Nearly all are plain text. By a sample, about half of that is for people, such as titles and problems, and a fifth are IDs of elements in the window.
