@@ -71,7 +71,7 @@ type row struct {
 	inside   bool                   // it belongs to a block
 	open     bool                   // for a curveRow: the large picture is there; for a toolRow: its controls are; for a toolSelectRow: it is selected
 	of       api.FieldName          // the field that a toolRow is for, if it is for one
-	tool     string                 // which one a toolRow is, or has a toolButtonRow, a toolMenuRow, a toolSelectRow or a sectionRow
+	tool     toolName               // which one a toolRow is, or has a toolButtonRow, a toolMenuRow, a toolSelectRow or a sectionRow
 	control  api.ControlID          // the button, the menu or the section of that
 	selects  api.MarkName           // for a toolSelectRow
 	low      float64                // where the slider of a number begins and ends; without one, both are 0

@@ -82,7 +82,7 @@ func (p *previewPanel) view() *sceneView {
 func (p *previewPanel) above(fields fluidui.Element) fluidui.Element {
 	panels := p.m.panels
 	shown := fluidui.Computed2(p.m.preview, p.m.panels.layout, func(at session.Place, _ session.Layout) bool {
-		return at != session.Place{} && !p.m.panels.shows(previewView)
+		return at != session.Place{} && !p.m.panels.shows(session.PreviewView)
 	})
 	both := fluidui.NewResizable(fluidui.ResizableProps{
 		Options:  fluidui.ResizableOptions{Vertical: true, Panels: map[string]fluidui.ResizablePanelOptions{previewPaneID: {MinSize: 10}, inspectorID: {MinSize: 10}}},
@@ -130,7 +130,7 @@ func (p *previewPanel) element(v *viewControls) fluidui.Element {
 
 // isIn says if the preview is seen in the surface with these controls.
 func (p *previewPanel) isIn(v *viewControls) bool {
-	return (v == p.large) == (p.inMiddle || p.m.panels.shows(previewView))
+	return (v == p.large) == (p.inMiddle || p.m.panels.shows(session.PreviewView))
 }
 
 // gizmosNow returns those of the entry, and the handles of the preview. Call it with mu held.
@@ -293,7 +293,7 @@ func (p *previewPanel) ask(size fluidui.Rect) {
 	p.mu.Unlock()
 	show := protocol.ShowPreview{Of: at.DataID, Surface: p.m.of != session.Place{}, Round: p.askedFor.Round, Handles: p.handles[at.Table], Try: p.try}
 	p.m.mu.Lock()
-	show.Remembered, show.Selected = p.m.tools.remembered[string(at.Table)], p.m.tools.selectedIn(at)
+	show.Remembered, show.Selected = p.m.tools.remembered[sharedBy{table: at.Table}], p.m.tools.selectedIn(at)
 	p.m.mu.Unlock()
 	show.Show = p.request(size, p.m.density)
 	if here := p.here(); !known && here.look == nil && here.moved == nil {

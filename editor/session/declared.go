@@ -56,9 +56,9 @@ const (
 var (
 	// StartLayout is that of the main window until somebody chooses another.
 	StartLayout = Layout{
-		Left:    Panel{View: "project", Size: 17},
-		Right:   Panel{View: "inspector", Size: 31},
-		Bottom:  Panel{View: "files", Size: 30},
+		Left:    Panel{View: ProjectView, Size: 17},
+		Right:   Panel{View: InspectorView, Size: 31},
+		Bottom:  Panel{View: FilesView, Size: 30},
 		Preview: 30,
 	}
 	// StartSnapping is where things stop until somebody chooses something else: in 2D at the
@@ -81,7 +81,7 @@ func declare() (all []setting) {
 			name  string
 			start Panel
 		}{{"left", start.Left}, {"right", start.Right}, {"bottom", start.Bottom}} {
-			add(table+"."+p.name+".view", p.start.View, "What the "+p.name+" panel"+of+" shows", places...)
+			add(table+"."+p.name+".view", string(p.start.View), "What the "+p.name+" panel"+of+" shows", places...)
 			add(table+"."+p.name+".size", p.start.Size, "How large it is, in percent", places...)
 			add(table+"."+p.name+".hidden", p.start.Hidden, "If it is hidden", places...)
 		}

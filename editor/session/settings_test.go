@@ -9,7 +9,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
-var firstLayout = Layout{Left: Panel{View: "project", Size: 17}, Right: Panel{View: "inspector", Size: 30}, Bottom: Panel{View: "files", Size: 30}}
+var firstLayout = Layout{Left: Panel{View: ProjectView, Size: 17}, Right: Panel{View: InspectorView, Size: 30}, Bottom: Panel{View: FilesView, Size: 30}}
 
 func TestTheLocalFileCountsMore(t *testing.T) {
 	dir := paths.OnDisk(t.TempDir())

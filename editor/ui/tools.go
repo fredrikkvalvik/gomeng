@@ -16,12 +16,10 @@ import (
 // toolboxes are the tools of the game that are open in a window. The mu of the workbench
 // guards all of it.
 type toolboxes struct {
-	open []*toolbox             // the user opens one at a time, beside the one that stays
-	kept map[string][]api.Field // what the user has set the controls of each to, by the name of its box
+	open []*toolbox               // the user opens one at a time, beside the one that stays
+	kept map[toolName][]api.Field // what the user has set the controls of each to
 
-	// remembered is what tools and previews have from script.Remember, by the table that they
-	// are for, or by the name of the box if that is on a script.
-	remembered map[string][]api.Field
+	remembered map[sharedBy][]api.Field // what tools and previews have from script.Remember
 
 	handles   []api.PreviewHandle // those of the preview
 	preview3D bool                // it is in 3D
@@ -29,8 +27,25 @@ type toolboxes struct {
 	looks int // counts how often there was something else to see
 }
 
+// toolName tells apart what can be open: a tool, and the field that it is for, if it is for one.
+// It is the same for all entries of a table.
+type toolName struct {
+	tool  api.ToolID
+	field api.FieldName
+}
+
+// String is for the keys of rows.
+func (n toolName) String() string { return string(n.tool) + "/" + string(n.field) }
+
+// sharedBy says what remembers the same things: all that is for a table, or else one tool on a
+// script.
+type sharedBy struct {
+	table api.TableName
+	tool  toolName
+}
+
 // named returns the box of an open tool, or nil.
-func (b *toolboxes) named(name string) *toolbox {
+func (b *toolboxes) named(name toolName) *toolbox {
 	if at := slices.IndexFunc(b.open, func(o *toolbox) bool { return o.name == name }); at >= 0 {
 		return b.open[at]
 	}
@@ -38,9 +53,9 @@ func (b *toolboxes) named(name string) *toolbox {
 }
 
 // remember keeps some values for later, beside those that it has.
-func (b *toolboxes) remember(of string, values ...api.Field) {
+func (b *toolboxes) remember(of sharedBy, values ...api.Field) {
 	if b.remembered == nil {
-		b.remembered = map[string][]api.Field{}
+		b.remembered = map[sharedBy][]api.Field{}
 	}
 	all := slices.Clone(b.remembered[of]) // the game may still be told about the others
 	for _, v := range values {
@@ -51,16 +66,16 @@ func (b *toolboxes) remember(of string, values ...api.Field) {
 }
 
 // sharedAs returns what a tool in this box remembers things for, when it is used at a place.
-func (b *toolbox) sharedAs(at session.ToolPlace) string {
+func (b *toolbox) sharedAs(at session.ToolPlace) sharedBy {
 	if at.Table.IsSet() {
-		return string(at.Table)
+		return sharedBy{table: at.Table}
 	}
-	return b.name
+	return sharedBy{tool: b.name}
 }
 
 // toolbox is one open tool.
 type toolbox struct {
-	name     string                           // see target.toolName
+	name     toolName
 	stays    bool                             // it is that of the window's own panels, see showOwnPanels
 	mode     string                           // the one in use, if the window has some
 	selected []api.MarkName                   // see api.ToolCall
@@ -101,10 +116,11 @@ func (f *form) addTools(tools []api.ToolType, of target) {
 	field, _ := of.all.At(of.types, api.PathTo(of.at.Field))
 	comment := f.m.comments.Get().Of(field.FieldShape)
 	for _, tool := range tools {
-		box := f.m.tools.named(of.toolName(tool))
-		f.rows = append(f.rows, row{kind: toolRow, key: of.place + "/tool/" + of.toolName(tool), label: tool.Name, of: of.at.Field, comment: comment, tool: of.toolName(tool), open: box != nil})
+		name := of.toolName(tool)
+		box, key := f.m.tools.named(name), of.place+"/tool/"+name.String()
+		f.rows = append(f.rows, row{kind: toolRow, key: key, label: tool.Name, of: of.at.Field, comment: comment, tool: name, open: box != nil})
 		if box != nil && f.m.askTool(box, tool.ID, of) {
-			f.addControls(of.place+"/tool/"+box.name+"/", box, box.look.Controls, of)
+			f.addControls(key+"/", box, box.look.Controls, of)
 		}
 	}
 }
@@ -289,7 +305,7 @@ func (m *workbench) actTool(box *toolbox, act api.ToolAct, try bool) {
 	m.mu.Lock()
 	if try && box.held == nil {
 		ask := box.asked
-		if ask.call.Tool == "" {
+		if !ask.call.Tool.IsSet() {
 			ask = box.of
 		}
 		ask.call.Selected = box.selected
@@ -383,24 +399,37 @@ func (m *workbench) putBackTool(box *toolbox) {
 	m.refresh()
 }
 
-// openTool shows the controls of a tool, or hides them. The one that was open closes.
-func (m *workbench) openTool(name string) {
+// toggleTool shows the controls of a tool, or hides them. The one that was open closes.
+func (m *workbench) toggleTool(name toolName) {
 	m.mu.Lock()
 	was := m.tools.named(name)
-	m.tools.open = slices.DeleteFunc(m.tools.open, func(o *toolbox) bool { return !o.stays })
-	if was == nil && name != "" {
+	m.tools.closeOpened()
+	if was == nil {
 		m.tools.open = append(m.tools.open, newToolbox(name, false))
 	}
-	m.tools.looks++
+	m.mu.Unlock()
+	m.refresh()
+}
+
+// closeOpened closes the tool that the user has opened. Call it with the mu of the workbench held.
+func (b *toolboxes) closeOpened() {
+	b.open = slices.DeleteFunc(b.open, func(o *toolbox) bool { return !o.stays })
+	b.looks++
+}
+
+// closeTool closes the tool that the user has opened.
+func (m *workbench) closeTool() {
+	m.mu.Lock()
+	m.tools.closeOpened()
 	m.mu.Unlock()
 	m.refresh()
 }
 
 // keepControl remembers what the user has set a control of a tool to.
-func (m *workbench) keepControl(name string, id api.ControlID, v api.Value) {
+func (m *workbench) keepControl(name toolName, id api.ControlID, v api.Value) {
 	m.mu.Lock()
 	if m.tools.kept == nil {
-		m.tools.kept = map[string][]api.Field{}
+		m.tools.kept = map[toolName][]api.Field{}
 	}
 	m.tools.kept[name] = data.WithField(slices.Clone(m.tools.kept[name]), api.NewFieldName(string(id)), v)
 	m.mu.Unlock()
@@ -409,7 +438,7 @@ func (m *workbench) keepControl(name string, id api.ControlID, v api.Value) {
 
 // changeRemembered stores what the user has set the field of something remembered to. The
 // newest look of the tool has the rest of that.
-func (m *workbench) changeRemembered(name string, id api.ControlID, v api.Value) {
+func (m *workbench) changeRemembered(name toolName, id api.ControlID, v api.Value) {
 	m.mu.Lock()
 	if box := m.tools.named(name); box != nil {
 		if at := slices.IndexFunc(box.look.Controls, func(c api.ToolControl) bool { return c.ID == id }); at >= 0 {
@@ -422,7 +451,7 @@ func (m *workbench) changeRemembered(name string, id api.ControlID, v api.Value)
 }
 
 // clickTool clicks a button of an open tool.
-func (m *workbench) clickTool(name string, button api.ControlID) {
+func (m *workbench) clickTool(name toolName, button api.ControlID) {
 	m.mu.Lock()
 	box := m.tools.named(name)
 	m.mu.Unlock()
@@ -433,7 +462,7 @@ func (m *workbench) clickTool(name string, button api.ControlID) {
 
 // selectRow selects what a row of an open tool is about. In a workbench, the keys are then for
 // that, such as the one for Delete.
-func (m *workbench) selectRow(tool string, name api.MarkName) {
+func (m *workbench) selectRow(tool toolName, name api.MarkName) {
 	m.mu.Lock()
 	box := m.tools.named(tool)
 	m.mu.Unlock()
@@ -456,7 +485,7 @@ func toolElement(m *workbench, r row) fluidui.Element {
 	if r.open {
 		look = fluidui.Secondary
 	}
-	button := fluidui.Button(r.label).ID(r.key).Variant(look).Height(fluidui.Px(rowHeight)).Grow(1).OnClick(func() { m.openTool(r.tool) })
+	button := fluidui.Button(r.label).ID(r.key).Variant(look).Height(fluidui.Px(rowHeight)).Grow(1).OnClick(func() { m.toggleTool(r.tool) })
 	if !r.of.IsSet() {
 		return lineOf(r, button)
 	}

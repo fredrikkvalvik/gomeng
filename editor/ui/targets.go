@@ -21,8 +21,8 @@ type target struct {
 	now      func() (target, bool) // as it is later, or false if it is gone; called with the mu of the workbench held
 }
 
-// toolName tells apart what can be open. It is the same for all entries of a table.
-func (o target) toolName(tool api.ToolType) string { return string(tool.ID) + "/" + string(o.at.Field) }
+// toolName returns what the tool is called while it is open for this target.
+func (o target) toolName(tool api.ToolType) toolName { return toolName{tool.ID, o.at.Field} }
 
 // value returns all that counts of a field.
 func (o target) value(field api.FieldName) api.Value {

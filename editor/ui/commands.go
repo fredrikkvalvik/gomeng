@@ -450,8 +450,8 @@ func (m *model) openEntry(id api.DataID) {
 	}
 	switch view := viewOfTable(id.Table); {
 	case id.Table == api.SettingsTable: // the inspector shows all of it
-		m.panels.reveal(inspectorView)
-	case m.panels.whereIs(view) != "":
+		m.panels.reveal(session.InspectorView)
+	case m.panels.whereIs(view) != noPanel:
 		m.panels.reveal(view)
 	default:
 		m.middle.Set(id.Table)

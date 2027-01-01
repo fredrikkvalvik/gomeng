@@ -34,7 +34,7 @@ func TestTheLaterFileWins(t *testing.T) {
 		"[panels.left]\nsize = 12\nview = \"files\"\n",
 		"[panels.left]\nsize = 13.5\n")
 	want := firstLayout
-	want.Left = Panel{View: "files", Size: 13.5, Hidden: true}
+	want.Left = Panel{View: FilesView, Size: 13.5, Hidden: true}
 	assert.Equal(t, want, s.LayoutOf("", firstLayout).Get())
 	assert.Equal(t, Snapping{Step: 8, Step3D: 0.5}, s.Snapping())
 	assert.Equal(t, 11., f.SettingsOf("").LayoutOf("", firstLayout).Get().Left.Size, "in no game, only the first counts")
@@ -98,7 +98,7 @@ step-3d = 2
 "other.toml" = 7
 `, "open = \"boss.toml\"\n[scenes]\na = \"b\"\n")
 		layout := s.LayoutOf("", firstLayout).Get()
-		assert.Equal(t, Panel{View: "log", Size: 17}, layout.Left)
+		assert.Equal(t, Panel{View: LogView, Size: 17}, layout.Left)
 		assert.Equal(t, firstLayout.Right, layout.Right)
 		assert.Equal(t, Snapping{On: true, Step3D: 2}, s.Snapping())
 		assert.Equal(t, map[string]string{"boss.toml": "Level 2"}, s.names().Scenes)

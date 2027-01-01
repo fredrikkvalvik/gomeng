@@ -85,7 +85,7 @@ func keyOfRow(field string, kind rowKind) string { return fmt.Sprintf("%s/%d", f
 
 // header begins a new part, which the user can fold.
 func (f *form) header(r row) {
-	f.folded = f.m.folded[r.label]
+	f.folded = f.m.folded[r.foldName()]
 	r.kind, r.folded, r.readOnly = headerRow, f.folded, f.readOnly || f.linked
 	f.rows = append(f.rows, r)
 }

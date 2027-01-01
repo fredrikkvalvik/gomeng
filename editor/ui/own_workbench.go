@@ -34,8 +34,8 @@ func (w *entryWorkbench) registerOwn(m *model, name string) {
 	})
 	files.drags = true
 	always := []panelView{
-		{name: filesView, title: "Files", controls: func() []fluidui.Element { return filesControls(files) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(files) }},
-		{name: logView, title: "Log", controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }},
+		{name: session.FilesView, title: "Files", controls: func() []fluidui.Element { return filesControls(files) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(files) }},
+		{name: session.LogView, title: "Log", controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }},
 	}
 	if w.shownEntry.inMiddle {
 		always = append([]panelView{w.inspectorPanel()}, always...)
@@ -59,13 +59,13 @@ func (w *entryWorkbench) registerOwn(m *model, name string) {
 	for _, v := range views[:min(len(views), len(panelNames))] {
 		at := panelIn(first, v.home)
 		// The Inspector has the same fields as the panels of the game, if there are any.
-		at.View, at.Hidden = v.name, v.name == inspectorView && strings.HasPrefix(views[0].name, ownPanels)
+		at.View, at.Hidden = v.name, v.name == session.InspectorView && strings.HasPrefix(string(views[0].name), ownPanels)
 	}
 	w.panels.follow(m.settingsOf(m.dir.Get()).LayoutOf(name, *first))
 }
 
 func (m *workbench) ownPanel(name string) panelView {
-	return panelView{name: ownPanels + name, title: name, content: func(*fluidui.UI) fluidui.Element {
+	return panelView{name: session.NewViewName(ownPanels + name), title: name, content: func(*fluidui.UI) fluidui.Element {
 		m.mu.Lock()
 		rows := m.ownRows(name)
 		m.mu.Unlock()

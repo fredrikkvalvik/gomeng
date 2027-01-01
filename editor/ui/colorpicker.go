@@ -409,7 +409,7 @@ func (p *colorPicker) element() fluidui.Element {
 	parts := []fluidui.Element{pads, line(
 		textField(m, row{key: colorPickerID + "/code", kind: colorRow, label: "Color"}, p.code, 0),
 		fluidui.Button("None").ID(colorPickerID+"/none").Variant(fluidui.Outline).Height(fluidui.Px(rowHeight)).OnClick(p.none),
-		fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: ways, OnChange: func(way string) { m.colorWay.choose(session.ColorWay(way)) }}).ID(colorPickerID+"/way").
+		fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: ways, OnChange: func(way string) { m.colorWay.choose(session.NewColorWay(way)) }}).ID(colorPickerID+"/way").
 			AccessibleName("Numbers").BindValue(m.colorWay.asText()).Width(fluidui.Px(92)).Height(fluidui.Px(rowHeight)),
 	)}
 	for _, way := range session.ColorWays {
@@ -482,7 +482,7 @@ type colorWay struct {
 
 // asText is for the menu, whose options FluidUI knows by plain text.
 func (c *colorWay) asText() fluidui.Ref[string] {
-	return fluidui.Mapped(c.now, func(way session.ColorWay) string { return string(way) }, func(text string) session.ColorWay { return session.ColorWay(text) })
+	return fluidui.Mapped(c.now, func(way session.ColorWay) string { return string(way) }, session.NewColorWay)
 }
 
 func newColorWay() *colorWay {

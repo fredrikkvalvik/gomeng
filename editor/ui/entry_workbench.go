@@ -89,7 +89,7 @@ func (w *entryWorkbench) register(m *model) {
 		w.registerOwn(m, own.Name)
 	case hasPreview:
 		w.addPanel(w.inspectorPanel())
-		w.panels.reveal(inspectorView)
+		w.panels.reveal(session.InspectorView)
 		w.panels.first = w.panels.layout.Get()
 	}
 	if own != nil || hasPreview {
@@ -107,8 +107,8 @@ func (w *entryWorkbench) register(m *model) {
 	w.visit = func(at session.Place) {
 		if at.Table.IsSet() && m.session().OwnerOf(at.DataID) == w.owner {
 			w.look(at)
-			if at != w.of && !w.panels.shows(inspectorView) {
-				w.panels.reveal(inspectorView) // only it can show another entry
+			if at != w.of && !w.panels.shows(session.InspectorView) {
+				w.panels.reveal(session.InspectorView) // only it can show another entry
 			}
 			return
 		}
@@ -118,7 +118,7 @@ func (w *entryWorkbench) register(m *model) {
 }
 
 func (w *entryWorkbench) inspectorPanel() panelView {
-	return panelView{name: inspectorView, title: "Inspector", home: rightPanel, content: func(*fluidui.UI) fluidui.Element { return inspector(w.workbench) }}
+	return panelView{name: session.InspectorView, title: "Inspector", home: rightPanel, content: func(*fluidui.UI) fluidui.Element { return inspector(w.workbench) }}
 }
 
 // look shows an entry in the inspector, or the one of the window if that is gone.

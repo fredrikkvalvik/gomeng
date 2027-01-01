@@ -325,7 +325,7 @@ func (f *finder) everything() []found {
 		all = append(all, found{id: "file:" + string(file.Path), name: name, detail: string(file.Path.Folder()), mark: kindMark(api.RefKind{What: file.Kind}), do: func() {
 			m.browser.start(anyKind, filekind.NameOf(file.Path))
 			m.browser.search.Set(strings.TrimSuffix(name, path.Ext(name))) // or it could be far down in its folder
-			m.panels.reveal(filesView)
+			m.panels.reveal(session.FilesView)
 		}})
 	}
 	for _, a := range m.menuItems() {

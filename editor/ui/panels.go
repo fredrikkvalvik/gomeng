@@ -12,25 +12,18 @@ import (
 // panelView is something that a panel can show. It is made again for every panel that it
 // goes to, so what must stay is in the workbench.
 type panelView struct {
-	name, title string                   // the first one is for the settings
-	controls    func() []fluidui.Element // next to the title; can be nil
-	content     func(*fluidui.UI) fluidui.Element
-	gone        func() // called when no panel has it any more; can be nil
+	name     session.ViewName // for the settings
+	title    string
+	controls func() []fluidui.Element // next to the title; can be nil
+	content  func(*fluidui.UI) fluidui.Element
+	gone     func() // called when no panel has it any more; can be nil
 	// home is the panel where it opens when it is in none. Without one, addPanel gives it
 	// the next, and it can be there from the start.
 	home panelName
 }
 
-// The names of the views that are always there, for the settings. A table of data has its own
-// name after tableViews.
-const (
-	projectView   = "project"
-	inspectorView = "inspector"
-	filesView     = "files"
-	previewView   = "preview"
-	logView       = "log"
-	tableViews    = "data/"
-)
+// tableViews is what the names of the views for tables of data begin with. The table follows.
+const tableViews = "data/"
 
 // panelName says which panel is meant. It is also the ID of its element.
 type panelName string
@@ -71,8 +64,8 @@ type panels struct {
 	next  int         // the place of the next one without a home
 	first session.Layout
 
-	changed  func()            // after another layout; can be nil
-	choosing func(view string) // before the user puts a view in a panel; can be nil
+	changed  func()                      // after another layout; can be nil
+	choosing func(view session.ViewName) // before the user puts a view in a panel; can be nil
 }
 
 func newPanels(m *workbench) *panels {
@@ -105,7 +98,7 @@ func (p *panels) add(v panelView) {
 	if v.home == noPanel {
 		v.home = panelNames[p.next%len(panelNames)]
 		p.next++
-		if at := panelIn(&p.first, v.home); at.View == "" {
+		if at := panelIn(&p.first, v.home); !at.View.IsSet() {
 			at.View, at.Hidden = v.name, false
 			p.layout.Set(p.first)
 		}
@@ -149,7 +142,7 @@ func (p *panels) set(l session.Layout) {
 }
 
 // whereIs returns the panel that has a view, or noPanel. It can be hidden.
-func (p *panels) whereIs(view string) panelName {
+func (p *panels) whereIs(view session.ViewName) panelName {
 	l := p.layout.Get()
 	for _, name := range panelNames {
 		if panelIn(&l, name).View == view {
@@ -159,14 +152,14 @@ func (p *panels) whereIs(view string) panelName {
 	return noPanel
 }
 
-func (p *panels) shows(view string) bool {
+func (p *panels) shows(view session.ViewName) bool {
 	l, at := p.layout.Get(), p.whereIs(view)
 	return at != noPanel && !panelIn(&l, at).Hidden
 }
 
 // choose puts a view in a panel. If another one has it, they swap, because a view is only in
 // one place.
-func (p *panels) choose(panel panelName, view string) {
+func (p *panels) choose(panel panelName, view session.ViewName) {
 	if p.choosing != nil {
 		p.choosing(view)
 	}
@@ -181,7 +174,7 @@ func (p *panels) choose(panel panelName, view string) {
 }
 
 // reveal makes sure that a view can be seen.
-func (p *panels) reveal(view string) {
+func (p *panels) reveal(view session.ViewName) {
 	at := p.whereIs(view)
 	if at == noPanel {
 		i := slices.IndexFunc(p.views.Get(), func(v panelView) bool { return v.name == view })
@@ -195,7 +188,7 @@ func (p *panels) reveal(view string) {
 }
 
 // toggleView shows a view, or hides the panel that shows it.
-func (p *panels) toggleView(view string) {
+func (p *panels) toggleView(view session.ViewName) {
 	if p.shows(view) {
 		p.toggle(p.whereIs(view))
 	} else {
@@ -223,9 +216,11 @@ func (p *panels) element(middle fluidui.Element) fluidui.Element {
 		return false
 	}, nil)
 	shown := map[panelName]panelView{} // what each panel has now
-	all = bind(all, fluidui.Computed2(p.layout, p.views, inPanels), fluidui.Target[[3]string]{
+	all = bind(all, fluidui.Computed2(p.layout, p.views, inPanels), fluidui.Target[[3]session.ViewName]{
 		Name: "views", OneWay: true,
-		Apply: func(ui *fluidui.UI, _ *fluidui.Widget, wanted [3]string) error { return p.fill(ui, shown, wanted) },
+		Apply: func(ui *fluidui.UI, _ *fluidui.Widget, wanted [3]session.ViewName) error {
+			return p.fill(ui, shown, wanted)
+		},
 	})
 	return bind(all, p.layout, fluidui.Target[session.Layout]{
 		Name: "sizes", OneWay: true,
@@ -241,7 +236,7 @@ func (p *panels) element(middle fluidui.Element) fluidui.Element {
 func (p *panels) letEdgesPass(ui *fluidui.UI) {
 	has := noPanel // the one that the edge is in, if it is in one
 	if strings.HasPrefix(ui.Focused(), inspectorPartsID) {
-		has = p.whereIs(inspectorView)
+		has = p.whereIs(session.InspectorView)
 	}
 	ids := []string{middleID, previewPaneID, inspectorID}
 	for _, panel := range panelNames {
@@ -265,11 +260,11 @@ func (p *panels) panel(name panelName) fluidui.Element {
 	return fluidui.FlexColumn().ID(string(name)).BindVisible(fluidui.Computed(p.layout, func(l session.Layout) bool { return !panelIn(&l, name).Hidden }))
 }
 
-// noView is for a panel whose view is not there, such as a table that the game no longer has.
-const noView = "none"
+// goneView is for a panel whose view is not there, such as a table that the game no longer has.
+const goneView session.ViewName = "none"
 
 // inPanels returns what each panel should have: nothing if it is hidden.
-func inPanels(l session.Layout, views []panelView) (shown [3]string) {
+func inPanels(l session.Layout, views []panelView) (shown [3]session.ViewName) {
 	for i, name := range panelNames {
 		at := panelIn(&l, name)
 		switch {
@@ -277,7 +272,7 @@ func inPanels(l session.Layout, views []panelView) (shown [3]string) {
 		case slices.ContainsFunc(views, func(v panelView) bool { return v.name == at.View }):
 			shown[i] = at.View
 		default:
-			shown[i] = noView
+			shown[i] = goneView
 		}
 	}
 	return shown
@@ -285,10 +280,10 @@ func inPanels(l session.Layout, views []panelView) (shown [3]string) {
 
 // fill gives the panels their views. All that must go goes first, because a view that moves
 // has the same IDs in its new place.
-func (p *panels) fill(ui *fluidui.UI, shown map[panelName]panelView, wanted [3]string) error {
+func (p *panels) fill(ui *fluidui.UI, shown map[panelName]panelView, wanted [3]session.ViewName) error {
 	part := func(panel panelName) string { return string(panel) + "/view" }
 	for i, panel := range panelNames {
-		if shown[panel].name == wanted[i] || shown[panel].name == "" {
+		if shown[panel].name == wanted[i] || !shown[panel].name.IsSet() {
 			continue
 		}
 		if err := ui.Remove(part(panel)); err != nil {
@@ -313,7 +308,7 @@ func (p *panels) fill(ui *fluidui.UI, shown map[panelName]panelView, wanted [3]s
 }
 
 // named returns the view with a name, or one with nothing in it.
-func (p *panels) named(name string) panelView {
+func (p *panels) named(name session.ViewName) panelView {
 	views := p.views.Get()
 	if at := slices.IndexFunc(views, func(v panelView) bool { return v.name == name }); at >= 0 {
 		return views[at]
@@ -324,7 +319,7 @@ func (p *panels) named(name string) panelView {
 // view is a view below its title, which is the menu for choosing another.
 func (p *panels) view(ui *fluidui.UI, panel panelName, v panelView) fluidui.Element {
 	menu := fluidui.NewDropdownMenu(v.title, fluidui.DropdownMenuProps{Variant: fluidui.Ghost, OnAction: func(view string) {
-		ui.Post(func() { p.choose(panel, view) }) // which takes this menu away
+		ui.Post(func() { p.choose(panel, session.NewViewName(view)) }) // which takes this menu away
 	}}).ID(string(panel) + "/menu").Icon("chevron-down").Height(fluidui.Px(rowHeight)).BindOptions(fluidui.Computed(p.views, viewChoices))
 	head := []fluidui.Element{menu, fluidui.FlexRow().Grow(1)}
 	if v.controls != nil {
@@ -342,11 +337,12 @@ func (p *panels) view(ui *fluidui.UI, panel panelName, v panelView) fluidui.Elem
 }
 
 func viewChoices(views []panelView) (options []fluidui.SelectOption) {
+	isTable := func(v panelView) bool { return strings.HasPrefix(string(v.name), tableViews) }
 	for i, v := range views {
-		if strings.HasPrefix(v.name, tableViews) && !strings.HasPrefix(views[i-1].name, tableViews) {
+		if isTable(v) && !isTable(views[i-1]) {
 			options = append(options, fluidui.SelectOption{Kind: fluidui.MenuSeparator})
 		}
-		options = append(options, fluidui.SelectOption{Value: v.name, Label: v.title})
+		options = append(options, fluidui.SelectOption{Value: string(v.name), Label: v.title})
 	}
 	return options
 }

@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"cmp"
 	"image/color"
 	"math"
 	"slices"
@@ -176,7 +175,7 @@ func (p *gripped) toolGizmos() (all []gizmo) {
 				continue
 			}
 			at := mark.Points[0]
-			g := gizmo{id: "tool/" + v.box.name + "/" + string(mark.ID), mark: markOf{v.box, mark.ID, mark.Name}, name: mark.Label, chosen: slices.Contains(v.selected, mark.Name), corner: mark.Square, turns: mark.Turns, echoes: true, faint: v.isFaint(mark.ID)}
+			g := gizmo{id: "tool/" + v.box.name.String() + "/" + string(mark.ID), mark: markOf{v.box, mark.ID, mark.Name}, name: mark.Label, chosen: slices.Contains(v.selected, mark.Name), corner: mark.Square, turns: mark.Turns, echoes: true, faint: v.isFaint(mark.ID)}
 			place := vector3Of
 			switch {
 			case mark.Along:
@@ -755,7 +754,7 @@ func (p *gripped) closeDrawing() bool {
 	if !ok || v.box.stays {
 		return false
 	}
-	p.m.openTool("")
+	p.m.closeTool()
 	return true
 }
 
@@ -813,7 +812,7 @@ func (m *workbench) tellHandles(about protocol.PreviewPicture) {
 	in3D := about.First.World != nil
 	same := m.tools.preview3D == in3D && slices.Equal(m.tools.handles, about.Handles)
 	m.tools.handles, m.tools.preview3D = about.Handles, in3D
-	uses := !same && slices.ContainsFunc(m.tools.open, func(box *toolbox) bool { return cmp.Or(box.asked.at.Table, box.of.at.Table) != "" })
+	uses := !same && slices.ContainsFunc(m.tools.open, func(box *toolbox) bool { return box.asked.at.Table.IsSet() || box.of.at.Table.IsSet() })
 	m.mu.Unlock()
 	if uses {
 		m.refresh()

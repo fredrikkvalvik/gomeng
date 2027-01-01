@@ -37,11 +37,33 @@ type Settings struct {
 // user has chosen for every game. Both can be paths.Nowhere.
 func SettingsOf(own, dir paths.OnDisk) Settings { return Settings{own, dir} }
 
+// ViewName is the name of something that a panel can show.
+type ViewName string
+
+// NoView is for a panel that nothing has been chosen for.
+const NoView ViewName = ""
+
+// The views that are always there. The window also has some for the data and for the workbenches
+// of the game, and makes their names with NewViewName.
+const (
+	ProjectView   ViewName = "project"
+	InspectorView ViewName = "inspector"
+	FilesView     ViewName = "files"
+	PreviewView   ViewName = "preview"
+	LogView       ViewName = "log"
+)
+
+// NewViewName returns the name in a text. It can be that of a view that the game no longer has.
+func NewViewName(text string) ViewName { return ViewName(text) }
+
+// IsSet says if it is the name of any view.
+func (v ViewName) IsSet() bool { return v != NoView }
+
 // Panel is what the user has made of a panel around the middle of the window.
 type Panel struct {
-	View   string  `toml:"view"`
-	Size   float64 `toml:"size"` // in percent of the window, or of the middle for the one below it
-	Hidden bool    `toml:"hidden"`
+	View   ViewName `toml:"view"`
+	Size   float64  `toml:"size"` // in percent of the window, or of the middle for the one below it
+	Hidden bool     `toml:"hidden"`
 }
 
 // Layout is what the window looks like.
@@ -76,6 +98,14 @@ const (
 
 // ColorWays are all of them, and the first one is what counts until somebody chooses.
 var ColorWays = []ColorWay{RGBA, HSLA}
+
+// NewColorWay returns the way with a name, or the first one if there is none with that.
+func NewColorWay(text string) ColorWay {
+	if way := ColorWay(text); slices.Contains(ColorWays, way) {
+		return way
+	}
+	return ColorWays[0]
+}
 
 // LayoutSettings are those for the layout of one kind of window.
 type LayoutSettings struct {
@@ -171,9 +201,7 @@ func (s Settings) KeepColors(chosen Colors) {
 
 func (s Settings) colorsUpTo(last place) (colors Colors) {
 	fill(&colors, s.table(colorsSetting, last))
-	if !slices.Contains(ColorWays, colors.Numbers) {
-		colors.Numbers = RGBA
-	}
+	colors.Numbers = NewColorWay(string(colors.Numbers)) // the file can have any text
 	return colors
 }
 

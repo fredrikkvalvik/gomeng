@@ -109,7 +109,7 @@ type workbench struct {
 	// components and told are as in a View.
 	components *scene.Catalogue
 	told       bool
-	folded     map[string]bool      // by row.foldName of the header, for all there is
+	folded     map[foldName]bool    // for all there is
 	fields     map[string]*field    // by row key; kept, because old rows may still show
 	lists      map[string]*itemList // by row key too
 	found      usesFound
@@ -146,7 +146,7 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		selectedThing: func() thing { return thing{} },
 
 		others: func() []row { return nil },
-		folded: map[string]bool{},
+		folded: map[foldName]bool{},
 		fields: map[string]*field{},
 		lists:  map[string]*itemList{},
 		own:    map[string]*fluidui.Property[[]row]{},
@@ -247,8 +247,8 @@ func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Ele
 	})
 }
 
-// toggle folds or unfolds what is under the headers with a name, see row.foldName.
-func (m *workbench) toggle(name string) {
+// toggle folds or unfolds what is under the headers with a name.
+func (m *workbench) toggle(name foldName) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.folded[name] = !m.folded[name]

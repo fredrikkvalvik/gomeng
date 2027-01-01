@@ -143,7 +143,7 @@ func megabytes(bytes int64) string { return fmt.Sprintf("%.1f MB", float64(bytes
 func (m *workbench) clickHeader(r row) {
 	if double := m.clicks.isDouble(r.key); double && r.script.IsSet() {
 		if m.toggled {
-			m.toggle(r.label)
+			m.toggle(r.foldName())
 		}
 		m.openScript(r.script)
 		return

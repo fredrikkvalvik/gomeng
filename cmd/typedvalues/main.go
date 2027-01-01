@@ -17,6 +17,7 @@ var following = []string{
 	"editor/session/pictures.go",
 	"editor/session/scenefile.go",
 	"editor/ui/colors.go",
+	"editor/ui/toolmarks.go",
 	"engine/api/action.go",
 	"engine/api/color.go",
 	"engine/api/names.go",

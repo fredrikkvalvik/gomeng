@@ -72,7 +72,7 @@ func (m *model) findEntity() {
 		return err
 	}
 	if find() != nil {
-		m.panels.reveal(projectView)
+		m.panels.reveal(session.ProjectView)
 		ui.Post(func() { _ = find() }) // it fails while no project is open
 	}
 }
@@ -162,7 +162,7 @@ func (t *entityTree) typeName(of thing) {
 		return
 	}
 	m.clearSearch() // it could leave the row out
-	m.panels.reveal(projectView)
+	m.panels.reveal(session.ProjectView)
 	m.outside.Set(false)
 	m.report(t.reveal(of.at.Entity))
 	t.name.Set(t.entities[t.index(of.at.Entity)].Name)

@@ -15,7 +15,7 @@ import (
 // that is handled, see handled.go, but at first no section is selected, and then all of them have
 // their gizmos.
 
-func newToolbox(name string, stays bool) *toolbox {
+func newToolbox(name toolName, stays bool) *toolbox {
 	return &toolbox{name: name, stays: stays, section: fluidui.NewProperty(api.NoControl)}
 }
 
@@ -50,7 +50,7 @@ func (s sections) isFaint(id api.ControlID) bool {
 
 // selectSection gives the gizmos to a section of an open tool, or to all of them for
 // NoControl. It returns false if that was so already.
-func (m *workbench) selectSection(tool string, id api.ControlID) bool {
+func (m *workbench) selectSection(tool toolName, id api.ControlID) bool {
 	m.mu.Lock()
 	box := m.tools.named(tool)
 	if box == nil || box.section.Get() == id {
@@ -108,12 +108,20 @@ func (m *workbench) sectionOfFocus(id string) {
 	}
 }
 
-// foldName is what the header of a row is called in workbench.folded.
-func (r row) foldName() string {
+// foldName says which headers fold together: those of one section of a tool, or else those with
+// the same label, such as of one component in all entities.
+type foldName struct {
+	tool    toolName
+	section api.ControlID
+	label   string
+}
+
+// foldName is for a row that is a header.
+func (r row) foldName() foldName {
 	if r.kind == sectionRow {
-		return r.tool + "/" + string(r.control)
+		return foldName{tool: r.tool, section: r.control}
 	}
-	return r.label
+	return foldName{label: r.label}
 }
 
 // sectionElement is the header of a section.

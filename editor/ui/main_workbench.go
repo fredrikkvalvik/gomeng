@@ -16,11 +16,11 @@ func (m *model) register() {
 	m.setSurface(surface{element: m.middleElement, view: m.middleView, list: treeID})
 
 	// The first three are there from the start: left, right and at the bottom.
-	m.addPanel(panelView{name: projectView, title: "Project", content: func(*fluidui.UI) fluidui.Element { return projectPane(m) }})
-	m.addPanel(panelView{name: inspectorView, title: "Inspector", content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.above(inspector(m.workbench)) }})
-	m.addPanel(panelView{name: previewView, title: "Preview", home: bottomPanel, content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.element(m.shownEntry.large) }})
-	m.addPanel(panelView{name: filesView, title: "Files", controls: func() []fluidui.Element { return filesControls(m.browser) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(m.browser) }})
-	m.addPanel(panelView{name: logView, title: "Log", home: bottomPanel, controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }})
+	m.addPanel(panelView{name: session.ProjectView, title: "Project", content: func(*fluidui.UI) fluidui.Element { return projectPane(m) }})
+	m.addPanel(panelView{name: session.InspectorView, title: "Inspector", content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.above(inspector(m.workbench)) }})
+	m.addPanel(panelView{name: session.PreviewView, title: "Preview", home: bottomPanel, content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.element(m.shownEntry.large) }})
+	m.addPanel(panelView{name: session.FilesView, title: "Files", controls: func() []fluidui.Element { return filesControls(m.browser) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(m.browser) }})
+	m.addPanel(panelView{name: session.LogView, title: "Log", home: bottomPanel, controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }})
 	m.panels.also(fluidui.Computed(m.tables, func(tables []session.Table) (views []panelView) {
 		for _, t := range tables {
 			if t.Name != api.SettingsTable {
@@ -144,7 +144,9 @@ func (m *model) tableView(table api.TableName) panelView {
 }
 
 // viewOfTable returns the name of the view that shows a table in a panel.
-func viewOfTable(table api.TableName) string { return tableViews + string(table) }
+func viewOfTable(table api.TableName) session.ViewName {
+	return session.NewViewName(tableViews + string(table))
+}
 
 // leaveTable is for when the panels have changed. What one showed of a table is not what the
 // user looks at after that is gone.
@@ -155,7 +157,7 @@ func (m *model) leaveTable() {
 }
 
 // takeFromMiddle is for when the user puts something in a panel. It cannot be in both.
-func (m *model) takeFromMiddle(view string) {
+func (m *model) takeFromMiddle(view session.ViewName) {
 	if view == viewOfTable(m.middle.Get()) {
 		m.closeTable()
 	}

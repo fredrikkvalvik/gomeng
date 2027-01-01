@@ -97,6 +97,12 @@ type ToolID string
 // NewToolID returns the ID in a text. Only the game knows if it has such a tool.
 func NewToolID(text string) ToolID { return ToolID(text) }
 
+// NoTool is the ID of no tool.
+const NoTool ToolID = ""
+
+// IsSet says if it is the ID of any tool.
+func (id ToolID) IsSet() bool { return id != NoTool }
+
 // ControlID says which control or mark of a tool is meant. It begins with those of its groups, and
 // a slash after each.
 type ControlID string

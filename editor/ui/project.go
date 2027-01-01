@@ -117,7 +117,7 @@ func projectPane(m *model) fluidui.Element {
 
 // showProject leaves the inside of a scene. That stays in the middle.
 func (m *model) showProject() {
-	m.panels.reveal(projectView)
+	m.panels.reveal(session.ProjectView)
 	m.outside.Set(true)
 	m.focusLater(projectListID)
 }
