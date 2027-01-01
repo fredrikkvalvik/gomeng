@@ -1,0 +1,7 @@
+go 1.27.2
+
+use .
+
+// Wails 3.2.0 with two fixes for text fields. It is here and not in go.mod, because go install does
+// not take a module that replaces another one. Remove this file with a release that has the fixes.
+replace github.com/wailsapp/wails/v3 => github.com/fredrikkvalvik/wails/v3 v3.2.1-gomeng.1
