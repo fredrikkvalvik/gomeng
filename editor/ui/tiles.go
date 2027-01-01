@@ -80,6 +80,25 @@ func (m *model) takeBrush(b *brush) {
 	m.rows.Set(m.showRows())
 }
 
+// tilemap adds the rows for a Tilemap.
+func (f *entityForm) tilemap(i int, c protocol.ComponentState) {
+	m, entity := f.m, f.state.ID
+	tiles, key := tilemapOf(c), headerKey(entity, i)
+	for _, field := range c.Fields {
+		if field.Name == api.RowsField {
+			f.show(key+"/Rows", scene.OwnField{Component: i, Field: api.SizeField}, vectorRow, sizeOf(tiles), api.FieldShape{Limits: &scene.MapLimits}, m.resize(entity, i))
+			continue
+		}
+		f.add(i, m.components.Fields(c.Type), field.Name, field.Value)
+	}
+	if m.brush != nil && m.brush.component == i && m.brush.tile > 0 && tiles.Sheet.IsSet() {
+		f.form.add(m.groupsRow(key, tiles.Sheet, m.brush.tile))
+	}
+	if !f.form.folded && !m.readOnly && m.link == nil {
+		f.form.rows = append(f.form.rows, row{kind: paletteRow, key: key + "/palette", entity: entity, component: i})
+	}
+}
+
 // sizeOf shows the rows of a map as how many columns and rows there are.
 func sizeOf(tiles *scene.Tilemap) api.Value {
 	columns, rows := tiles.Size()

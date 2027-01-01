@@ -22,7 +22,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
@@ -531,32 +530,6 @@ func headerElement(m *workbench, r row, more ...fluidui.Element) fluidui.Element
 	}, more...)
 	return fluidui.FlexRow(parts...).Gap(space).Padding(0, space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink().
 		Background(paint(fluidui.ColorSecondary))
-}
-
-// componentHeader is headerElement for a component, or for an entry of a table.
-func componentHeader(m *model, r row) fluidui.Element {
-	more := overlayButtons(m, r)
-	if r.script.IsSet() {
-		more = append(more, iconButton(r.key+"/code", lucide.SquarePen, "Open the code of "+string(r.script), func() { m.openScript(r.script) }).
-			WithTabStop(func() bool { return false }))
-	}
-	if r.to != (session.Place{}) {
-		name, look := "Open its workbench", fluidui.Ghost
-		if r.locked != "" {
-			name, look = "Go to "+r.locked, fluidui.Secondary
-		}
-		more = append(more, iconButton(r.key+"/window", lucide.AppWindow, name, func() { m.openWorkbench(r.to) }).Variant(look).
-			WithTabStop(func() bool { return false }))
-	}
-	if r.component != scene.TransformIndex && !r.readOnly { // every entity has a transform
-		more = append(more, iconButton(r.key+"/remove", lucide.X, "Remove "+r.label, func() { m.removeComponent(r) }).
-			WithTabStop(func() bool { return false }))
-	}
-	header := headerElement(m.workbench, r, more...)
-	if !r.entity.IsSet() {
-		return header
-	}
-	return tinted(header, m.handledHeader, r.key)
 }
 
 // valuePart is the part of a row that shows a value that cannot be changed.
