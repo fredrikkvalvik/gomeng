@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
@@ -46,7 +47,7 @@ func packagesOf(types api.Types) []string {
 func (s *Session) followComments(ctx context.Context) {
 	var of *game
 	var packages []string
-	var folders map[string]string
+	var folders map[string]paths.OnDisk
 	for {
 		select {
 		case <-ctx.Done():

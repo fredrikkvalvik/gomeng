@@ -1,8 +1,6 @@
 package session
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +10,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -19,11 +18,9 @@ const towers = "format = 1\n\n[[entry]]\nkey = \"archer\"\ndamage = 2\n"
 
 // writeData writes a data file of the game, as another program would. The session
 // looks at once, so that tests need not wait for it.
-func (s *studio) writeData(name, text string) {
+func (s *studio) writeData(name paths.OnDisk, text string) {
 	s.t.Helper()
-	path := filepath.Join(s.dir, "data", name)
-	require.NoError(s.t, os.MkdirAll(filepath.Dir(path), 0o755))
-	require.NoError(s.t, os.WriteFile(path, []byte(text), 0o644))
+	writeFile(s.t, s.dir.Join("data").Join(name), text)
 	s.followData()
 }
 

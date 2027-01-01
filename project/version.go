@@ -15,29 +15,34 @@ import (
 
 	"golang.org/x/mod/module"
 
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 // installCommand gets the newest program.
 const installCommand = "go install " + engineModule + "/cmd/gomeng@main"
 
+// Folders in that of the engine.
+const protocolDir, exampleDir paths.OnDisk = "protocol", "examples"
+
 // Engine is the one that a game uses.
 type Engine struct {
-	Version string // as Go writes it; empty if the game does not get it by a version
-	From    string // where it is instead, usually a folder on this computer
-	folder  string // with its code; empty if that is not on this computer yet
-	own     bool   // the game is in the same module, as the examples are
+	Version string       // as Go writes it; empty if the game does not get it by a version
+	From    string       // where it is instead, usually a folder on this computer
+	folder  paths.OnDisk // with its code; empty if that is not on this computer yet
+	own     bool         // the game is in the same module, as the examples are
 }
 
 func (e Engine) String() string { return cmp.Or(e.Version, "from "+e.From) }
 
 // EngineOf returns the engine of the game in a folder.
-func EngineOf(ctx context.Context, dir string) (Engine, error) {
+func EngineOf(ctx context.Context, dir paths.OnDisk) (Engine, error) {
 	out, err := askGo(ctx, dir, "list", "-m", "-json", engineModule)
 	var found struct {
-		Version, Dir string
-		Main         bool
-		Replace      *struct{ Path, Version string }
+		Version string
+		Dir     paths.OnDisk
+		Main    bool
+		Replace *struct{ Path, Version string }
 	}
 	if err == nil {
 		err = json.Unmarshal([]byte(out), &found)
@@ -47,10 +52,10 @@ func EngineOf(ctx context.Context, dir string) (Engine, error) {
 	}
 	e := Engine{Version: found.Version, folder: found.Dir, own: found.Main}
 	if e.own {
-		e.Version, e.From = "", e.folder
+		e.Version, e.From = "", string(e.folder)
 	}
 	if other := found.Replace; other != nil {
-		e.Version, e.From = "", cmp.Or(found.Dir, other.Path)
+		e.Version, e.From = "", cmp.Or(string(found.Dir), other.Path)
 		if other.Version != "" {
 			e.From = other.Path + " " + other.Version
 		}
@@ -60,15 +65,16 @@ func EngineOf(ctx context.Context, dir string) (Engine, error) {
 
 // protocolOf returns the version of the messages that an engine speaks. It reads the code,
 // so the game need not be built. The answer is 0 for an engine that does not say it.
-func protocolOf(ctx context.Context, dir string, e Engine) (int, error) {
-	folder := filepath.Join(e.folder, "protocol")
-	if e.folder == "" {
-		var err error
-		if folder, err = askGo(ctx, dir, "list", "-f", "{{.Dir}}", engineModule+"/protocol"); err != nil { // which gets it
+func protocolOf(ctx context.Context, dir paths.OnDisk, e Engine) (int, error) {
+	folder := e.folder.Join(protocolDir)
+	if !e.folder.IsSet() {
+		said, err := askGo(ctx, dir, "list", "-f", "{{.Dir}}", engineModule+"/protocol") // which gets it
+		if err != nil {
 			return 0, fmt.Errorf("get the engine of the game: %w", err)
 		}
+		folder = paths.NewOnDisk(said)
 	}
-	files, err := filepath.Glob(filepath.Join(folder, "*.go"))
+	files, err := filepath.Glob(filepath.Join(string(folder), "*.go"))
 	if err != nil {
 		return 0, err
 	}
@@ -107,7 +113,7 @@ func versionIn(d ast.Decl) int {
 
 // Fits says what to do if the engine of the game in a folder and this program do not
 // understand each other, or if the game is still made for an older engine.
-func Fits(ctx context.Context, dir string) error {
+func Fits(ctx context.Context, dir paths.OnDisk) error {
 	e, err := EngineOf(ctx, dir)
 	if err != nil {
 		return err
@@ -117,12 +123,12 @@ func Fits(ctx context.Context, dir string) error {
 	case err != nil || has == 0: // one that does not say it does so when it runs
 		return err
 	case has != protocol.Version:
-		return misfit(filepath.Base(dir), e, has)
+		return misfit(dir.Base(), e, has)
 	}
 	return HasSettings(dir)
 }
 
-func misfit(game string, e Engine, has int) error {
+func misfit(game paths.OnDisk, e Engine, has int) error {
 	var todo string
 	switch {
 	case e.Version == "":
@@ -164,7 +170,7 @@ func Short(version string) string {
 // fitting returns the version of the engine for games of a program with a version. That is
 // the same one, or if GitHub does not have it, the newest, with a note about that. A program
 // without a version gets the newest too.
-func fitting(ctx context.Context, dir, program string) (version, note string, err error) {
+func fitting(ctx context.Context, dir paths.OnDisk, program string) (version, note string, err error) {
 	if program != "" {
 		version = strings.TrimSuffix(program, changed)
 		// Asking go list is not enough: on the computer where the program was built, it knows

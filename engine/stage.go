@@ -12,6 +12,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
@@ -46,7 +47,7 @@ func NewStage(host *script.Host) (*Stage, error) {
 	if err != nil {
 		return nil, err
 	}
-	scripts, err := scripting.NewManager(".", gameFiles(), host)
+	scripts, err := scripting.NewManager(paths.Here, gameFiles(), host)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +57,7 @@ func NewStage(host *script.Host) (*Stage, error) {
 
 // Restart starts the game from its beginning, or from another scene if start is
 // the name of one. It saves in the directory savesIn.
-func (s *Stage) Restart(start, savesIn string) error {
+func (s *Stage) Restart(start string, savesIn paths.OnDisk) error {
 	if s.g != nil {
 		for _, w := range s.g.worlds() {
 			s.g.end(w)

@@ -11,6 +11,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	_ "github.com/fredrikkvalvik/gomeng/examples/mover/scripts" // the game's own scripts, which the Game here runs too
@@ -24,8 +25,9 @@ func TestGameIsLikeARealOne(t *testing.T) {
 		t.Skip("slow")
 	}
 	t.Setenv(protocol.WindowlessEnv, "1")
-	dir, err := filepath.Abs("../../examples/mover")
+	examples, err := filepath.Abs("../../examples")
 	require.NoError(t, err)
+	dir := paths.OnDisk(examples).Join("mover")
 	real, err := session.FromSource(dir, session.NewLog(func([]session.LogLine) {}))
 	require.NoError(t, err)
 	want, got := talkTo(t, real, dir), talkTo(t, newGame(t, dir), dir)
@@ -41,7 +43,7 @@ type answer struct {
 }
 
 // talkTo runs a game and returns what it answers.
-func talkTo(t *testing.T, from session.Launcher, dir string) (all []answer) {
+func talkTo(t *testing.T, from session.Launcher, dir paths.OnDisk) (all []answer) {
 	t.Helper()
 	ctx, stop := context.WithTimeout(t.Context(), time.Minute)
 	defer stop()
@@ -99,7 +101,7 @@ func talkTo(t *testing.T, from session.Launcher, dir string) (all []answer) {
 		all = append(all, answer{what, until(func(m protocol.Message) bool { s, ok := m.(protocol.EntityState); return ok && s.ID == entity })})
 	}
 
-	loaded, _, err := scene.EngineTypes().Load(os.DirFS(dir), startScene)
+	loaded, _, err := scene.EngineTypes().Load(os.DirFS(string(dir)), startScene)
 	require.NoError(t, err)
 	doc, err := loaded.Document()
 	require.NoError(t, err)

@@ -3,7 +3,6 @@ package session
 import (
 	"errors"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -72,11 +71,9 @@ func (s *studio) keys(table string) []string {
 	return keysOf([]api.DataTable{{Entries: s.table(table).Entries}})
 }
 
-func (s *studio) readData(name string) string {
+func (s *studio) readData(name paths.OnDisk) string {
 	s.t.Helper()
-	contents, err := os.ReadFile(filepath.Join(s.dir, "data", name))
-	require.NoError(s.t, err)
-	return string(contents)
+	return readFile(s.t, s.dir.Join("data").Join(name))
 }
 
 func TestEditingData(t *testing.T) {
@@ -94,7 +91,7 @@ func TestEditingData(t *testing.T) {
 	want := "format = 1\n\n[[entry]]\nkey = \"archer\"\nrange = 2.5\ndamage = 2\n"
 	assert.Equal(t, want, s.readData("towers.toml"), "the new field has the place that it has in the type")
 	assert.Equal(t, scene, s.readFile())
-	files, err := os.ReadDir(filepath.Join(s.dir, "data"))
+	files, err := os.ReadDir(string(s.dir.Join("data")))
 	require.NoError(t, err)
 	assert.Len(t, files, 2, "nothing but the data is left")
 
@@ -116,7 +113,7 @@ func TestATypeWithoutAFileGetsOne(t *testing.T) {
 	assert.Equal(t, "new", key)
 	require.NoError(t, s.Save(false))
 	assert.Equal(t, "format = 1\n\n[[entry]]\nkey = \"new\"\n", s.readData("cards.toml"))
-	_, err = os.Stat(filepath.Join(s.dir, "data", "towers.toml"))
+	_, err = os.Stat(string(s.dir.Join("data/towers.toml")))
 	assert.ErrorIs(t, err, os.ErrNotExist, "nobody has changed that one")
 }
 

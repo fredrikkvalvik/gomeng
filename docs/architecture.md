@@ -12,11 +12,11 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/script` | What scripts import; also `Host`, which runs them | `api`, `icon`, `value` |
 | `engine/pixelfont` | The font `pixel` | standard library, `x/image/font` |
 | `engine/pathfind` | Finds ways through a grid | `api` |
-| `engine/paths` | The path of a file in a game, as scenes, data and messages have it, and where that is on the computer | standard library |
-| `engine/filewatch` | Notices changed files, by polling | `paths` |
+| `engine/paths` | The types of paths: `InGame` for a file in a game, with slashes, as scenes, data and messages have it, and `OnDisk` for one on the computer, as the system writes it | standard library |
+| `engine/filewatch` | Notices changed files, by polling | `paths`, `filekind` |
 | `engine/toml` | Reads and writes TOML in a fixed form, for scenes and data | `api`, `value`, the TOML library |
 | `engine/data` | Data files, and what in them does not fit the types | `api`, `paths`, `value`, `toml` |
-| `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `data`, `filewatch`, `filekind`, `modelfile`, Yaegi |
+| `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `paths`, `value`, `script`, `data`, `filewatch`, `filekind`, `modelfile`, Yaegi |
 | `engine/scene` | Entities, components and scene files | `api`, `paths`, `filekind`, `icon`, `value`, `toml` |
 | `engine/lacks` | Finds references in scenes that are empty or point to nothing | `api`, `data`, `scene` |
 | `protocol` | Messages between the editor and a running game | `api`, `paths`, `data`, `scene` |
@@ -32,7 +32,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/soundfile` | Reads WAV and OGG files while they play | standard library, `oggvorbis` |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `paths`, `data`, `scene`, `protocol` |
 | `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, playing sound, what stays on disk, pictures for the editor | all of the above, `oto` |
-| `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, `engine/window` |
+| `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/paths`, `engine/script`, `engine/window` |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/input` | What the user holds down, and where the mouse is | `engine/script` |
 | `packages/particles` | Particles in 2D and 3D: a system, a component, and effects as data with a preview and a workbench | `engine/script` |
@@ -44,11 +44,11 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `packages/view` | What the camera shows, what is at a place, and places from one entity to another | `engine/script` |
 | `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `paths`, `data`, `scene`, `lacks`, `filekind`, `modelfile`, `protocol` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `paths`, `filekind`, `value`, `data`, `scene`, `lacks`, `filewatch`, `protocol`, `project` |
-| `editor/player` | Plays a sound file in the editor, without the game | `soundfile`, `oto` |
+| `editor/player` | Plays a sound file in the editor, without the game | `paths`, `soundfile`, `oto` |
 | `editor/ui` | The editor's window | `editor/session`, `editor/player`, `api`, `paths`, `filekind`, `value`, `data`, `scene`, `protocol`, FluidUI, `purego` on a Mac |
 | `editor/editortest` | Tests of the editor: its real window, with a fake game | `editor/ui`, `editor/session`, `api`, `paths`, `filekind`, `value`, `data`, `scene`, `script`, `protocol`, FluidUI, testify |
-| `cmd/gomeng` | The program that people install: its commands and their texts | `project`, `editor/session`, `editor/ui`, Cobra |
-| `cmd/profile` | Measures how much of the processor the editor takes, for `mise run profile` | `editor/session`, `editor/ui` |
+| `cmd/gomeng` | The program that people install: its commands and their texts | `paths`, `project`, `editor/session`, `editor/ui`, Cobra |
+| `cmd/profile` | Measures how much of the processor the editor takes, for `mise run profile` | `paths`, `editor/session`, `editor/ui` |
 | `cmd/icons` | Writes `engine/icon/all.go` from the icons that FluidUI has, for `mise run icons` | Lucide in FluidUI |
 | `cmd/typedvalues` | Finds text where a value should have a type of its own, for `mise run lint` | `x/tools/go/analysis` |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |

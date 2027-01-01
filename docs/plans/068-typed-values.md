@@ -67,4 +67,6 @@ The fields and components that the code itself knows are constants: in `engine/a
 - Found on the way: the editor had three ways to write the path of a scene, and about ten functions to go from one to another. It sent the game the path of the scene to start with as the system writes it, so on Windows with the wrong slashes. In a game whose own folder is called `data`, `game.toml` was taken for a table.
 - An error about a scene now says `scenes/main.toml`, where it said `main.toml` or the whole path on the computer.
 
-**The list of the checker, 2027-01-01.** It has eight whole packages: those that have little text. The others wait for the kinds that are still plain text, mostly names of files, tables, keys and scripts.
+**Files on the computer, 2027-01-01.** Their path is a `paths.OnDisk`, as the system writes it. A path in a game becomes one with `InGame.OnDisk`, which needs the folder of the game. The packages `os` and `filepath` take text, so a call of them has a conversion. The list of recent projects is written as it was.
+
+**The list of the checker, 2027-01-01.** It has nine whole packages: those that have little text. The others wait for the kinds that are still plain text, mostly tables, keys and names of scripts.

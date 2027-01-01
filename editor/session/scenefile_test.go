@@ -14,9 +14,7 @@ import (
 
 func (s *studio) readFile() string {
 	s.t.Helper()
-	data, err := os.ReadFile(s.path)
-	require.NoError(s.t, err)
-	return string(data)
+	return readFile(s.t, s.path)
 }
 
 // changeFile replaces text in the scene file, as another program would.
@@ -24,7 +22,7 @@ func (s *studio) changeFile(old, new string) {
 	s.t.Helper()
 	before := s.readFile()
 	require.Contains(s.t, before, old)
-	require.NoError(s.t, os.WriteFile(s.path, []byte(strings.Replace(before, old, new, 1)), 0o644))
+	writeFile(s.t, s.path, strings.Replace(before, old, new, 1))
 }
 
 func (s *studio) rename(name string) {
@@ -55,8 +53,8 @@ func TestSave(t *testing.T) {
 func TestSaveThatFails(t *testing.T) {
 	s, _ := running(t)
 	s.rename("Tower")
-	require.NoError(t, os.Remove(s.path))
-	require.NoError(t, os.Mkdir(s.path, 0o755))
+	require.NoError(t, os.Remove(string(s.path)))
+	require.NoError(t, os.Mkdir(string(s.path), 0o755))
 	assert.Error(t, s.Save(false))
 	assert.True(t, s.viewer.view().Unsaved)
 }

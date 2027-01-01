@@ -1,7 +1,6 @@
 package session
 
 import (
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -103,8 +102,7 @@ func TestBadSceneNames(t *testing.T) {
 
 func TestScenesOnDiskShowUp(t *testing.T) {
 	s, _ := running(t)
-	other := filepath.Join(filepath.Dir(s.path), "boss.toml")
-	require.NoError(t, scene.New().Save(other))
+	require.NoError(t, scene.New().Save(s.dir.Join("scenes/boss.toml")))
 	s.waitFor(t, "the new file", func(v View) bool { return len(v.Scenes) == 2 })
 }
 

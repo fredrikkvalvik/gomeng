@@ -15,6 +15,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // pictureFile is an image of the game, as the editor draws it.
@@ -23,7 +24,7 @@ type pictureFile struct {
 	bitmap  *fluidui.Bitmap // all of it
 	near    nearPart
 	size    image.Point // in the pixels of the file
-	path    string
+	path    paths.OnDisk
 	written time.Time // when the file was, as load was told
 	problem error     // why there is no bitmap, or nil
 }
@@ -39,7 +40,7 @@ type nearPart struct {
 // load reads the file if it is another one than last time, or has been written since. It is
 // called whenever the picture is painted, so it is told when the file was written and does not
 // look.
-func (p *pictureFile) load(path string, written time.Time) error {
+func (p *pictureFile) load(path paths.OnDisk, written time.Time) error {
 	if (p.bitmap != nil || p.problem != nil) && path == p.path && written.Equal(p.written) {
 		return p.problem
 	}
@@ -49,7 +50,7 @@ func (p *pictureFile) load(path string, written time.Time) error {
 }
 
 func (p *pictureFile) read() error {
-	file, err := os.Open(p.path)
+	file, err := os.Open(string(p.path))
 	if err != nil {
 		return err
 	}

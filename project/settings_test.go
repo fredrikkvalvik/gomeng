@@ -2,12 +2,13 @@ package project
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // oldMain starts a game from before the settings had a file.
@@ -48,7 +49,7 @@ global = "global"
 `
 
 func TestAnOlderGameMovesItsSettings(t *testing.T) {
-	dir := folder(t, map[string]string{"main.go": oldMain})
+	dir := folder(t, map[paths.InGame]string{"main.go": oldMain})
 	err := HasSettings(dir)
 	assert.ErrorContains(t, err, "gomeng update")
 	assert.ErrorContains(t, err, oldSettings, "to do it by hand")
@@ -58,23 +59,21 @@ func TestAnOlderGameMovesItsSettings(t *testing.T) {
 	moved, err := moveSettings(dir)
 	require.NoError(t, err)
 	assert.True(t, moved)
-	text, err := os.ReadFile(filepath.Join(dir, "game.toml"))
-	require.NoError(t, err)
-	assert.Equal(t, oldSettings, string(text))
+	assert.Equal(t, oldSettings, read(t, dir.Join("game.toml")))
 	assert.ErrorContains(t, HasSettings(dir), "take engine.Config out of main.go")
 
 	moved, err = moveSettings(dir)
 	require.NoError(t, err)
 	assert.False(t, moved, "it replaces none")
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n"), 0o644))
+	require.NoError(t, os.WriteFile(string(dir.Join("main.go")), []byte("package main\n"), 0o644))
 	assert.NoError(t, HasSettings(dir))
 }
 
 func TestSettingsThatAreMoreThanPlainOnes(t *testing.T) {
-	dir := folder(t, map[string]string{"main.go": strings.Replace(oldMain, "320", "2 * tile", 1)})
+	dir := folder(t, map[paths.InGame]string{"main.go": strings.Replace(oldMain, "320", "2 * tile", 1)})
 	moved, err := moveSettings(dir)
 	require.NoError(t, err)
 	assert.False(t, moved)
 	assert.ErrorContains(t, HasSettings(dir), "Width in engine.Config is not a plain value")
-	assert.ErrorContains(t, HasSettings(folder(t, map[string]string{"main.go": "package main\n"})), "has no game.toml")
+	assert.ErrorContains(t, HasSettings(folder(t, map[paths.InGame]string{"main.go": "package main\n"})), "has no game.toml")
 }

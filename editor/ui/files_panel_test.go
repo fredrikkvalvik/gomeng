@@ -1,7 +1,6 @@
 package ui_test
 
 import (
-	"strings"
 	"testing"
 	"time"
 
@@ -9,6 +8,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // These tests are about the panel Files, and about what is dropped in a scene.
@@ -26,8 +26,7 @@ func TestTheFilesPanel(t *testing.T) {
 			files.Choose("Kind of file", "Sounds")
 			files.Click("sounds")
 			files.Click("Play or stop click.wav")
-			assert.Len(t, e.Outside.Played, 1)
-			assert.True(t, strings.HasSuffix(e.Outside.Played[0], "assets/sounds/click.wav"))
+			assert.Equal(t, []paths.OnDisk{e.Dir.Join("assets/sounds/click.wav")}, e.Outside.Played)
 			files.Click("Go to the folder above")
 			assert.True(t, files.Sees("sounds"))
 			files.Click("Hide this panel")

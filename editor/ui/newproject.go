@@ -5,6 +5,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
@@ -14,19 +15,19 @@ type newProject struct {
 	busy    *fluidui.Property[bool]
 	ready   fluidui.Ref[bool] // not busy
 	name    *fluidui.Property[string]
-	parent  *fluidui.Property[string] // the folder that the game's own folder goes in
-	place   fluidui.Ref[string]       // says where that will be
+	parent  *fluidui.Property[paths.OnDisk] // the folder that the game's own folder goes in
+	place   fluidui.Ref[string]             // says where that will be
 	problem *fluidui.Property[string]
 }
 
 func newNewProject() newProject {
 	n := newProject{
 		open: fluidui.NewProperty(false), busy: fluidui.NewProperty(false),
-		name: fluidui.NewProperty(""), parent: fluidui.NewProperty(""), problem: fluidui.NewProperty(""),
+		name: fluidui.NewProperty(""), parent: fluidui.NewProperty(paths.Nowhere), problem: fluidui.NewProperty(""),
 	}
 	n.ready = fluidui.Computed(n.busy, func(busy bool) bool { return !busy })
-	n.place = fluidui.Computed2(n.name, n.parent, func(name, parent string) string {
-		return "Folder: " + filepath.Join(parent, project.FolderName(name))
+	n.place = fluidui.Computed2(n.name, n.parent, func(name string, parent paths.OnDisk) string {
+		return "Folder: " + filepath.Join(string(parent), project.FolderName(name))
 	})
 	return n
 }
@@ -48,7 +49,7 @@ func (m *model) pickParent() {
 		dir, err := m.pickPlace()
 		if err != nil {
 			m.creating.problem.Set(err.Error())
-		} else if dir != "" {
+		} else if dir.IsSet() {
 			m.creating.parent.Set(dir)
 		}
 	}()

@@ -7,12 +7,15 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 
 	"golang.org/x/mod/semver"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
+
+// Files that every game has in its folder for the tools.
+const goMod, goSum, miseFile paths.InGame = "go.mod", "go.sum", "mise.toml"
 
 // Updated is what Update has done.
 type Updated struct {
@@ -22,13 +25,13 @@ type Updated struct {
 
 // Update gives the game in a folder the engine that fits this program. It never takes an
 // older one. If something fails, the game is as before.
-func Update(ctx context.Context, dir string) (Updated, error) {
+func Update(ctx context.Context, dir paths.OnDisk) (Updated, error) {
 	return update(ctx, dir, Program())
 }
 
 // update is Update for a program with a version.
-func update(ctx context.Context, dir, program string) (done Updated, err error) {
-	name := filepath.Base(dir)
+func update(ctx context.Context, dir paths.OnDisk, program string) (done Updated, err error) {
+	name := dir.Base()
 	e, err := EngineOf(ctx, dir)
 	switch {
 	case err != nil:
@@ -50,7 +53,7 @@ func update(ctx context.Context, dir, program string) (done Updated, err error) 
 		done.Notes = append(done.Notes, note)
 	}
 
-	restore, err := remember(filepath.Join(dir, "go.mod"), filepath.Join(dir, "go.sum"))
+	restore, err := remember(goMod.OnDisk(dir), goSum.OnDisk(dir))
 	if err != nil {
 		return done, err
 	}
@@ -78,17 +81,17 @@ func update(ctx context.Context, dir, program string) (done Updated, err error) 
 	if err := HasSettings(dir); err != nil {
 		done.Notes = append(done.Notes, err.Error())
 	}
-	if tasks, err := os.ReadFile(filepath.Join(dir, "mise.toml")); err == nil && bytes.Contains(tasks, []byte("go tool gomeng")) {
-		done.Notes = append(done.Notes, "mise.toml: change \"go tool gomeng\" to \"gomeng\"")
+	if tasks, err := os.ReadFile(string(miseFile.OnDisk(dir))); err == nil && bytes.Contains(tasks, []byte("go tool gomeng")) {
+		done.Notes = append(done.Notes, string(miseFile)+": change \"go tool gomeng\" to \"gomeng\"")
 	}
 	return done, nil
 }
 
 // remember returns what puts files back as they are now.
-func remember(paths ...string) (restore func() error, err error) {
-	files := map[string][]byte{}
-	for _, path := range paths {
-		text, err := os.ReadFile(path)
+func remember(all ...paths.OnDisk) (restore func() error, err error) {
+	files := map[paths.OnDisk][]byte{}
+	for _, path := range all {
+		text, err := os.ReadFile(string(path))
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
@@ -98,7 +101,7 @@ func remember(paths ...string) (restore func() error, err error) {
 	}
 	return func() (err error) {
 		for path, text := range files {
-			err = errors.Join(err, os.WriteFile(path, text, 0o644))
+			err = errors.Join(err, os.WriteFile(string(path), text, 0o644))
 		}
 		return err
 	}, nil

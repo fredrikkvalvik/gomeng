@@ -10,28 +10,30 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 func TestIsAGame(t *testing.T) {
 	assert.NoError(t, Is("../examples/mover"))
 	assert.ErrorContains(t, Is("../examples/mover/scripts"), "not a Gomeng game")
-	assert.ErrorContains(t, Is(t.TempDir()), "not a Gomeng game")
+	assert.ErrorContains(t, Is(paths.OnDisk(t.TempDir())), "not a Gomeng game")
 	assert.Error(t, Is("../examples/missing"))
 	assert.ErrorContains(t, Is("game_test.go"), "not a folder")
 
-	broken := folder(t, map[string]string{"main.go": "package main\n\nimport \"" + engineModule + "/engine\"\n\nfunc main() { engine.Run( }\n"})
+	broken := folder(t, map[paths.InGame]string{"main.go": "package main\n\nimport \"" + engineModule + "/engine\"\n\nfunc main() { engine.Run( }\n"})
 	assert.NoError(t, Is(broken), "the editor shows what is wrong with it")
 }
 
 func TestFindingTheGame(t *testing.T) {
 	mover, err := filepath.Abs("../examples/mover")
 	require.NoError(t, err)
-	for _, from := range []string{"../examples/mover", "../examples/mover/scripts", "../examples/mover/assets"} {
+	for _, from := range []paths.OnDisk{"../examples/mover", "../examples/mover/scripts", "../examples/mover/assets"} {
 		dir, err := Find(from)
 		require.NoError(t, err, from)
-		assert.Equal(t, mover, dir)
+		assert.EqualValues(t, mover, dir)
 	}
-	for _, from := range []string{"..", "../examples", "../editor/ui"} {
+	for _, from := range []paths.OnDisk{"..", "../examples", "../editor/ui"} {
 		_, err := Find(from)
 		assert.ErrorIs(t, err, ErrNoGame, from)
 	}
@@ -42,7 +44,7 @@ func TestFindingTheGame(t *testing.T) {
 
 func TestWithoutGo(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	_, err := Build(t.Context(), "../examples/mover", t.TempDir(), "game")
+	_, err := Build(t.Context(), "../examples/mover", paths.OnDisk(t.TempDir()).Join(gameProgram))
 	assert.ErrorContains(t, err, "go is not in PATH")
 	assert.ErrorContains(t, Run(t.Context(), "../examples/mover", nil, nil), "go is not in PATH")
 	assert.ErrorContains(t, Test(t.Context(), "../examples/mover", &bytes.Buffer{}), "go is not in PATH")
@@ -66,7 +68,7 @@ func main() {
 
 func TestRunEndsTheGameToo(t *testing.T) {
 	skipIfShort(t)
-	dir := folder(t, map[string]string{"main.go": sleeper})
+	dir := folder(t, map[paths.InGame]string{"main.go": sleeper})
 	ctx, stop := context.WithCancel(t.Context())
 	out, in, err := os.Pipe()
 	require.NoError(t, err)
@@ -75,7 +77,7 @@ func TestRunEndsTheGameToo(t *testing.T) {
 	said := make([]byte, 1000)
 	n, err := out.Read(said)
 	require.NoError(t, err)
-	assert.Equal(t, "playing in "+dir+"\n", string(said[:n]))
+	assert.Equal(t, "playing in "+string(dir)+"\n", string(said[:n]))
 
 	stop()
 	select {
@@ -91,7 +93,7 @@ func TestRunEndsTheGameToo(t *testing.T) {
 
 func TestTestingInBothModes(t *testing.T) {
 	skipIfShort(t)
-	dir := folder(t, map[string]string{
+	dir := folder(t, map[paths.InGame]string{
 		"main.go":    "package main\n\nfunc main() {}\n",
 		"a_test.go":  "//go:build dev\n\npackage main\n\nimport \"testing\"\n\nfunc TestIt(t *testing.T) { t.Fatal(\"only with dev\") }\n",
 		"sub/sub.go": "package sub\n",

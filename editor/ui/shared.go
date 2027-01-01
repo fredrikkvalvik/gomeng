@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -18,18 +17,18 @@ type shared struct {
 	system  string                   // see Outside
 	current atomic.Pointer[controls] // see session
 
-	open           func(dir string) (controls, error)
-	recentProjects func() []string
-	pickFolder     func() (string, error) // empty if the user has cancelled
-	pickPlace      func() (string, error) // the same for where a new game goes
-	newGamesIn     func() string          // where the last one went
-	makeGame       func(parent, name string) (dir, note string, err error)
-	showFolder     func(dir string) error // outside the editor
+	open           func(dir paths.OnDisk) (controls, error)
+	recentProjects func() []paths.OnDisk
+	pickFolder     func() (paths.OnDisk, error) // paths.Nowhere if the user has cancelled
+	pickPlace      func() (paths.OnDisk, error) // the same for where a new game goes
+	newGamesIn     func() paths.OnDisk          // where the last one went
+	makeGame       func(parent paths.OnDisk, name string) (dir paths.OnDisk, note string, err error)
+	showFolder     func(dir paths.OnDisk) error // outside the editor
 	emptyLog       func()
-	settingsOf     func(dir string) session.Settings
+	settingsOf     func(dir paths.OnDisk) session.Settings
 	note           func(text string) // puts a line in the log
 	cache          session.Cache
-	playSound      func(file string) error // see Outside
+	playSound      func(file paths.OnDisk) error // see Outside
 
 	openWindow func(Content) SystemWindow
 	toFront    func()      // the main window
@@ -47,7 +46,7 @@ type shared struct {
 
 	noProject  *fluidui.Property[bool]
 	hasProject fluidui.Ref[bool]
-	recent     *fluidui.Property[[]string] // directories
+	recent     *fluidui.Property[[]paths.OnDisk] // directories
 
 	// The running game.
 	status   *fluidui.Property[string]
@@ -60,7 +59,7 @@ type shared struct {
 	logTitle fluidui.Ref[string]
 
 	// The files of the project.
-	dir           *fluidui.Property[string] // the whole path
+	dir           *fluidui.Property[paths.OnDisk] // the whole path
 	projectName   fluidui.Ref[string]
 	project       *fluidui.Property[contents]
 	scenes        *fluidui.Property[[]paths.InGame]
@@ -82,14 +81,14 @@ type shared struct {
 func newShared() *shared {
 	s := &shared{
 		noProject:     fluidui.NewProperty(true),
-		recent:        fluidui.NewProperty([]string(nil)),
+		recent:        fluidui.NewProperty([]paths.OnDisk(nil)),
 		status:        fluidui.NewProperty(""),
 		running:       fluidui.NewProperty(false),
 		stopped:       fluidui.NewProperty(false),
 		playing:       fluidui.NewProperty(false),
 		entities:      fluidui.NewProperty([]session.Entity(nil)),
 		logged:        fluidui.NewProperty([]session.LogLine(nil)),
-		dir:           fluidui.NewProperty(""),
+		dir:           fluidui.NewProperty(paths.Nowhere),
 		project:       fluidui.NewProperty(contents{}),
 		scenes:        fluidui.NewProperty([]paths.InGame(nil)),
 		templates:     fluidui.NewProperty([]paths.InGame(nil)),
@@ -111,7 +110,7 @@ func newShared() *shared {
 	s.hasProject = fluidui.Computed(s.noProject, func(none bool) bool { return !none })
 	s.canPlay = fluidui.Computed(s.playing, func(playing bool) bool { return !playing })
 	s.logTitle = fluidui.Computed(s.logged, logTitle)
-	s.projectName = fluidui.Computed(s.dir, filepath.Base)
+	s.projectName = fluidui.Computed(s.dir, func(dir paths.OnDisk) string { return string(dir.Base()) })
 	var none controls = noProject{}
 	s.current.Store(&none)
 	return s

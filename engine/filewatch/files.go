@@ -29,7 +29,7 @@ func (f *Files) Changed(files iter.Seq[paths.InGame]) (changed []paths.InGame) {
 	}
 	f.polled = time.Now()
 	for path := range files {
-		stamp, written := stampOf(string(path))
+		stamp, written := stampOf(path.OnDisk(paths.Here))
 		known := f.files[path]
 		if known == nil {
 			known = &file{seen: stamp, previous: stamp}

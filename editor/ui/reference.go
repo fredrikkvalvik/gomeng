@@ -126,7 +126,7 @@ func (m *workbench) isMissing(a asset, known []asset) bool {
 	case !inFolders(a.kind):
 		return true
 	}
-	_, err := os.Stat(filekind.Path(a.kind.What, a.name).OnDisk(m.dir.Get()))
+	_, err := os.Stat(string(filekind.Path(a.kind.What, a.name).OnDisk(m.dir.Get())))
 	return errors.Is(err, os.ErrNotExist)
 }
 
@@ -267,7 +267,7 @@ func newAssetPicker(m *workbench) *assetPicker {
 	p.browser = newFileBrowser(m, "pick-asset", all, func(a asset) { p.choose(a.name) })
 	p.open.Watch(func(open bool) {
 		if !open && p.asked.now.kind.What == api.RefSound {
-			_ = m.playSound("") // which cannot fail; nothing here could stop it any more
+			_ = m.playSound(paths.Nowhere) // which cannot fail; nothing here could stop it any more
 		}
 	})
 	return p

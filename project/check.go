@@ -43,7 +43,7 @@ func (p Problem) String() string {
 // Check looks for what a game lacks: first for files that it names but does not have, and if
 // they are all there and can be read, for fields that refer to nothing. That needs the types
 // in its code, so it builds the game.
-func Check(ctx context.Context, dir string) ([]Problem, error) {
+func Check(ctx context.Context, dir paths.OnDisk) ([]Problem, error) {
 	dir, err := realDir(dir)
 	if err != nil {
 		return nil, err
@@ -64,9 +64,9 @@ func Check(ctx context.Context, dir string) ([]Problem, error) {
 
 // checkFiles looks for files that a game names in its settings, data, scenes and templates but
 // does not have. It goes by texts that end like a file.
-func checkFiles(dir string) (*checker, error) {
+func checkFiles(dir paths.OnDisk) (*checker, error) {
 	c := &checker{}
-	game := os.DirFS(dir)
+	game := os.DirFS(string(dir))
 	files, problems, err := filesOf(game)
 	if err != nil {
 		return c, err
@@ -80,12 +80,13 @@ func checkFiles(dir string) (*checker, error) {
 }
 
 // realDir returns the whole path of a folder, without links, as Go writes it.
-func realDir(dir string) (string, error) {
-	dir, err := filepath.Abs(dir)
+func realDir(dir paths.OnDisk) (paths.OnDisk, error) {
+	whole, err := filepath.Abs(string(dir))
 	if err != nil {
-		return "", err
+		return paths.Nowhere, err
 	}
-	return filepath.EvalSymlinks(dir)
+	whole, err = filepath.EvalSymlinks(whole)
+	return paths.NewOnDisk(whole), err
 }
 
 type checker struct {

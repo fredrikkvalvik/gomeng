@@ -5,11 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/ebitengine/oto/v3"
 
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/soundfile"
 )
 
@@ -22,21 +22,21 @@ const (
 type Player struct {
 	device *oto.Context // nil until there is something to hear
 	now    *oto.Player  // nil until then too
-	file   string       // that now plays
+	file   paths.OnDisk // that now plays
 }
 
 // Play starts a file from its beginning, in place of what plays. If that is the same file,
 // or none is given, it only stops.
-func (p *Player) Play(file string) error {
+func (p *Player) Play(file paths.OnDisk) error {
 	stopped := p.Stop()
-	if stopped == file || file == "" {
+	if stopped == file || !file.IsSet() {
 		return nil
 	}
-	data, err := os.ReadFile(file)
+	data, err := os.ReadFile(string(file))
 	if err != nil {
 		return fmt.Errorf("play a sound: %w", err)
 	}
-	sound, err := soundfile.Open(filepath.Base(file), data, sampleRate)
+	sound, err := soundfile.Open(string(file.Base()), data, sampleRate)
 	if err != nil {
 		return fmt.Errorf("play a sound: %w", err)
 	}
@@ -54,9 +54,9 @@ func (p *Player) Play(file string) error {
 }
 
 // Stop ends what plays, and returns its file. That is empty if nothing did.
-func (p *Player) Stop() (file string) {
+func (p *Player) Stop() (file paths.OnDisk) {
 	if p.now == nil {
-		return ""
+		return paths.Nowhere
 	}
 	if p.now.IsPlaying() {
 		file = p.file

@@ -273,7 +273,7 @@ func (s *Session) MakeTemplate(entity api.EntityID, as api.TemplateRef) error {
 		return current.Swap(entity, t, as)
 	})
 	if err != nil && made.IsSet() {
-		return errors.Join(err, os.Remove(made.OnDisk(s.dir))) // it was not there before
+		return errors.Join(err, os.Remove(string(made.OnDisk(s.dir)))) // it was not there before
 	}
 	s.update(func() { s.listScenes() })
 	return err

@@ -1,8 +1,6 @@
 package session
 
 import (
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 
@@ -194,16 +192,14 @@ func TestUsesFollowFiles(t *testing.T) {
 // What a placed template has from its template is not a use of its own.
 func TestRenamingWhatATemplateUses(t *testing.T) {
 	s, _ := withWeapons(t)
-	dir := s.dir
 	arena := "format = 2\n\n[[entity]]\nid = \"a\"\ntemplate = \"knight\"\n"
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, "templates"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "templates", "knight.toml"), []byte("format = 1\n\n[[entity]]\nid = \"k\"\nname = \"Knight\"\n\n[[entity.component]]\ntype = \"Script\"\nname = \"Mover\"\nfields = { Holds = \"wand\" }\n"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "scenes", "arena.toml"), []byte(arena), 0o644))
+	s.writeTemplate("knight.toml", "format = 1\n\n[[entity]]\nid = \"k\"\nname = \"Knight\"\n\n[[entity.component]]\ntype = \"Script\"\nname = \"Mover\"\nfields = { Holds = \"wand\" }\n")
+	writeFile(t, s.dir.Join("scenes/arena.toml"), arena)
 	require.NoError(t, s.OpenScene("templates/knight.toml"))
 	require.NoError(t, s.RenameEntry("weapons", "wand", "rod"))
 
 	own := "\n[[entity.own]]\nscript = \"Mover\"\nfield = \"Holds\"\nvalue = \"rod\"\n"
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "scenes", "arena.toml"), []byte(arena+own), 0o644))
+	writeFile(t, s.dir.Join("scenes/arena.toml"), arena+own)
 	require.NoError(t, s.RenameEntry("weapons", "rod", "wand"))
 	assert.Contains(t, s.viewer.view().UnsavedScenes, paths.InGame("scenes/arena.toml"), "it has a value of its own")
 }
@@ -330,7 +326,7 @@ func TestDeleteSceneOnlyWhenUnused(t *testing.T) {
 	require.NoError(t, s.DeleteScene(menuScene))
 	assert.Equal(t, []paths.InGame{mainScene}, s.viewer.view().Scenes)
 	require.NoError(t, s.Save(false))
-	assert.NoFileExists(t, menuScene.OnDisk(s.dir), "its edits are gone too")
+	assert.NoFileExists(t, string(menuScene.OnDisk(s.dir)), "its edits are gone too")
 }
 
 func TestAnotherStartSceneFreesTheOldOne(t *testing.T) {
@@ -346,7 +342,7 @@ func TestAnotherStartSceneFreesTheOldOne(t *testing.T) {
 	require.NoError(t, s.OpenScene(mainScene))
 	require.NoError(t, s.Edit(s.speed(3)))
 	require.NoError(t, s.DeleteScene(mainScene))
-	assert.NoFileExists(t, s.path)
+	assert.NoFileExists(t, string(s.path))
 	view := s.viewer.view()
 	assert.Equal(t, menuScene, view.SceneFile, "another scene is open now")
 	assert.Equal(t, []paths.InGame{menuScene}, view.Scenes)
@@ -365,11 +361,9 @@ func TestAnotherStartSceneFreesTheOldOne(t *testing.T) {
 	for range 3 {
 		s.Redo()
 	}
-	assert.NoFileExists(t, s.path)
+	assert.NoFileExists(t, string(s.path))
 	require.NoError(t, s.Save(false))
-	settings, err := os.ReadFile(filepath.Join(s.dir, api.SettingsTable))
-	require.NoError(t, err)
-	assert.Contains(t, string(settings), "start = \"menu\"")
+	assert.Contains(t, readFile(t, s.dir.Join(api.SettingsTable)), "start = \"menu\"")
 }
 
 func TestDeleteTemplateOnlyWhenNotPlaced(t *testing.T) {

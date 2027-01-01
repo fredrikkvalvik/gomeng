@@ -16,6 +16,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/filewatch"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // These are what interpreted code gets instead of the functions in api. It only calls them
@@ -36,7 +37,7 @@ const notBuilt = "the scripts use a compiled package that the running game does 
 // modesFor says how the packages run that the scripts of the game in dir use. What only
 // compiled packages use is not interpreted either: it can be large, and it may do what
 // interpreted code cannot.
-func modesFor(dir string) (map[string]vm.Mode, error) {
+func modesFor(dir paths.OnDisk) (map[string]vm.Mode, error) {
 	compiled, err := compiledPackages()
 	if err != nil {
 		return nil, err

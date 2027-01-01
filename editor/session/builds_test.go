@@ -4,51 +4,54 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 func TestOldBuildsAreRemoved(t *testing.T) {
 	gone := exec.Command("go", "version")
 	require.NoError(t, gone.Run())
-	builds := t.TempDir()
-	left := filepath.Join(builds, fmt.Sprintf("%d-1", gone.Process.Pid))
-	mine := filepath.Join(builds, fmt.Sprintf("%d-1", os.Getpid()))
-	other := filepath.Join(builds, "something-else")
-	for _, dir := range []string{left, mine, other} {
-		require.NoError(t, os.Mkdir(dir, 0o755))
-		require.NoError(t, os.WriteFile(filepath.Join(dir, "game-1"), nil, 0o644))
+	builds := paths.OnDisk(t.TempDir())
+	left := builds.Join(buildOf(gone.Process.Pid))
+	mine := builds.Join(buildOf(os.Getpid()))
+	other := builds.Join("something-else")
+	for _, dir := range []paths.OnDisk{left, mine, other} {
+		writeFile(t, dir.Join("game-1"), "")
 	}
 
 	require.NoError(t, removeOldBuilds(builds))
-	assert.NoDirExists(t, left)
-	assert.FileExists(t, filepath.Join(mine, "game-1"), "this one still runs")
-	assert.FileExists(t, filepath.Join(other, "game-1"), "it is not a build")
+	assert.NoDirExists(t, string(left))
+	assert.FileExists(t, string(mine.Join("game-1")), "this one still runs")
+	assert.FileExists(t, string(other.Join("game-1")), "it is not a build")
 }
 
+// buildOf returns the folder that a process makes its first build in.
+func buildOf(process int) paths.OnDisk { return paths.OnDisk(fmt.Sprintf("%d-1", process)) }
+
 func TestClearTheCache(t *testing.T) {
-	cache := Cache(filepath.Join(t.TempDir(), "gomeng"))
+	cache := Cache{paths.OnDisk(t.TempDir()).Join("gomeng")}
 	size, err := cache.Size()
 	require.NoError(t, err, "there is none yet")
 	assert.Zero(t, size)
 
 	gone := exec.Command("go", "version")
 	require.NoError(t, gone.Run())
-	put := func(path string, size int) string {
-		path = filepath.Join(string(cache), path)
-		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
-		require.NoError(t, os.WriteFile(path, make([]byte, size), 0o644))
-		return path
+	put := func(path paths.OnDisk, size int) string {
+		path = cache.Dir.Join(path)
+		writeFile(t, path, strings.Repeat("x", size))
+		return string(path)
 	}
-	mine := put(fmt.Sprintf("builds/%d-1/game-1", os.Getpid()), 1000)
-	left := put(fmt.Sprintf("builds/%d-1/game-1", gone.Process.Pid), 200)
+	mine := put(buildsFolder.Join(buildOf(os.Getpid())).Join("game-1"), 1000)
+	left := put(buildsFolder.Join(buildOf(gone.Process.Pid)).Join("game-1"), 200)
 	other := put("pictures/hero.png", 30)
 	remembered := put(recentFile, 7)
-	beside := filepath.Join(filepath.Dir(string(cache)), "go-build")
-	require.NoError(t, os.WriteFile(beside, nil, 0o644))
+	beside := cache.Dir.Folder().Join("go-build")
+	writeFile(t, beside, "")
 
 	size, err = cache.Size()
 	require.NoError(t, err)
@@ -59,6 +62,6 @@ func TestClearTheCache(t *testing.T) {
 	assert.FileExists(t, mine, "this one still runs")
 	assert.NoFileExists(t, left)
 	assert.NoFileExists(t, other)
-	assert.FileExists(t, beside, "that is not ours")
+	assert.FileExists(t, string(beside), "that is not ours")
 	assert.FileExists(t, remembered, "Windows has the state in this folder")
 }

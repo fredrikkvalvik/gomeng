@@ -77,8 +77,8 @@ func (g *Game) GoTo(name string) {
 }
 
 // runBeside runs a scene from its file next to the open one.
-func (r *run) runBeside(dir string, file paths.InGame) error {
-	in, _, err := gameTypes().Load(os.DirFS(dir), file)
+func (r *run) runBeside(dir paths.OnDisk, file paths.InGame) error {
+	in, _, err := gameTypes().Load(os.DirFS(string(dir)), file)
 	if err == nil {
 		r.others = append(r.others, beside{Scene: in, file: file})
 	}

@@ -10,13 +10,13 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
-	"path/filepath"
 	"regexp"
 	"syscall"
 	"time"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/editor/ui"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // folderEnv is set for the process that has the editor: the folder with all that it uses. The
@@ -38,7 +38,7 @@ func main() {
 	chosen, err := choose(flag.Arg(0))
 	if err == nil {
 		if folder := os.Getenv(folderEnv); folder != "" {
-			err = profile(folder, chosen, *details)
+			err = profile(paths.NewOnDisk(folder), chosen, *details)
 		} else {
 			err = inFolder()
 		}
@@ -61,7 +61,7 @@ func inFolder() error {
 		return err
 	}
 	defer os.RemoveAll(folder)
-	if err := copyGame(filepath.Join(folder, "game")); err != nil {
+	if err := copyGame(paths.NewOnDisk(folder).Join("game")); err != nil {
 		return fmt.Errorf("copy the game: %w", err)
 	}
 	program, err := os.Executable()
@@ -81,7 +81,7 @@ func inFolder() error {
 }
 
 // copyGame makes a game of its own module, which has the engine in the current folder.
-func copyGame(dir string) error {
+func copyGame(dir paths.OnDisk) error {
 	engine, err := os.Getwd()
 	if err != nil {
 		return err
@@ -94,22 +94,22 @@ func copyGame(dir string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.CopyFS(dir, os.DirFS(gameDir)); err != nil {
+	if err := os.CopyFS(string(dir), os.DirFS(gameDir)); err != nil {
 		return err
 	}
 	const name = "github.com/fredrikkvalvik/gomeng"
 	module = regexp.MustCompile(`(?m)^module .*$`).ReplaceAll(module, []byte("module game"))
 	module = fmt.Appendf(module, "\nrequire %s v0.0.0\n\nreplace %s => %s\n", name, name, engine)
-	return errors.Join(os.WriteFile(filepath.Join(dir, "go.mod"), module, 0o644), os.WriteFile(filepath.Join(dir, "go.sum"), sums, 0o644))
+	return errors.Join(os.WriteFile(string(dir.Join("go.mod")), module, 0o644), os.WriteFile(string(dir.Join("go.sum")), sums, 0o644))
 }
 
 // profile opens the editor and measures some situations in it.
-func profile(folder string, chosen []situation, details bool) error {
+func profile(folder paths.OnDisk, chosen []situation, details bool) error {
 	p := &profiler{details: details}
 	p.driver = &ui.Driver{
-		Folders: session.Folders{Settings: filepath.Join(folder, "settings"), State: filepath.Join(folder, "state")},
+		Folders: session.Folders{Settings: folder.Join("settings"), State: folder.Join("state")},
 		Drive:   func(w *ui.Window) error { return p.measure(w, chosen) },
 		Frame:   func() { p.frames.Add(1) },
 	}
-	return p.driver.Run(filepath.Join(folder, "game"))
+	return p.driver.Run(folder.Join("game"))
 }

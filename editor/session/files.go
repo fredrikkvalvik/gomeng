@@ -25,7 +25,7 @@ type File struct {
 
 // assets lists the files in filekind.AssetDir. Only the goroutine that follows files uses it.
 type assets struct {
-	dir    string                     // the game's
+	dir    paths.OnDisk               // the game's
 	times  map[paths.InGame]time.Time // see View.Changed; list makes it
 	models modelfile.Known
 }
@@ -34,7 +34,7 @@ type assets struct {
 // out, because they come with it. before is what there was, for when the directory cannot be
 // read.
 func (a *assets) list(before []File) (files []File) {
-	game := os.DirFS(a.dir)
+	game := os.DirFS(string(a.dir))
 	var belong []paths.InGame
 	times := map[paths.InGame]time.Time{}
 	a.timeTemplates(game, times)
@@ -69,7 +69,7 @@ func (a *assets) list(before []File) (files []File) {
 		return nil
 	})
 	if err != nil {
-		if _, gone := os.Stat(filekind.AssetDir.OnDisk(a.dir)); os.IsNotExist(gone) {
+		if _, gone := os.Stat(string(filekind.AssetDir.OnDisk(a.dir))); os.IsNotExist(gone) {
 			a.times = times
 			return nil // not every game has files
 		}

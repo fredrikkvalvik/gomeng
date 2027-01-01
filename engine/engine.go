@@ -113,7 +113,7 @@ type game struct {
 // newGame returns a game without anything in it yet: call open, or let an editor
 // load it.
 func newGame(settings api.GameSettings, host *script.Host) (*game, error) {
-	scripts, err := scripting.NewManager(".", gameFiles(), host)
+	scripts, err := scripting.NewManager(paths.Here, gameFiles(), host)
 	if err != nil {
 		return nil, err
 	}

@@ -13,6 +13,7 @@ import (
 	"github.com/traefik/yaegi/v2/vm"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
@@ -223,13 +224,13 @@ type Interpreted struct {
 
 // Load interprets the scripts package pkg of the Go module in dir. The package
 // must have a function Host() *script.Host.
-func Load(dir, pkg string) (*Interpreted, error) {
+func Load(dir paths.OnDisk, pkg string) (*Interpreted, error) {
 	modes, err := modesFor(dir)
 	if err != nil {
 		return nil, err
 	}
 	p, err := vm.Load(vm.Options{
-		Dir:              dir,
+		Dir:              string(dir),
 		GoList:           true, // finds the engine when the game is a module of its own
 		AOT:              true,
 		StaleAOTFallback: true,

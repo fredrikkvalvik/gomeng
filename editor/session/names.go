@@ -71,7 +71,7 @@ func (s *Session) PutUnder(template bool, name, under string) error {
 // Call it with mu held.
 func (s *Session) readNames() (changed bool) {
 	var now nameFile
-	if info, err := os.Stat(s.settings.file(ofGame)); err == nil {
+	if info, err := os.Stat(string(s.settings.file(ofGame))); err == nil {
 		now = nameFile{info.Size(), info.ModTime()}
 	}
 	if now == s.nameFile {

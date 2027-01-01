@@ -2,7 +2,6 @@ package ui
 
 import (
 	"errors"
-	"path/filepath"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -67,7 +66,7 @@ func (noProject) NewScene(string, bool) error             { return errNoProject 
 func (noProject) DeleteScene(paths.InGame) error          { return errNoProject }
 func (noProject) CopyScene(paths.InGame, string) error    { return errNoProject }
 func (noProject) NewTemplate(string) error                { return errNoProject }
-func (noProject) Export() (string, error)                 { return "", errNoProject }
+func (noProject) Export() (paths.OnDisk, error)           { return paths.Nowhere, errNoProject }
 func (noProject) OpenEntry(string, string, session.Output) (*session.Workbench, error) {
 	return nil, errNoProject
 }
@@ -79,20 +78,20 @@ func (m *model) pickProject() {
 		dir, err := m.pickFolder()
 		if err != nil {
 			m.report(err)
-		} else if dir != "" {
+		} else if dir.IsSet() {
 			m.openProject(dir)
 		}
 	}()
 }
 
 // openProject opens the game in dir, after asking about unsaved edits.
-func (m *model) openProject(dir string) {
+func (m *model) openProject(dir paths.OnDisk) {
 	m.afterSaving(func() { go m.switchTo(dir) }) // the old game takes a moment to end
 }
 
 // switchTo opens a project in place of the last one. If it is not a game, that
 // one stays.
-func (m *model) switchTo(dir string) {
+func (m *model) switchTo(dir paths.OnDisk) {
 	m.switching.Lock()
 	defer m.switching.Unlock()
 	opened, err := m.open(dir)
@@ -126,6 +125,6 @@ func startPage(m *model) fluidui.Element {
 }
 
 // projectName is how a project's directory is shown.
-func projectName(dir string) string {
-	return filepath.Base(dir) + " (" + filepath.Dir(dir) + ")"
+func projectName(dir paths.OnDisk) string {
+	return string(dir.Base()) + " (" + string(dir.Folder()) + ")"
 }

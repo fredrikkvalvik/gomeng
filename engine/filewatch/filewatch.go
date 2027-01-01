@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 const pollInterval = 100 * time.Millisecond
@@ -16,14 +18,14 @@ const pollInterval = 100 * time.Millisecond
 // Watcher watches the files directly in some directories, but not Go tests.
 type Watcher struct {
 	ext   string
-	dirs  []string
+	dirs  []paths.OnDisk
 	seen  string
 	every time.Duration // how often it looks while nothing changes
 }
 
 // New returns a watcher of files whose names end in ext. It compares with how they
 // are now, so create it before reading them.
-func New(ext string, dirs ...string) *Watcher {
+func New(ext string, dirs ...paths.OnDisk) *Watcher {
 	w := &Watcher{ext: ext, dirs: dirs, every: pollInterval}
 	w.seen = w.stamp()
 	return w
@@ -64,12 +66,12 @@ func (w *Watcher) Wait(ctx context.Context) bool {
 func (w *Watcher) stamp() string {
 	var b strings.Builder
 	for _, dir := range w.dirs {
-		files, _ := filepath.Glob(filepath.Join(dir, "*"+w.ext))
+		files, _ := filepath.Glob(filepath.Join(string(dir), "*"+w.ext))
 		for _, f := range files {
 			if strings.HasSuffix(f, "_test.go") {
 				continue
 			}
-			if stamp, _ := stampOf(f); stamp != "" {
+			if stamp, _ := stampOf(paths.NewOnDisk(f)); stamp != "" {
 				fmt.Fprintln(&b, f, stamp)
 			}
 		}
@@ -79,8 +81,8 @@ func (w *Watcher) stamp() string {
 
 // stampOf returns a text that changes whenever a file does, and when that was. It is
 // empty if the file is not there.
-func stampOf(path string) (stamp string, changed time.Time) {
-	info, err := os.Stat(path)
+func stampOf(path paths.OnDisk) (stamp string, changed time.Time) {
+	info, err := os.Stat(string(path))
 	if err != nil {
 		return "", changed
 	}

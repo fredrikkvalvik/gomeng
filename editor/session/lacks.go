@@ -26,9 +26,9 @@ func (s *Session) whatIsThere() func(data.Target) bool {
 		case to.Kind.What == api.RefFont && to.Name == api.PixelFont.String():
 			return true
 		case to.Kind.What == api.RefModelAnimation:
-			return s.models.Has(os.DirFS(s.dir), api.RefTo[api.ModelAnimationRef](to.Name))
+			return s.models.Has(os.DirFS(string(s.dir)), api.RefTo[api.ModelAnimationRef](to.Name))
 		}
-		_, err := os.Stat(filekind.Path(to.Kind.What, to.Name).OnDisk(s.dir))
+		_, err := os.Stat(string(filekind.Path(to.Kind.What, to.Name).OnDisk(s.dir)))
 		return !errors.Is(err, fs.ErrNotExist)
 	})
 }

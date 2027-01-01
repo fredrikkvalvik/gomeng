@@ -8,6 +8,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // Driver is a program that uses the editor in place of a person, such as cmd/profile. The
@@ -22,7 +23,7 @@ type Driver struct {
 }
 
 // Run opens the editor on the game in dir, as the function Run does.
-func (d *Driver) Run(dir string) error { return run(dir, d.Folders, d) }
+func (d *Driver) Run(dir paths.OnDisk) error { return run(dir, d.Folders, d) }
 
 func (d *Driver) drive(app *application.App, w *Window) {
 	d.app = app

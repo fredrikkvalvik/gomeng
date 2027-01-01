@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -70,9 +71,9 @@ func (h hub) commit(day, speaks int) string {
 	return fmt.Sprintf("v0.0.0-202601%02d120000-%s", day, h.git("rev-parse", "HEAD")[:12])
 }
 
-func (h hub) game(version string) string {
+func (h hub) game(version string) paths.OnDisk {
 	h.t.Helper()
-	dir := folder(h.t, map[string]string{
+	dir := folder(h.t, map[paths.InGame]string{
 		"main.go":   oldMain,
 		"mise.toml": "[tasks.export]\nrun = \"go tool gomeng export\"\n",
 	})
@@ -80,11 +81,9 @@ func (h hub) game(version string) string {
 	return dir
 }
 
-func (h hub) needs(dir string) string {
+func (h hub) needs(dir paths.OnDisk) string {
 	h.t.Helper()
-	text, err := os.ReadFile(filepath.Join(dir, "go.mod"))
-	require.NoError(h.t, err)
-	return string(text)
+	return read(h.t, goMod.OnDisk(dir))
 }
 
 const nowhere = "v0.0.0-20260131120000-abcdefabcdef" // a commit that nobody has pushed
@@ -115,7 +114,7 @@ func TestUpdate(t *testing.T) {
 	assert.Contains(t, h.needs(dir), engineModule+" "+middle)
 	assert.NotContains(t, h.needs(dir), "tool ", "the program is no part of a game")
 	assert.ErrorContains(t, Fits(ctx, dir), "take engine.Config out of main.go")
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n\nimport _ \""+engineModule+"/engine\"\n\nfunc main() {}\n"), 0o644))
+	require.NoError(t, os.WriteFile(string(dir.Join("main.go")), []byte("package main\n\nimport _ \""+engineModule+"/engine\"\n\nfunc main() {}\n"), 0o644))
 	assert.NoError(t, Fits(ctx, dir))
 
 	// Never back.
@@ -155,7 +154,7 @@ func TestANewGameGetsTheEngineOfTheProgram(t *testing.T) {
 		nowhere: {newest, "not on GitHub"},
 		"":      {newest, ""},
 	} {
-		dir := folder(t, map[string]string{"main.go": "package main\n"})
+		dir := folder(t, map[paths.InGame]string{"main.go": "package main\n"})
 		note, err := getEngine(context.Background(), dir, program)
 		require.NoError(t, err)
 		assert.Contains(t, h.needs(dir), engineModule+" "+want.version)
@@ -170,7 +169,7 @@ func TestUpdateRefuses(t *testing.T) {
 
 	engine, err := filepath.Abs("..")
 	require.NoError(t, err)
-	_, err = Update(t.Context(), folder(t, map[string]string{
+	_, err = Update(t.Context(), folder(t, map[paths.InGame]string{
 		"go.mod": "\nrequire " + engineModule + " v0.0.0\n\nreplace " + engineModule + " => " + engine + "\n",
 	}))
 	assert.ErrorContains(t, err, "replaces the engine")

@@ -3,7 +3,6 @@ package session
 import (
 	"fmt"
 	"math"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -32,7 +31,7 @@ func (s *studio) makeLarge() {
 		}
 		contents, err := template.Encode()
 		require.NoError(s.t, err)
-		s.writeTemplate(fmt.Sprintf("thing-%d.toml", i), string(contents))
+		s.writeTemplate(paths.OnDisk(fmt.Sprintf("thing-%d.toml", i)), string(contents))
 
 		text := strings.Builder{}
 		text.WriteString("format = 2\n")
@@ -42,7 +41,7 @@ func (s *studio) makeLarge() {
 		for j := range 10 {
 			fmt.Fprintf(&text, "\n[[entity]]\nid = \"p%d\"\ntemplate = \"thing-%d\"\n", j, (i+j)%200)
 		}
-		require.NoError(s.t, os.WriteFile(level(i).OnDisk(s.dir), []byte(text.String()), 0o644))
+		writeFile(s.t, level(i).OnDisk(s.dir), text.String())
 	}
 	var entries strings.Builder
 	entries.WriteString("format = 1\n")

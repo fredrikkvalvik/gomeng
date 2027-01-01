@@ -1,8 +1,6 @@
 package session
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -24,7 +22,7 @@ var sailing = api.Types{Components: []api.ComponentType{{
 
 func TestFieldsThatTheFileLacksAreNoEdit(t *testing.T) {
 	s, p := running(t)
-	require.NoError(t, os.WriteFile(filepath.Join(filepath.Dir(s.path), "sea.toml"), []byte("format = 1\n\n[[entity]]\nid = \"boat\"\nname = \"Boat\"\n\n[[entity.component]]\ntype = \"wind.Sail\"\nfar = 3\n"), 0o644))
+	writeFile(t, s.dir.Join("scenes/sea.toml"), "format = 1\n\n[[entity]]\nid = \"boat\"\nname = \"Boat\"\n\n[[entity.component]]\ntype = \"wind.Sail\"\nfar = 3\n")
 	require.NoError(t, s.OpenScene("scenes/sea.toml"))
 	s.Select("boat")
 	fields := func(v View) []api.Field { return v.Selected.Components[0].Fields }

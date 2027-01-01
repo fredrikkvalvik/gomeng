@@ -12,6 +12,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -188,7 +189,7 @@ type palette struct {
 
 // paintedPalette is everything that the look of a palette depends on.
 type paintedPalette struct {
-	dir    string
+	dir    paths.OnDisk
 	sheet  api.SheetRef
 	tables *session.Table // the first one, which is another one when data has changed
 	tile   int            // -1 if the user does not paint

@@ -2,13 +2,15 @@ package ui
 
 import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // exporting is the dialog about releases of the game.
 type exporting struct {
 	open   *fluidui.Property[bool]
 	busy   *fluidui.Property[bool]
-	folder *fluidui.Property[string] // where the releases are, once they are made
+	folder *fluidui.Property[paths.OnDisk] // where the releases are, once they are made
 	made   fluidui.Ref[bool]
 	text   *fluidui.Property[string]
 }
@@ -16,9 +18,9 @@ type exporting struct {
 func newExporting() exporting {
 	e := exporting{
 		open: fluidui.NewProperty(false), busy: fluidui.NewProperty(false),
-		folder: fluidui.NewProperty(""), text: fluidui.NewProperty(""),
+		folder: fluidui.NewProperty(paths.Nowhere), text: fluidui.NewProperty(""),
 	}
-	e.made = fluidui.Computed(e.folder, func(folder string) bool { return folder != "" })
+	e.made = fluidui.Computed(e.folder, paths.OnDisk.IsSet)
 	return e
 }
 
@@ -36,7 +38,7 @@ func (m *model) export() {
 	}
 	m.afterSaving(func() {
 		e.busy.Set(true)
-		e.folder.Set("")
+		e.folder.Set(paths.Nowhere)
 		e.text.Set("Checking the game, and making releases for Linux, Windows and this computer…")
 		e.open.Set(true)
 		project := m.session()
@@ -45,7 +47,7 @@ func (m *model) export() {
 			if err != nil {
 				e.text.Set(err.Error())
 			} else {
-				e.text.Set("The releases are in " + folder + ". Each is a single file that needs nothing else.")
+				e.text.Set("The releases are in " + string(folder) + ". Each is a single file that needs nothing else.")
 				e.folder.Set(folder)
 			}
 			e.busy.Set(false)

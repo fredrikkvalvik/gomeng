@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/editor/ui"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
@@ -31,7 +31,7 @@ func newCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			note, err := project.NewFrom(ctx, dir, filepath.Base(dir), example)
+			note, err := project.NewFrom(ctx, paths.NewOnDisk(dir), filepath.Base(dir), example)
 			if err != nil {
 				return err
 			}
@@ -55,19 +55,19 @@ func editCommand() *cobra.Command {
 		Args:              cobra.MaximumNArgs(1),
 		ValidArgsFunction: folders,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			dir, err := project.Find(append(args, ".")[0])
+			dir, err := project.Find(folderIn(args))
 			if errors.Is(err, project.ErrNoGame) && len(args) == 0 {
 				folders, err := session.UserFolders()
 				if err != nil {
 					return err
 				}
-				if dir = folders.LastGame(); dir != "" {
-					cmd.Println("Opening " + dir)
+				if dir = folders.LastGame(); dir.IsSet() {
+					cmd.Println("Opening", dir)
 				}
 			} else if err != nil {
 				return err
 			}
-			if dir != "" {
+			if dir.IsSet() {
 				if err := project.Fits(cmd.Context(), dir); err != nil {
 					return err
 				}
@@ -100,7 +100,7 @@ func generateScriptCommand() *cobra.Command {
 		Args:              cobra.ExactArgs(1),
 		ValidArgsFunction: cobra.NoFileCompletions,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			dir, err := project.Find(".")
+			dir, err := project.Find(paths.Here)
 			if err != nil {
 				return err
 			}
@@ -110,11 +110,7 @@ func generateScriptCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			path, err := filepath.Rel(dir, made.Path)
-			if err != nil {
-				return err
-			}
-			cmd.Println("Created " + path)
+			cmd.Println("Created", made.Path.From(dir))
 			if made.Note != "" {
 				cmd.Println(made.Note)
 			}
@@ -127,7 +123,7 @@ func runCommand() *cobra.Command {
 	return onGame("run", cobra.Command{
 		Short:   "Play a game",
 		Example: "  gomeng run",
-	}, func(cmd *cobra.Command, dir string) error {
+	}, func(cmd *cobra.Command, dir paths.OnDisk) error {
 		ctx, stop := interruptible()
 		defer stop()
 		return project.Run(ctx, dir, cmd.OutOrStdout(), cmd.ErrOrStderr())
@@ -139,7 +135,7 @@ func testCommand() *cobra.Command {
 		Short:   "Test a game",
 		Long:    "Run the tests of a game, with scripts built in and with scripts that reload.",
 		Example: "  gomeng test",
-	}, func(cmd *cobra.Command, dir string) error {
+	}, func(cmd *cobra.Command, dir paths.OnDisk) error {
 		ctx, stop := interruptible()
 		defer stop()
 		return project.Test(ctx, dir, cmd.OutOrStdout())
@@ -150,7 +146,7 @@ func checkCommand() *cobra.Command {
 	return onGame("check", cobra.Command{
 		Short:   "Look for missing files, and for fields that refer to nothing",
 		Example: "  gomeng check",
-	}, func(cmd *cobra.Command, dir string) error {
+	}, func(cmd *cobra.Command, dir paths.OnDisk) error {
 		ctx, stop := interruptible()
 		defer stop()
 		problems, err := project.Check(ctx, dir)
@@ -170,12 +166,12 @@ func exportCommand() *cobra.Command {
 		Short:   "Make files for players",
 		Long:    "Make files for Linux, Windows and this computer, in the folder build.",
 		Example: "  gomeng export",
-	}, func(cmd *cobra.Command, dir string) error {
+	}, func(cmd *cobra.Command, dir paths.OnDisk) error {
 		ctx, stop := interruptible()
 		defer stop()
-		paths, err := project.Export(ctx, dir, project.Targets()...)
-		for _, path := range paths {
-			cmd.Println(path)
+		releases, err := project.Export(ctx, dir, project.Targets()...)
+		for _, release := range releases {
+			cmd.Println(release)
 		}
 		return err
 	})
@@ -185,7 +181,7 @@ func updateCommand() *cobra.Command {
 	return onGame("update", cobra.Command{
 		Short:   "Update the engine of a game",
 		Example: "  gomeng update",
-	}, func(cmd *cobra.Command, dir string) error {
+	}, func(cmd *cobra.Command, dir paths.OnDisk) error {
 		ctx, stop := interruptible()
 		defer stop()
 		done, err := project.Update(ctx, dir)
@@ -196,10 +192,10 @@ func updateCommand() *cobra.Command {
 			cmd.Println(note)
 		}
 		if done.Now == done.Before {
-			cmd.Printf("%s is up to date (%s)\n", filepath.Base(dir), project.Short(done.Now))
+			cmd.Printf("%s is up to date (%s)\n", dir.Base(), project.Short(done.Now))
 			return nil
 		}
-		cmd.Printf("%s: %s → %s\n", filepath.Base(dir), project.Short(done.Before), project.Short(done.Now))
+		cmd.Printf("%s: %s → %s\n", dir.Base(), project.Short(done.Before), project.Short(done.Now))
 		return nil
 	})
 }
@@ -215,23 +211,20 @@ func configCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			dir, err := project.Find(".")
+			dir, err := project.Find(paths.Here)
 			if errors.Is(err, project.ErrNoGame) {
-				dir = ""
+				dir = paths.Nowhere
 			} else if err != nil {
 				return err
 			}
 			settings := folders.SettingsOf(dir)
-			if dir != "" {
-				cmd.Println("The game in " + dir + "\n")
+			if dir.IsSet() {
+				cmd.Printf("The game in %s\n\n", dir)
 			}
 			table := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 2, ' ', 0)
 			fmt.Fprintln(table, "SETTING\tVALUE\tFROM\tWHAT IT IS")
 			for _, s := range settings.All() {
-				from := cmp.Or(s.From, "start value")
-				if inGame, ok := strings.CutPrefix(from, dir+string(filepath.Separator)); ok && dir != "" {
-					from = inGame
-				}
+				from := cmp.Or(string(s.From.From(dir)), "start value")
 				value := []rune(s.Value)
 				if len(value) > 40 { // it would push the other columns out of sight, and its file has it all
 					value = append(value[:39], '…')
@@ -296,7 +289,7 @@ func versionCommand() *cobra.Command {
 				version = "unknown"
 			}
 			cmd.Println("gomeng " + version)
-			dir, err := project.Find(".")
+			dir, err := project.Find(paths.Here)
 			if errors.Is(err, project.ErrNoGame) {
 				return nil
 			}
@@ -309,7 +302,7 @@ func versionCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			cmd.Printf("%s %s\n", filepath.Base(dir), engine)
+			cmd.Printf("%s %s\n", dir.Base(), engine)
 			return project.Fits(ctx, dir)
 		},
 	}

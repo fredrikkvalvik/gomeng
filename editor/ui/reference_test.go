@@ -1,7 +1,6 @@
 package ui_test
 
 import (
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -9,6 +8,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // inKit opens the kit of packed.
@@ -100,7 +100,7 @@ func TestHearASoundBeforeChoosingIt(t *testing.T) {
 			e.Dialog("Choose Sound", func(choose *editortest.Scope) {
 				choose.Click("sounds")
 				choose.Click("Play or stop bell.ogg")
-				assert.Equal(t, []string{filepath.Join(e.Dir, "assets", "sounds", "bell.ogg")}, e.Outside.Played)
+				assert.Equal(t, []paths.OnDisk{e.Dir.Join("assets/sounds/bell.ogg")}, e.Outside.Played)
 				choose.Click("Cancel")
 			})
 			assert.Len(t, e.Outside.Played, 2)

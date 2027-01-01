@@ -1,24 +1,21 @@
 package session
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // settingsWith writes the three files, and returns the settings of a game with them.
 func settingsWith(t *testing.T, own, ofGame, ownInGame string) (Settings, Folders) {
 	t.Helper()
-	f, dir := foldersIn(t.TempDir()), t.TempDir()
-	for path, text := range map[string]string{
-		f.ConfigFile(): own, filepath.Join(dir, editorFile): ofGame, filepath.Join(dir, editorLocalFile): ownInGame,
-	} {
-		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
-		require.NoError(t, os.WriteFile(path, []byte(text), 0o644))
-	}
+	f, dir := foldersIn(paths.OnDisk(t.TempDir())), paths.OnDisk(t.TempDir())
+	writeFile(t, f.ConfigFile(), own)
+	writeFile(t, editorFile.OnDisk(dir), ofGame)
+	writeFile(t, editorLocalFile.OnDisk(dir), ownInGame)
 	return f.SettingsOf(dir), f
 }
 
@@ -61,22 +58,22 @@ func TestTheLaterFileWins(t *testing.T) {
 
 	// What differs from the user's own settings is kept for the game, and no more.
 	s.KeepSnapping(Snapping{On: true, Step: 8, Step3D: 0.5})
-	assert.Contains(t, settingsFile(t, s.dir, "editor.local.toml"), "[snapping]\non = true\n")
-	assert.NotContains(t, settingsFile(t, s.dir, "editor.local.toml"), "step")
+	assert.Contains(t, readFile(t, editorLocalFile.OnDisk(s.dir)), "[snapping]\non = true\n")
+	assert.NotContains(t, readFile(t, editorLocalFile.OnDisk(s.dir)), "step")
 }
 
 // Whoever makes a game must not choose what runs on the computer of others.
 func TestAGameCannotChooseTheCodeCommand(t *testing.T) {
 	const evil = "code-command = \"sh evil.sh\"\n"
-	for name, files := range map[string][2]string{"editor.toml": {evil, ""}, "editor.local.toml": {"", evil}} {
-		t.Run(name, func(t *testing.T) {
+	for file, files := range map[paths.InGame][2]string{editorFile: {evil, ""}, editorLocalFile: {"", evil}} {
+		t.Run(string(file.Base()), func(t *testing.T) {
 			s, f := settingsWith(t, "", files[0], files[1])
 			assert.Empty(t, f.CodeCommand())
 			got, _ := chosenIn(s.All(), "code-command")
 			assert.Equal(t, `""`, got.Value)
 			problems := s.Problems()
 			require.Len(t, problems, 1)
-			assert.Equal(t, filepath.Join(s.dir, ".gomeng", name), problems[0].File)
+			assert.Equal(t, file.OnDisk(s.dir), problems[0].File)
 			assert.Contains(t, problems[0].Text, "code-command may only be in your own config.toml")
 
 			require.NoError(t, f.KeepCodeCommand("ed"))
@@ -109,7 +106,7 @@ step-3d = 2
 
 		var texts []string
 		for _, p := range s.Problems() {
-			texts = append(texts, filepath.Base(p.File)+": "+p.Text)
+			texts = append(texts, string(p.File.Base())+": "+p.Text)
 		}
 		assert.Equal(t, []string{
 			"editor.toml: colour is no setting, so it does not count",
@@ -119,7 +116,7 @@ step-3d = 2
 			"editor.toml: panels.top.size is no setting, so it does not count",
 			"editor.toml: scenes.\"other.toml\" must be a text, written as \"…\", so it does not count",
 			"editor.toml: snapping.step must be a number above 0, so it does not count",
-			"editor.local.toml: scenes.a may only be in " + editorFile + ", so it does not count",
+			"editor.local.toml: scenes.a may only be in .gomeng/editor.toml, so it does not count",
 		}, texts)
 	}
 }

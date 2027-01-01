@@ -17,6 +17,8 @@ const (
 	TemplateDir paths.InGame = "templates"
 	// AssetDir is where a game has its images, models, sounds and fonts.
 	AssetDir paths.InGame = "assets"
+	// ScriptDir is where a game has its scripts.
+	ScriptDir paths.InGame = "scripts"
 
 	sceneExt = ".toml" // also of templates
 )

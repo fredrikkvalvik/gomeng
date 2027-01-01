@@ -3,18 +3,18 @@ package engine
 import (
 	"io/fs"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
 func TestDisk(t *testing.T) {
-	d := diskIn(t.TempDir())
+	d := diskIn(paths.OnDisk(t.TempDir()))
 	_, err := d.read("sound/volume")
 	assert.ErrorIs(t, err, fs.ErrNotExist)
 	content := []byte("loud")
@@ -29,7 +29,7 @@ func TestDisk(t *testing.T) {
 		found, _ = d.read("sound/volume")
 		assert.Equal(t, "quiet", string(found), "nobody changes what it has")
 	}
-	files, err := os.ReadDir(filepath.Join(d.dir, "sound"))
+	files, err := os.ReadDir(string(d.dir.Join("sound")))
 	require.NoError(t, err)
 	assert.Len(t, files, 1, "and nothing else")
 
@@ -66,7 +66,7 @@ func TestDiskForPackages(t *testing.T) {
 	assert.False(t, disk.Write("sound/volume", nil))
 	assert.Equal(t, 1, strings.Count(logs.String(), "the game has no playerFolder in game.toml"), logs.String())
 
-	g.disk = diskIn(t.TempDir())
+	g.disk = diskIn(paths.OnDisk(t.TempDir()))
 	assert.True(t, disk.Write("sound/volume", []byte("loud")))
 	found, ok := disk.Read("sound/volume")
 	assert.True(t, ok)

@@ -13,6 +13,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
@@ -115,7 +116,7 @@ func newSheetEditor(m *model) *sheetEditor {
 	}
 	s.about = s.row
 	s.views, s.controls = map[string]*flatView{}, newViewControls(m.workbench, sheetID, s)
-	m.dir.Watch(func(string) { s.views = map[string]*flatView{} })
+	m.dir.Watch(func(paths.OnDisk) { s.views = map[string]*flatView{} })
 	m.data.entry.Watch(func(string) { s.entry.Set(placeKey(0)) })
 	return s
 }

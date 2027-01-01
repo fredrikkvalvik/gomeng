@@ -3,6 +3,8 @@ package engine
 import (
 	"io/fs"
 	"os"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // packed is what Pack was given, or nil.
@@ -18,5 +20,5 @@ func gameFiles() fs.FS {
 	if packed != nil {
 		return packed
 	}
-	return os.DirFS(".")
+	return os.DirFS(string(paths.Here))
 }

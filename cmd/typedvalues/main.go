@@ -13,6 +13,7 @@ var following = []string{
 	"engine/draw",
 	"engine/libffi",
 	"engine/pathfind",
+	"engine/paths",
 	"engine/scene/edit.go",
 	"engine/scene/edit_placed.go",
 	"engine/scene/edit_structure.go",

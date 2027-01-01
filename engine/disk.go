@@ -6,16 +6,16 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // disk keeps what must be there the next time the game starts, in one file for each name. It
 // does not know what is in them.
 type disk struct {
-	dir    string            // empty if the game has no PlayerFolder
+	dir    paths.OnDisk      // empty if the game has no PlayerFolder
 	forget bool              // nothing is written: it all stays until the game ends
 	known  map[string][]byte // what was read or written already
 }
@@ -28,7 +28,7 @@ var (
 // newDisk finds the PlayerFolder with a name.
 func newDisk(folder string) (*disk, error) {
 	if folder == "" {
-		return diskIn(""), nil
+		return diskIn(paths.Nowhere), nil
 	}
 	if err := data.CheckName(folder); err != nil {
 		return nil, fmt.Errorf("the playerFolder of the game: %w", err)
@@ -37,24 +37,24 @@ func newDisk(folder string) (*disk, error) {
 	if err != nil {
 		return nil, fmt.Errorf("find a place to save: %w", err)
 	}
-	return diskIn(filepath.Join(config, folder)), nil
+	return diskIn(paths.NewOnDisk(config).Join(paths.NewOnDisk(folder))), nil
 }
 
-func diskIn(dir string) *disk { return &disk{dir: dir, known: map[string][]byte{}} }
+func diskIn(dir paths.OnDisk) *disk { return &disk{dir: dir, known: map[string][]byte{}} }
 
 // noDisk is for a game that must not leave anything behind.
 func noDisk() *disk { return &disk{forget: true, known: map[string][]byte{}} }
 
 // path returns the file for a name, which is a folder and a name in it.
-func (d *disk) path(name string) (string, error) {
+func (d *disk) path(name string) (paths.OnDisk, error) {
 	folder, file, _ := strings.Cut(name, "/")
 	if err := errors.Join(data.CheckName(folder), data.CheckName(file)); err != nil {
-		return "", fmt.Errorf("the name %q %w: %w", name, errName, err)
+		return paths.Nowhere, fmt.Errorf("the name %q %w: %w", name, errName, err)
 	}
-	if d.dir == "" && !d.forget {
-		return "", errNoFolder
+	if !d.dir.IsSet() && !d.forget {
+		return paths.Nowhere, errNoFolder
 	}
-	return filepath.Join(d.dir, folder, file), nil
+	return d.dir.Join(paths.NewOnDisk(folder)).Join(paths.NewOnDisk(file)), nil
 }
 
 // write puts content in a file. The old file stays whole until the new one is.
@@ -75,11 +75,12 @@ func (d *disk) write(name string, content []byte) (err error) {
 	return nil
 }
 
-func replaceFile(path string, content []byte) (err error) {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+func replaceFile(path paths.OnDisk, content []byte) (err error) {
+	folder := string(path.Folder())
+	if err := os.MkdirAll(folder, 0o755); err != nil {
 		return err
 	}
-	file, err := os.CreateTemp(filepath.Dir(path), ".new-*")
+	file, err := os.CreateTemp(folder, ".new-*")
 	if err != nil {
 		return err
 	}
@@ -92,7 +93,7 @@ func replaceFile(path string, content []byte) (err error) {
 	if err := errors.Join(err, file.Sync(), file.Close()); err != nil {
 		return err
 	}
-	return os.Rename(file.Name(), path)
+	return os.Rename(file.Name(), string(path))
 }
 
 // read returns what a file has. If there is none, the error is fs.ErrNotExist.
@@ -106,7 +107,7 @@ func (d *disk) read(name string) ([]byte, error) {
 		if d.forget {
 			return nil, fs.ErrNotExist
 		}
-		if content, err = os.ReadFile(path); err != nil {
+		if content, err = os.ReadFile(string(path)); err != nil {
 			return nil, err
 		}
 		d.known[name] = content
@@ -123,7 +124,7 @@ func (d *disk) delete(name string) error {
 	if d.forget {
 		return nil
 	}
-	if err := os.Remove(path); !errors.Is(err, fs.ErrNotExist) {
+	if err := os.Remove(string(path)); !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	return nil

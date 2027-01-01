@@ -12,6 +12,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -50,7 +51,7 @@ type table struct {
 	broken bool // the file cannot be read, so this is what it was before
 }
 
-func newTable(dir, name string) *table {
+func newTable(dir paths.OnDisk, name string) *table {
 	return &table{Name: name, game: dir, path: data.FileOf(name), saved: data.Encode(name, nil)}
 }
 
@@ -276,7 +277,7 @@ func (s *Session) followData() {
 // stay as they are, unless replace is set. It reports if there is something new to
 // show. Call it with mu held.
 func (s *Session) compareData(replace bool) (changed bool) {
-	names, _ := data.Tables(os.DirFS(s.dir)) // it fails only for a bad pattern
+	names, _ := data.Tables(os.DirFS(string(s.dir))) // it fails only for a bad pattern
 	if s.data.types != nil {
 		for _, typ := range s.data.types.Data {
 			names = append(names, typ.Name)
@@ -313,7 +314,7 @@ func (s *Session) compareData(replace bool) (changed bool) {
 // reports if it did.
 func (t *table) compareWithDisk(replace bool) (loaded bool) {
 	t.problem, t.broken = "", false
-	disk, err := os.ReadFile(t.onDisk())
+	disk, err := os.ReadFile(string(t.onDisk()))
 	if errors.Is(err, fs.ErrNotExist) {
 		if t.Name == api.SettingsTable {
 			t.problem, t.broken = "the game has no "+t.Name+", which has its settings", true

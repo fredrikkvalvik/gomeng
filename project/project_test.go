@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 func skipIfShort(t *testing.T) {
@@ -22,15 +23,15 @@ func skipIfShort(t *testing.T) {
 }
 
 // folder makes a game of files, in a module of its own.
-func folder(t *testing.T, files map[string]string) string {
+func folder(t *testing.T, files map[paths.InGame]string) paths.OnDisk {
 	t.Helper()
-	dir := filepath.Join(t.TempDir(), "mygame")
+	dir := paths.OnDisk(t.TempDir()).Join("mygame")
 	files["go.mod"] = "module mygame\n\ngo 1.27\n" + files["go.mod"]
-	for name, text := range files {
-		path := filepath.Join(dir, filepath.FromSlash(name))
-		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
-		require.NoError(t, os.WriteFile(path, []byte(text), 0o644))
+	content := map[paths.InGame][]byte{}
+	for file, text := range files {
+		content[file] = []byte(text)
 	}
+	require.NoError(t, writeFiles(dir, content))
 	dir, err := realDir(dir)
 	require.NoError(t, err)
 	return dir
@@ -43,7 +44,7 @@ func entity(component string) string {
 func TestCheck(t *testing.T) {
 	engine, err := filepath.Abs("..")
 	require.NoError(t, err)
-	dir := folder(t, map[string]string{
+	dir := folder(t, map[paths.InGame]string{
 		"game.toml":             "format = 1\nstart = \"main\"\nglobal = \"lost\"\n",
 		"notes/readme.png":      "",
 		"go.mod":                "\nrequire " + engineModule + " v0.0.0\n\nreplace " + engineModule + " => " + engine + "\n",
@@ -83,10 +84,10 @@ id = "c"
 template = "nobody"
 `,
 	})
-	require.NoError(t, os.Symlink("hero.png", filepath.Join(dir, "assets", "link.png")))
+	require.NoError(t, os.Symlink("hero.png", string(dir.Join("assets/link.png"))))
 
-	link := filepath.Join(t.TempDir(), "link")
-	require.NoError(t, os.Symlink(dir, link))
+	link := paths.OnDisk(t.TempDir()).Join("link")
+	require.NoError(t, os.Symlink(string(dir), string(link)))
 	problems, err := Check(t.Context(), link)
 	require.NoError(t, err)
 	var got []string
@@ -118,7 +119,7 @@ template = "nobody"
 
 	_, err = Export(t.Context(), dir, Targets()...)
 	assert.ErrorContains(t, err, "scenes/lost.toml is not there")
-	assert.NoDirExists(t, filepath.Join(dir, Dir))
+	assert.NoDirExists(t, string(Dir.OnDisk(dir)))
 }
 
 func TestCheckReferences(t *testing.T) {
@@ -128,7 +129,7 @@ func TestCheckReferences(t *testing.T) {
 type = "Script"
 name = "Foe"
 fields = `
-	dir := folder(t, map[string]string{
+	dir := folder(t, map[paths.InGame]string{
 		"game.toml":              "format = 1\nstart = \"main\"\n",
 		"data/foes.toml":         "format = 1\n\n[[entry]]\nkey = \"imp\"\nbody = \"spawned\"\n\n[[entry]]\nkey = \"orc\"\nbody = \"gone\"\n",
 		"scenes/main.toml":       entity("type = \"Script\"\nname = \"Foe\"\nfields = { Kind = \"elf\", Leads = { entity = \"gone\" } }") + "\n[[entity]]\nid = \"b\"\ntemplate = \"placed\"\n",
@@ -172,9 +173,10 @@ func TestCheckExamples(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, examples)
 	for _, main := range examples {
-		t.Run(filepath.Base(filepath.Dir(main)), func(t *testing.T) {
+		example := paths.OnDisk(main).Folder()
+		t.Run(string(example.Base()), func(t *testing.T) {
 			t.Parallel()
-			problems, err := Check(t.Context(), filepath.Dir(main))
+			problems, err := Check(t.Context(), example)
 			require.NoError(t, err)
 			assert.Empty(t, problems)
 		})
@@ -191,7 +193,7 @@ func TestExport(t *testing.T) {
 	sums, err := os.ReadFile("../go.sum")
 	require.NoError(t, err)
 	_, required, _ := strings.Cut(string(mod), "\nrequire")
-	dir := folder(t, map[string]string{
+	dir := folder(t, map[paths.InGame]string{
 		"go.mod":             "\nrequire github.com/fredrikkvalvik/gomeng v0.0.0\n\nreplace github.com/fredrikkvalvik/gomeng => " + engine + "\n\nrequire" + required,
 		"go.sum":             string(sums),
 		"scripts/scripts.go": "package scripts\n\nimport \"" + engineModule + "/engine/script\"\n\nfunc Host() *script.Host { return script.NewHost() }\n",
@@ -244,20 +246,20 @@ func main() {
 		"data/.DS_Store":     "x",
 	})
 	here := Target{runtime.GOOS, runtime.GOARCH}
-	link := filepath.Join(t.TempDir(), "link")
-	require.NoError(t, os.Symlink(dir, link))
-	paths, err := Export(t.Context(), link, Target{"windows", "amd64"}, here)
+	link := paths.OnDisk(t.TempDir()).Join("link")
+	require.NoError(t, os.Symlink(string(dir), string(link)))
+	releases, err := Export(t.Context(), link, Target{"windows", "amd64"}, here)
 	require.NoError(t, err)
-	require.Len(t, paths, 2)
-	assert.Equal(t, filepath.Join(dir, "build", "windows", "mygame.exe"), paths[0])
-	run := exec.Command(paths[1])
+	require.Len(t, releases, 2)
+	assert.Equal(t, dir.Join("build/windows/mygame.exe"), releases[0])
+	run := exec.Command(string(releases[1]))
 	run.Dir = t.TempDir()
 	out, err := run.CombinedOutput()
 	require.NoError(t, err, string(out))
 	assert.Equal(t, "assets/my hæro.png\nassets/tree.bin\nassets/tree.gltf\ngame.toml\nscenes/main.toml\n", string(out))
 
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "wrong.go"), []byte("package main\n\nvar x int = nothing\n"), 0o644))
+	require.NoError(t, os.WriteFile(string(dir.Join("wrong.go")), []byte("package main\n\nvar x int = nothing\n"), 0o644))
 	_, err = Export(t.Context(), dir, here)
 	assert.ErrorContains(t, err, "undefined: nothing")
-	assert.FileExists(t, paths[1], "the old one stays")
+	assert.FileExists(t, string(releases[1]), "the old one stays")
 }

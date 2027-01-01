@@ -7,7 +7,6 @@ import (
 	"image/png"
 	"maps"
 	"os"
-	"path/filepath"
 
 	"github.com/stretchr/testify/require"
 
@@ -35,7 +34,7 @@ func (p Project) Without(file paths.InGame) Project {
 	return without
 }
 
-func (p Project) writeTo(t require.TestingT, dir string) {
+func (p Project) writeTo(t require.TestingT, dir paths.OnDisk) {
 	settings := usualSettings
 	if _, ok := p["scenes/global.toml"]; ok {
 		settings += "global = \"global\"\n"
@@ -48,10 +47,10 @@ func (p Project) writeTo(t require.TestingT, dir string) {
 
 const usualSettings = "format = 1\ntitle = \"Test\"\nstart = \"main\"\n"
 
-func write(t require.TestingT, dir string, file paths.InGame, content string) {
+func write(t require.TestingT, dir paths.OnDisk, file paths.InGame, content string) {
 	path := file.OnDisk(dir)
-	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
-	require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
+	require.NoError(t, os.MkdirAll(string(path.Folder()), 0o755))
+	require.NoError(t, os.WriteFile(string(path), []byte(content), 0o644))
 }
 
 // Image returns the contents of a PNG file of a size in pixels, all in one colour.

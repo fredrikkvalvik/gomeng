@@ -17,6 +17,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
 )
 
@@ -84,7 +85,7 @@ func TestReloadOnSave(t *testing.T) {
 	out, err := tidy.CombinedOutput()
 	require.NoError(t, err, "go mod tidy: %s", out)
 
-	m, err := scripting.NewManager(dir, os.DirFS(dir), nil)
+	m, err := scripting.NewManager(paths.OnDisk(dir), os.DirFS(dir), nil)
 	require.NoError(t, err)
 	var watched []api.DataTable
 	m.WatchData(func(tables []api.DataTable) { watched = tables })

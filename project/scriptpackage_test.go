@@ -1,11 +1,12 @@
 package project
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 const hostCode = `// Package scripts holds the game's scripts.
@@ -18,12 +19,12 @@ func Host() *script.Host { return script.NewHost() }
 `
 
 func TestAScriptInAPackageOfItsOwn(t *testing.T) {
-	dir := folder(t, map[string]string{"scripts/play.go": hostCode, "scripts/other.go": "package scripts\n"})
+	dir := folder(t, map[paths.InGame]string{"scripts/play.go": hostCode, "scripts/other.go": "package scripts\n"})
 	made, err := NewScript(t.Context(), dir, "enemies/Boss")
 	require.NoError(t, err)
-	assert.Equal(t, Script{Name: "Boss", Path: filepath.Join(dir, "scripts", "enemies", "boss.go")}, made)
+	assert.Equal(t, Script{Name: "Boss", Path: dir.Join("scripts/enemies/boss.go")}, made)
 	assert.Contains(t, read(t, made.Path), "// Package enemies holds scripts of the game, one per file.\npackage enemies\n\nimport ")
-	with := read(t, filepath.Join(dir, "scripts", "play.go"))
+	with := read(t, dir.Join("scripts/play.go"))
 	assert.Equal(t, `// Package scripts holds the game's scripts.
 package scripts
 
@@ -39,9 +40,9 @@ func Host() *script.Host { return script.NewHost() }
 
 	made, err = NewScript(t.Context(), dir, "enemies/big goblin")
 	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(dir, "scripts", "enemies", "biggoblin.go"), made.Path)
+	assert.Equal(t, dir.Join("scripts/enemies/biggoblin.go"), made.Path)
 	assert.Regexp(t, "^package enemies\n", read(t, made.Path), "the package is explained once")
-	assert.Equal(t, with, read(t, filepath.Join(dir, "scripts", "play.go")), "it has the import")
+	assert.Equal(t, with, read(t, dir.Join("scripts/play.go")), "it has the import")
 
 	for typed, problem := range map[string]string{
 		"Boss": "there is a script Boss already", "towers/Boss": "there is a script Boss already",
@@ -52,11 +53,11 @@ func Host() *script.Host { return script.NewHost() }
 		_, err := NewScript(t.Context(), dir, typed)
 		assert.ErrorContains(t, err, problem, typed)
 	}
-	assert.NoDirExists(t, filepath.Join(dir, "scripts", "towers"))
+	assert.NoDirExists(t, string(dir.Join("scripts/towers")))
 }
 
 func TestPackagesThatAreThere(t *testing.T) {
-	dir := folder(t, map[string]string{
+	dir := folder(t, map[paths.InGame]string{
 		"scripts/scripts.go":     "package scripts\n\nfunc Host() {}\n",
 		"scripts/hero.go":        "package scripts\n\nimport \"mygame/scripts/people\"\n\nvar _ = people.Most\n",
 		"scripts/people/most.go": "package people\n\nconst Most = 3\n",
@@ -65,15 +66,15 @@ func TestPackagesThatAreThere(t *testing.T) {
 	made, err := NewScript(t.Context(), dir, "people/Person")
 	require.NoError(t, err)
 	assert.Empty(t, made.Note)
-	assert.Equal(t, "package scripts\n\nfunc Host() {}\n", read(t, filepath.Join(dir, "scripts", "scripts.go")), "another file imports it")
+	assert.Equal(t, "package scripts\n\nfunc Host() {}\n", read(t, dir.Join("scripts/scripts.go")), "another file imports it")
 
 	_, err = NewScript(t.Context(), dir, "User/Foe")
 	assert.ErrorContains(t, err, "uses the package in scripts")
-	assert.NoFileExists(t, filepath.Join(dir, "scripts", "User", "foe.go"))
+	assert.NoFileExists(t, string(dir.Join("scripts/User/foe.go")))
 }
 
 func TestAnImportThatIsLeftToTheUser(t *testing.T) {
-	for why, files := range map[string]map[string]string{
+	for why, files := range map[string]map[paths.InGame]string{
 		"0 files":               {"scripts/a.go": "package scripts\n"},
 		"2 files":               {"scripts/a_dev.go": "//go:build dev\n\npackage scripts\n\nfunc Host() {}\n", "scripts/a_release.go": "//go:build !dev\n\npackage scripts\n\nfunc Host() {}\n"},
 		"expected":              {"scripts/a.go": "package scripts\n\nfunc Host() {}\n\nfunc oops( {\n"},
@@ -82,10 +83,10 @@ func TestAnImportThatIsLeftToTheUser(t *testing.T) {
 		dir := folder(t, files)
 		made, err := NewScript(t.Context(), dir, "enemies/Boss")
 		require.NoError(t, err, why)
-		assert.FileExists(t, made.Path)
+		assert.FileExists(t, string(made.Path))
 		assert.Equal(t, `Add this import in scripts: _ "mygame/scripts/enemies"`, made.Note, why)
 		for path, content := range files {
-			assert.Equal(t, content, read(t, filepath.Join(dir, path)), why)
+			assert.Equal(t, content, read(t, path.OnDisk(dir)), why)
 		}
 	}
 }

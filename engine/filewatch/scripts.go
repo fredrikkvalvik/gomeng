@@ -11,18 +11,21 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // Code says how a dev build runs the packages that the scripts of a game use.
 type Code struct {
 	// Interpreted has the directories of the scripts and of the game's other packages that
 	// they import. They reload.
-	Interpreted []string
+	Interpreted []paths.OnDisk
 	// Compiled has the import paths of packages that call script.Compile.
 	Compiled []string
 	// CompiledDirs has the directories in the game that those packages are made of. A
 	// directory can be in Interpreted as well, if the scripts import it too.
-	CompiledDirs []string
+	CompiledDirs []paths.OnDisk
 	// Beneath has the import paths of what only those packages use, such as a library.
 	Beneath []string
 }
@@ -31,16 +34,18 @@ const scriptPath = "github.com/fredrikkvalvik/gomeng/engine/script"
 
 // goPackage is what go list says of a package.
 type goPackage struct {
-	Dir, ImportPath  string
-	Standard         bool
-	GoFiles, Imports []string
+	Dir        paths.OnDisk
+	ImportPath string
+	Standard   bool
+	GoFiles    []paths.OnDisk // in Dir
+	Imports    []string
 }
 
 // CodeOf looks at the code of the game in dir. While that cannot be read, there are only the
 // scripts.
-func CodeOf(ctx context.Context, dir string) Code {
+func CodeOf(ctx context.Context, dir paths.OnDisk) Code {
 	list := exec.CommandContext(ctx, "go", "list", "-e", "-deps", "-tags", "dev", "-json=Dir,ImportPath,Standard,GoFiles,Imports", "./scripts")
-	list.Dir = dir
+	list.Dir = string(dir)
 	out, err := list.Output()
 	all := map[string]goPackage{}
 	var last goPackage
@@ -50,12 +55,12 @@ func CodeOf(ctx context.Context, dir string) Code {
 			all[p.ImportPath], last = p, p
 		}
 	}
-	if err != nil || last.Dir == "" {
-		return Code{Interpreted: []string{filepath.Join(dir, "scripts")}}
+	if err != nil || !last.Dir.IsSet() {
+		return Code{Interpreted: []paths.OnDisk{filekind.ScriptDir.OnDisk(dir)}}
 	}
 	// The scripts come last. Go writes the directory in its own way, so compare
 	// with that.
-	game := filepath.Dir(last.Dir) + string(filepath.Separator)
+	game := string(last.Dir.Folder()) + string(filepath.Separator)
 	var code Code
 	type visited struct {
 		path     string
@@ -75,7 +80,7 @@ func CodeOf(ctx context.Context, dir string) Code {
 			return
 		}
 		seen[visited{path, compiled}] = true
-		if strings.HasPrefix(p.Dir, game) {
+		if strings.HasPrefix(string(p.Dir), game) {
 			if compiled {
 				code.CompiledDirs = append(code.CompiledDirs, p.Dir)
 			} else {
@@ -102,15 +107,15 @@ func (p goPackage) isCompiled() bool {
 		return false
 	}
 	for _, file := range p.GoFiles {
-		if callsCompile(filepath.Join(p.Dir, file)) {
+		if callsCompile(p.Dir.Join(file)) {
 			return true
 		}
 	}
 	return false
 }
 
-func callsCompile(path string) (calls bool) {
-	file, _ := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+func callsCompile(path paths.OnDisk) (calls bool) {
+	file, _ := parser.ParseFile(token.NewFileSet(), string(path), nil, parser.SkipObjectResolution)
 	if file == nil {
 		return false
 	}

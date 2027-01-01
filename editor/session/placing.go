@@ -48,7 +48,7 @@ func (f gameFiles) ReadFile(name string) (data []byte, err error) {
 
 // gameFiles returns the files of the game. Call it with mu held, and use it only until then.
 func (s *Session) gameFiles() gameFiles {
-	f := gameFiles{FS: os.DirFS(s.dir), unsaved: map[paths.InGame]*sceneDocument{}}
+	f := gameFiles{FS: os.DirFS(string(s.dir)), unsaved: map[paths.InGame]*sceneDocument{}}
 	for _, doc := range s.open {
 		if doc.unsaved && doc.isTemplate() {
 			f.unsaved[doc.path] = doc

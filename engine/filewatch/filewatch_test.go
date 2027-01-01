@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 func TestWait(t *testing.T) {
@@ -23,7 +25,7 @@ func TestWait(t *testing.T) {
 		return w.Wait(ctx)
 	}
 	write("a.go", "a")
-	w := New(".go", dir)
+	w := New(".go", paths.OnDisk(dir))
 	write("a.go", "longer")
 	assert.True(t, changed(w, 5*time.Second), "a change right after New")
 

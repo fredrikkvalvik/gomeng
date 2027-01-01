@@ -6,7 +6,6 @@ import (
 	"image"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -400,7 +399,7 @@ func TestSettingsChange(t *testing.T) {
 	set(api.Field{Name: "Width", Value: api.Value{Kind: api.KindInt, Int: 300}}, api.Field{Name: "PlayerFolder", Value: textValue("small-game")},
 		api.Field{Name: "SmallScreen", Value: api.Value{Kind: api.KindBool, Bool: true}})
 	assert.Equal(t, image.Pt(300, 360), g.screen())
-	assert.Equal(t, "small-game", filepath.Base(g.disk.dir))
+	assert.EqualValues(t, "small-game", g.disk.dir.Base())
 	assert.True(t, g.fonts.loaded[api.PixelFont].(pixelFont).whole)
 	set()
 	assert.Empty(t, g.disk.dir)

@@ -6,29 +6,30 @@ import (
 	"errors"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"runtime"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // devTag selects a build whose scripts reload.
 const devTag = "dev"
 
 // goTool returns a command of Go in the folder of a game.
-func goTool(ctx context.Context, dir string, args ...string) *exec.Cmd {
+func goTool(ctx context.Context, dir paths.OnDisk, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, "go", args...)
-	cmd.Dir = dir
+	cmd.Dir = string(dir)
 	// Nothing in the engine needs a C compiler, and with one, the first build takes longer.
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
 	return cmd
 }
 
-func runGo(ctx context.Context, dir string, args ...string) error {
+func runGo(ctx context.Context, dir paths.OnDisk, args ...string) error {
 	_, err := askGo(ctx, dir, args...)
 	return err
 }
 
 // askGo returns what Go answers.
-func askGo(ctx context.Context, dir string, args ...string) (string, error) {
+func askGo(ctx context.Context, dir paths.OnDisk, args ...string) (string, error) {
 	out, err := goTool(ctx, dir, args...).Output()
 	return string(bytes.TrimSpace(out)), explain(err)
 }
@@ -47,12 +48,15 @@ func explain(err error) error {
 	return err
 }
 
-// Build makes a program of the game in a folder, whose scripts reload. It returns the path
-// of the program, which is in another folder and has the given name.
-func Build(ctx context.Context, dir, in, name string) (program string, err error) {
-	program = filepath.Join(in, name)
+// gameProgram is what a program is called that Build makes for a moment.
+const gameProgram paths.OnDisk = "game"
+
+// Build makes a program of the game in a folder, whose scripts reload. On Windows its name gets an
+// ending, so it returns the path.
+func Build(ctx context.Context, dir, to paths.OnDisk) (program paths.OnDisk, err error) {
+	program = to
 	if runtime.GOOS == "windows" {
 		program += ".exe" // or Windows would not start it
 	}
-	return program, runGo(ctx, dir, "build", "-tags", devTag, "-o", program, ".")
+	return program, runGo(ctx, dir, "build", "-tags", devTag, "-o", string(program), ".")
 }

@@ -30,7 +30,7 @@ type document interface {
 
 // file is where a document is stored.
 type file struct {
-	game string // the folder of the game that has it
+	game paths.OnDisk // the folder of the game that has it
 	path paths.InGame
 	disk []byte // the contents as last read or written; nil if there is no file
 	// saved is the document of that time, encoded. It differs from disk if someone
@@ -42,12 +42,12 @@ type file struct {
 
 func (f *file) stored() *file { return f }
 
-func (f *file) onDisk() string { return f.path.OnDisk(f.game) }
+func (f *file) onDisk() paths.OnDisk { return f.path.OnDisk(f.game) }
 
 // hasChanged says if something else has changed the file. Programs may replace a
 // file by removing it first, so a missing one does not count.
 func (f *file) hasChanged() bool {
-	disk, err := os.ReadFile(f.onDisk())
+	disk, err := os.ReadFile(string(f.onDisk()))
 	return err == nil && !bytes.Equal(disk, f.disk)
 }
 
@@ -80,8 +80,8 @@ func write(doc document) error {
 
 // replaceFile writes a new file and then puts it in the place of the old one, so
 // that nobody ever finds half a file.
-func replaceFile(path string, contents []byte) (err error) {
-	mode := os.FileMode(0o644)
+func replaceFile(at paths.OnDisk, contents []byte) (err error) {
+	mode, path := os.FileMode(0o644), string(at)
 	if real, err := filepath.EvalSymlinks(path); err == nil {
 		path = real
 	}

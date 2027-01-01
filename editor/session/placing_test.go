@@ -2,7 +2,6 @@ package session
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -22,11 +21,9 @@ const (
 	stone paths.InGame = "templates/rock.toml"
 )
 
-func (s *studio) writeTemplate(name, text string) {
+func (s *studio) writeTemplate(name paths.OnDisk, text string) {
 	s.t.Helper()
-	dir := filepath.Join(s.dir, "templates")
-	require.NoError(s.t, os.MkdirAll(dir, 0o755))
-	require.NoError(s.t, os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644))
+	writeFile(s.t, s.dir.Join("templates").Join(name), text)
 }
 
 // entity returns what the view says of an entity.
@@ -145,7 +142,7 @@ func TestMakeATemplate(t *testing.T) {
 	assert.ErrorContains(t, s.MakeTemplate(id, templateNamed("rock")), "there is a template rock already")
 	assert.ErrorContains(t, s.MakeTemplate(inside, templateNamed("more")), "unlink it first")
 	assert.ErrorContains(t, s.MakeTemplate(inside+".f", templateNamed("more")), "comes from the template")
-	assert.NoFileExists(t, filepath.Join(s.dir, "templates", "more.toml"))
+	assert.NoFileExists(t, string(s.dir.Join("templates/more.toml")))
 
 	require.NoError(t, s.MakeTemplate(id, templateNamed("tower")))
 	together := s.change(p).Edit.(scene.Together).Edits
@@ -161,14 +158,14 @@ func TestMakeATemplate(t *testing.T) {
 	assert.Contains(t, view.Templates, paths.InGame("templates/tower.toml"))
 	require.NotNil(t, view.Link)
 	assert.Empty(t, view.Link.Own)
-	made, _, err := scene.EngineTypes().LoadTemplate(os.DirFS(s.dir), "templates/tower.toml")
+	made, _, err := scene.EngineTypes().LoadTemplate(os.DirFS(string(s.dir)), "templates/tower.toml")
 	require.NoError(t, err)
 	copied, _ := made.Copy("", api.Vec2{}, scene.NewID)
 	assert.Len(t, copied, 4)
 
 	s.Undo()
 	assert.Equal(t, before, s.viewer.view().Entities)
-	assert.FileExists(t, filepath.Join(s.dir, "templates", "tower.toml"))
+	assert.FileExists(t, string(s.dir.Join("templates/tower.toml")))
 	s.Redo()
 	assert.Equal(t, "tower", s.entity(id).Template)
 
@@ -183,9 +180,7 @@ func TestMakeATemplateIn3D(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, s.MakeTemplate(id, templateNamed("box")))
 	assert.Equal(t, api.Vec3{X: 1, Z: 2}, scene.ComponentsOf[scene.Transform3D](s.inScene(id))[0].Position)
-	data, err := os.ReadFile(filepath.Join(s.dir, "templates", "box.toml"))
-	require.NoError(t, err)
-	assert.Contains(t, string(data), "position = [0.0, 0.0, 0.0]")
+	assert.Contains(t, readFile(t, s.dir.Join("templates/box.toml")), "position = [0.0, 0.0, 0.0]")
 }
 
 // The scene follows a template that something else changes, and keeps what is not saved.

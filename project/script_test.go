@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // tricky are names that could give a file that Go leaves out, or code that does not compile.
@@ -37,18 +39,18 @@ func (b *Bird) Start(ctx script.Context) {}
 func (b *Bird) Update(ctx script.Context, dt float64) {}
 `
 
-func read(t *testing.T, path string) string {
+func read(t *testing.T, path paths.OnDisk) string {
 	t.Helper()
-	content, err := os.ReadFile(path)
+	content, err := os.ReadFile(string(path))
 	require.NoError(t, err)
 	return string(content)
 }
 
 func TestNewScript(t *testing.T) {
-	dir := folder(t, map[string]string{"scripts/scripts.go": "package scripts\n"})
+	dir := folder(t, map[paths.InGame]string{"scripts/scripts.go": "package scripts\n"})
 	made, err := NewScript(t.Context(), dir, "Bird")
 	require.NoError(t, err)
-	assert.Equal(t, Script{Name: "Bird", Path: filepath.Join(dir, "scripts", "bird.go")}, made)
+	assert.Equal(t, Script{Name: "Bird", Path: dir.Join("scripts/bird.go")}, made)
 	assert.Equal(t, birdCode, read(t, made.Path))
 }
 
@@ -68,7 +70,7 @@ func TestNamesOfScripts(t *testing.T) {
 }
 
 func TestGoTakesEveryNewScript(t *testing.T) {
-	dir := folder(t, map[string]string{"scripts/scripts.go": "package scripts\n"})
+	dir := folder(t, map[paths.InGame]string{"scripts/scripts.go": "package scripts\n"})
 	for _, typed := range tricky {
 		made, err := NewScript(t.Context(), dir, typed)
 		require.NoError(t, err, typed)
@@ -79,7 +81,7 @@ func TestGoTakesEveryNewScript(t *testing.T) {
 		for _, system := range []string{"darwin", "linux", "windows"} {
 			on := build.Default
 			on.GOOS, on.GOARCH = system, "arm64"
-			taken, err := on.MatchFile(filepath.Dir(made.Path), filepath.Base(made.Path))
+			taken, err := on.MatchFile(string(made.Path.Folder()), string(made.Path.Base()))
 			assert.NoError(t, err)
 			assert.True(t, taken, "%s on %s", made.Path, system)
 		}
@@ -87,7 +89,7 @@ func TestGoTakesEveryNewScript(t *testing.T) {
 }
 
 func TestANewScriptTakesNoNameThatIsThere(t *testing.T) {
-	files := map[string]string{
+	files := map[paths.InGame]string{
 		"scripts/scripts.go":      "package play\n\nimport Sums \"math\"\n\nfunc Host() float64 { return Sums.Pi }\n",
 		"scripts/a.go":            "package play\n\ntype Walk struct{}\n\nvar Fast, Slow = 1, 2\n\nconst Most = 3\n\nfunc (Walk) Free() {}\n",
 		"scripts/a_test.go":       "package play\n\nfunc Helper() {}\n",
@@ -109,13 +111,13 @@ func TestANewScriptTakesNoNameThatIsThere(t *testing.T) {
 		assert.ErrorContains(t, err, problem, typed)
 	}
 	for path, content := range files {
-		assert.Equal(t, content, read(t, filepath.Join(dir, path)))
+		assert.Equal(t, content, read(t, path.OnDisk(dir)))
 	}
 	for _, typed := range []string{"Outside", "Free", "Person"} {
 		made, err := NewScript(t.Context(), dir, typed)
 		require.NoError(t, err, typed)
 		assert.Contains(t, read(t, made.Path), "package play\n", "the name that the others have")
 	}
-	_, err := NewScript(t.Context(), t.TempDir(), "Bird")
+	_, err := NewScript(t.Context(), paths.OnDisk(t.TempDir()), "Bird")
 	assert.ErrorIs(t, err, os.ErrNotExist, "without a folder scripts")
 }

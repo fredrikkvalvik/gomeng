@@ -99,7 +99,7 @@ func scenesAndData(t *testing.T, e *editortest.Editor) map[paths.InGame]string {
 	t.Helper()
 	files := map[paths.InGame]string{"game.toml": e.Read("game.toml")}
 	for _, folder := range []paths.InGame{"scenes", "templates", "data"} {
-		names, err := filepath.Glob(filepath.Join(folder.OnDisk(e.Dir), "*"))
+		names, err := filepath.Glob(string(folder.OnDisk(e.Dir).Join("*")))
 		require.NoError(t, err)
 		for _, name := range names {
 			file := paths.NewInGame(filepath.Base(name)).In(folder)

@@ -6,7 +6,6 @@ import (
 	"image"
 	"net"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -64,7 +63,9 @@ func (g fakeGame) Start(ctx context.Context) (<-chan net.Conn, <-chan error, err
 
 func (g fakeGame) Export(context.Context) error { return nil }
 
-func (g fakeGame) Folders(context.Context, []string) (map[string]string, error) { return nil, nil }
+func (g fakeGame) Folders(context.Context, []string) (map[string]paths.OnDisk, error) {
+	return nil, nil
+}
 
 func (g fakeGame) Clean() {}
 
@@ -180,7 +181,7 @@ type studio struct {
 	players  chan *player // the games that have begun
 	refuse   chan string  // a problem for the next Ready
 	id       api.EntityID // the entity in the scene
-	path     string       // the scene file
+	path     paths.OnDisk // the scene file
 
 	meanwhile func() // happens after the next Begin and before its Ready
 }
@@ -189,14 +190,28 @@ type studio struct {
 const mainScene, menuScene paths.InGame = "scenes/main.toml", "scenes/menu.toml"
 
 // gameWith makes the files of a game that starts with a scene.
-func gameWith(t *testing.T, start *scene.Scene) (dir, path string) {
+func gameWith(t *testing.T, start *scene.Scene) (dir, path paths.OnDisk) {
 	t.Helper()
-	dir = t.TempDir()
+	dir = paths.OnDisk(t.TempDir())
 	path = mainScene.OnDisk(dir)
-	require.NoError(t, os.Mkdir(filepath.Dir(path), 0o755))
+	require.NoError(t, os.Mkdir(string(path.Folder()), 0o755))
 	require.NoError(t, start.Save(path))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, api.SettingsTable), []byte("format = 1\ntitle = \"Test\"\nstart = \"main\"\n"), 0o644))
+	writeFile(t, dir.Join(api.SettingsTable), "format = 1\ntitle = \"Test\"\nstart = \"main\"\n")
 	return dir, path
+}
+
+// writeFile writes a file as another program would, and the folders that it is in.
+func writeFile(t *testing.T, path paths.OnDisk, text string) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(string(path.Folder()), 0o755))
+	require.NoError(t, os.WriteFile(string(path), []byte(text), 0o644))
+}
+
+func readFile(t *testing.T, path paths.OnDisk) string {
+	t.Helper()
+	text, err := os.ReadFile(string(path))
+	require.NoError(t, err)
+	return string(text)
 }
 
 func newStudio(t *testing.T) *studio {

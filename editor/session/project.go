@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/filewatch"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -29,14 +30,14 @@ type Launcher interface {
 	// Export makes releases of the game from the files on disk, in the folder project.Dir.
 	Export(ctx context.Context) error
 	// Folders returns where the code of packages is, by their import paths.
-	Folders(ctx context.Context, packages []string) (map[string]string, error)
+	Folders(ctx context.Context, packages []string) (map[string]paths.OnDisk, error)
 	// Clean removes what Build made.
 	Clean()
 }
 
 // FromSource returns what builds the game in a directory with the Go tools, or says why it is
 // not a game.
-func FromSource(dir string, log *Log) (Launcher, error) {
+func FromSource(dir paths.OnDisk, log *Log) (Launcher, error) {
 	if err := project.Is(dir); err != nil {
 		return nil, fmt.Errorf("open project: %w", err)
 	}
@@ -45,12 +46,12 @@ func FromSource(dir string, log *Log) (Launcher, error) {
 
 // sourceDir is a game's source directory.
 type sourceDir struct {
-	dir    string
-	log    *Log   // for what the game prints
-	output string // the directory for binaries, from newBuildDir
+	dir    paths.OnDisk
+	log    *Log         // for what the game prints
+	output paths.OnDisk // the directory for binaries, from newBuildDir
 	builds int
-	binary string   // the last build that worked
-	code   []string // the directories with compiled code
+	binary paths.OnDisk   // the last build that worked
+	code   []paths.OnDisk // the directories with compiled code
 }
 
 func (p *sourceDir) Export(ctx context.Context) error {
@@ -58,13 +59,13 @@ func (p *sourceDir) Export(ctx context.Context) error {
 	return err
 }
 
-func (p *sourceDir) Folders(ctx context.Context, packages []string) (map[string]string, error) {
+func (p *sourceDir) Folders(ctx context.Context, packages []string) (map[string]paths.OnDisk, error) {
 	return project.Folders(ctx, p.dir, packages)
 }
 
 func (p *sourceDir) Build(ctx context.Context) (changed func(context.Context) bool, err error) {
 	changed = p.watch(ctx).Wait
-	if p.output == "" {
+	if !p.output.IsSet() {
 		if p.output, err = newBuildDir(); err != nil {
 			return changed, fmt.Errorf("build the game: %w", err)
 		}
@@ -74,12 +75,12 @@ func (p *sourceDir) Build(ctx context.Context) (changed func(context.Context) bo
 	if err := project.Fits(ctx, p.dir); err != nil {
 		return changed, err
 	}
-	binary, err := project.Build(ctx, p.dir, p.output, fmt.Sprintf("game-%d", p.builds))
+	binary, err := project.Build(ctx, p.dir, p.output.Join(paths.NewOnDisk(fmt.Sprintf("game-%d", p.builds))))
 	if err != nil {
 		return changed, fmt.Errorf("the game does not build: %w", err)
 	}
-	if p.binary != "" {
-		os.Remove(p.binary) // a running one keeps working; if not, Clean gets it
+	if p.binary.IsSet() {
+		os.Remove(string(p.binary)) // a running one keeps working; if not, Clean gets it
 	}
 	p.binary = binary
 	return changed, nil
@@ -92,14 +93,14 @@ func (p *sourceDir) Build(ctx context.Context) (changed func(context.Context) bo
 func (p *sourceDir) watch(ctx context.Context) *codeWatcher {
 	const local = `{{with .Module}}{{if or .Main .Replace}}{{$.Dir}}{{end}}{{end}}`
 	list := exec.CommandContext(ctx, "go", "list", "-e", "-deps", "-tags", "dev", "-f", local, ".")
-	list.Dir = p.dir
+	list.Dir = string(p.dir)
 	out, err := list.Output()
 	scripts := filewatch.CodeOf(ctx, p.dir)
 	slices.Sort(scripts.Compiled)
 	w := &codeWatcher{dir: p.dir, built: scripts.Compiled, scripts: watchCode(scripts.Interpreted)}
 	if err != nil || len(bytes.TrimSpace(out)) == 0 {
 		if p.code == nil {
-			p.code = []string{p.dir}
+			p.code = []paths.OnDisk{p.dir}
 		}
 		w.code = watchCode(p.code) // the build says what is wrong
 		return w
@@ -107,7 +108,8 @@ func (p *sourceDir) watch(ctx context.Context) *codeWatcher {
 	// Packages from elsewhere give empty lines.
 	dirs := strings.FieldsFunc(string(out), func(r rune) bool { return r == '\n' })
 	p.code = nil
-	for _, dir := range dirs {
+	for _, line := range dirs {
+		dir := paths.NewOnDisk(line)
 		if !slices.Contains(scripts.Interpreted, dir) || slices.Contains(scripts.CompiledDirs, dir) {
 			p.code = append(p.code, dir)
 		}
@@ -118,13 +120,13 @@ func (p *sourceDir) watch(ctx context.Context) *codeWatcher {
 
 // watchCode watches code that needs a build when it changes. That takes seconds, so the watcher
 // can be slow, and a game can have hundreds of such files.
-func watchCode(dirs []string) *filewatch.Watcher {
+func watchCode(dirs []paths.OnDisk) *filewatch.Watcher {
 	return filewatch.New(".go", dirs...).Every(500 * time.Millisecond)
 }
 
 // codeWatcher notices when a game has to be built again.
 type codeWatcher struct {
-	dir     string             // of the game
+	dir     paths.OnDisk       // of the game
 	code    *filewatch.Watcher // what is compiled
 	scripts *filewatch.Watcher
 	built   []string // the compiled packages that are in the build, sorted
@@ -183,8 +185,8 @@ func (p *sourceDir) Start(ctx context.Context) (<-chan net.Conn, <-chan error, e
 	if err != nil {
 		return nil, nil, err
 	}
-	cmd := exec.CommandContext(ctx, p.binary)
-	cmd.Dir = p.dir
+	cmd := exec.CommandContext(ctx, string(p.binary))
+	cmd.Dir = string(p.dir)
 	cmd.Env = append(os.Environ(), protocol.AddressEnv+"="+address)
 	printed, complained := p.log.output(slog.LevelInfo, os.Stdout), p.log.output(slog.LevelWarn, os.Stderr)
 	cmd.Stdout, cmd.Stderr = printed, complained
@@ -202,7 +204,7 @@ func (p *sourceDir) Start(ctx context.Context) (<-chan net.Conn, <-chan error, e
 }
 
 func (p *sourceDir) Clean() {
-	if p.output != "" {
-		os.RemoveAll(p.output)
+	if p.output.IsSet() {
+		os.RemoveAll(string(p.output))
 	}
 }

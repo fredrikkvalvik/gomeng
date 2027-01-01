@@ -1,8 +1,6 @@
 package session
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -105,8 +103,7 @@ func TestWhatAnEntityLacks(t *testing.T) {
 	noise := scene.SetField{Entity: s.id, Component: 0, Field: "Noise", Value: text("assets/a.wav")}
 	require.NoError(t, s.Edit(noise))
 	assert.True(t, s.entity(s.id).Lacks, "there is no such file")
-	require.NoError(t, os.Mkdir(filepath.Join(s.dir, "assets"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(s.dir, "assets", "a.wav"), nil, 0o644))
+	writeFile(t, s.dir.Join("assets/a.wav"), "")
 	s.followAssets(&assets{dir: s.dir})
 	assert.False(t, s.entity(s.id).Lacks)
 }

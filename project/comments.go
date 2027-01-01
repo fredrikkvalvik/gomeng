@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // Comments has what the code says about types and the fields of structs.
@@ -32,16 +33,16 @@ func PackageOf(in string) string { return in[:max(strings.LastIndex(in, "."), 0)
 
 // Folders returns where the code of packages is that a game uses, by their import paths. Those
 // that Go cannot find are left out.
-func Folders(ctx context.Context, dir string, packages []string) (map[string]string, error) {
+func Folders(ctx context.Context, dir paths.OnDisk, packages []string) (map[string]paths.OnDisk, error) {
 	list := []string{"list", "-e", "-find", "-tags", devTag, "-f", "{{if .Dir}}{{.ImportPath}}\t{{.Dir}}{{end}}", "--"}
 	out, err := askGo(ctx, dir, append(list, packages...)...)
 	if err != nil {
 		return nil, err
 	}
-	folders := map[string]string{}
+	folders := map[string]paths.OnDisk{}
 	for line := range strings.Lines(out) {
 		if path, folder, ok := strings.Cut(strings.TrimSpace(line), "\t"); ok {
-			folders[path] = folder
+			folders[path] = paths.NewOnDisk(folder)
 		}
 	}
 	return folders, nil
@@ -49,14 +50,14 @@ func Folders(ctx context.Context, dir string, packages []string) (map[string]str
 
 // ReadComments reads the comments in packages, whose folders it gets by their import paths. The
 // code need not compile.
-func ReadComments(folders map[string]string) Comments {
+func ReadComments(folders map[string]paths.OnDisk) Comments {
 	c := Comments{}
 	for path, folder := range folders {
 		types := map[string]declared{}
-		entries, _ := os.ReadDir(folder) // without it, there is nothing to say
+		entries, _ := os.ReadDir(string(folder)) // without it, there is nothing to say
 		for _, entry := range entries {
 			if name := entry.Name(); filepath.Ext(name) == ".go" && !strings.HasSuffix(name, "_test.go") {
-				typesIn(filepath.Join(folder, name), types)
+				typesIn(folder.Join(paths.NewOnDisk(name)), types)
 			}
 		}
 		for name, t := range types {
@@ -80,8 +81,8 @@ type declared struct {
 }
 
 // typesIn adds the types that a file declares, by their names.
-func typesIn(file string, types map[string]declared) {
-	code, _ := parser.ParseFile(token.NewFileSet(), file, nil, parser.ParseComments|parser.SkipObjectResolution) // it has what could be read
+func typesIn(file paths.OnDisk, types map[string]declared) {
+	code, _ := parser.ParseFile(token.NewFileSet(), string(file), nil, parser.ParseComments|parser.SkipObjectResolution) // it has what could be read
 	if code == nil {
 		return
 	}

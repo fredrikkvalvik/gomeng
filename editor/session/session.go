@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"image"
 	"log/slog"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -49,7 +48,7 @@ type View struct {
 	Link       *Link                 // nil if that does not come from a placed template
 	Scripts    []string              // the names of the scripts there are
 	Project    string                // the name of the game's directory
-	Dir        string                // the directory itself
+	Dir        paths.OnDisk          // the directory itself
 	Scenes     []paths.InGame        // that there are
 	Templates  []paths.InGame
 	Names      Names // what those are listed under
@@ -106,7 +105,7 @@ type Session struct {
 	nameFile  nameFile
 	kept      paths.InGame // the scene that the settings have, for followFiles only
 	launcher  Launcher
-	dir       string // the game's
+	dir       paths.OnDisk // the game's
 	log       *Log
 	ctx       context.Context // ends when the session is closed
 	cancel    context.CancelFunc
@@ -182,10 +181,10 @@ type Output struct {
 }
 
 // Start builds and launches the game in dir.
-func Start(from Launcher, dir string, out Output) *Session {
+func Start(from Launcher, dir paths.OnDisk, out Output) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
-		settings: SettingsOf("", dir), // the window has those of the user
+		settings: SettingsOf(paths.Nowhere, dir), // the window has those of the user
 		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel,
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1), typesCame: make(chan struct{}, 1), components: scene.EngineTypes(),
 	}
@@ -690,7 +689,7 @@ func mainOf(e *scene.Entity) string {
 func (s *Session) view() View {
 	v := View{
 		Phase: s.phase, Rebuilding: s.building && s.phase == Running, Playing: s.playing,
-		Project: filepath.Base(s.dir), Dir: s.dir, Scenes: s.scenes, Templates: s.templates, Names: s.names,
+		Project: string(s.dir.Base()), Dir: s.dir, Scenes: s.scenes, Templates: s.templates, Names: s.names,
 		Scripts: s.scripts, Files: s.files, Changed: s.times, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
 		Components: s.components, Comments: s.comments, Overlays: s.overlays,
 	}

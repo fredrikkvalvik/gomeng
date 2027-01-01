@@ -50,7 +50,7 @@ type controls interface {
 	CopyScene(of paths.InGame, name string) error
 	DeleteScene(file paths.InGame) error
 	NewTemplate(name string) error
-	Export() (folder string, err error)
+	Export() (folder paths.OnDisk, err error)
 	EditData(at session.Place, edits ...data.Edit) error
 	AddEntry(table string) (key string, err error)
 	AddPart(table, owner string, path api.FieldPath) (key string, err error)

@@ -37,7 +37,7 @@ func (e sceneEdit) apply() (undo documentEdit, err error) {
 // openScene reads a scene or template, and the templates that are placed in it.
 func (s *Session) openScene(path paths.InGame) (*sceneDocument, error) {
 	doc := &sceneDocument{game: s.dir, path: path}
-	data, err := os.ReadFile(doc.onDisk())
+	data, err := os.ReadFile(string(doc.onDisk()))
 	if err != nil {
 		return nil, fmt.Errorf("open scene: %w", err)
 	}

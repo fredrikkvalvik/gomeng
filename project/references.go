@@ -29,7 +29,7 @@ import (
 // is up to the types in the code of the game.
 func (c *checker) checkReferences(types api.Types) error {
 	for _, problem := range types.Problems {
-		c.problems = append(c.problems, Problem{File: scriptsDir, Text: problem})
+		c.problems = append(c.problems, Problem{File: filekind.ScriptDir, Text: problem})
 	}
 	tables, err := data.Load(c.game)
 	if err != nil {
@@ -112,13 +112,13 @@ func (c *checker) checkScenes(types api.Types, tables []api.DataTable, has func(
 const answersWithin = time.Minute
 
 // typesOf builds the game in a folder and asks it for its types.
-func typesOf(ctx context.Context, dir string) (types api.Types, err error) {
+func typesOf(ctx context.Context, dir paths.OnDisk) (types api.Types, err error) {
 	temporary, err := os.MkdirTemp("", "gomeng-check-")
 	if err != nil {
 		return types, err
 	}
 	defer os.RemoveAll(temporary)
-	program, err := Build(ctx, dir, temporary, "game")
+	program, err := Build(ctx, dir, paths.NewOnDisk(temporary).Join(gameProgram))
 	if err != nil {
 		return types, errors.Join(err, Fits(ctx, dir))
 	}
@@ -129,8 +129,8 @@ func typesOf(ctx context.Context, dir string) (types api.Types, err error) {
 	ctx, stop := context.WithTimeout(ctx, answersWithin)
 	defer stop()
 	var said bytes.Buffer
-	game := exec.CommandContext(ctx, program)
-	game.Dir, game.Stdout, game.Stderr = dir, io.Discard, &said
+	game := exec.CommandContext(ctx, string(program))
+	game.Dir, game.Stdout, game.Stderr = string(dir), io.Discard, &said
 	game.Env = append(os.Environ(), protocol.AddressEnv+"="+listener.Addr().String())
 	if err := game.Start(); err != nil {
 		return types, errors.Join(fmt.Errorf("start the game: %w", err), listener.Close())

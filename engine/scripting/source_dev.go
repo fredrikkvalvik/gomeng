@@ -10,14 +10,15 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/filewatch"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // interpretedSource interprets the scripts of a game and the packages of the
 // game that they import, and again each time one of their files changes. Loading happens in the background, so the
 // game keeps running meanwhile.
 type interpretedSource struct {
-	dir     string // the game's directory, with scripts/ in it
-	pkg     string // import path of the scripts package
+	dir     paths.OnDisk // the game's directory, with scripts/ in it
+	pkg     string       // import path of the scripts package
 	results chan loadResult
 	data    chan struct{} // has something when data files have changed
 }
@@ -27,13 +28,13 @@ type loadResult struct {
 	err  error
 }
 
-func newSource(dir string, _ Host) source {
+func newSource(dir paths.OnDisk, _ Host) source {
 	return &interpretedSource{dir: dir, results: make(chan loadResult, 1), data: make(chan struct{}, 1)}
 }
 
 func (s *interpretedSource) load() (Host, error) {
 	list := exec.Command("go", "list", "./scripts")
-	list.Dir = s.dir
+	list.Dir = string(s.dir)
 	out, err := list.CombinedOutput()
 	if err != nil {
 		return nil, fmt.Errorf("no scripts package in %q (run the game from its own directory): %s", s.dir, out)
@@ -110,7 +111,7 @@ func (s *interpretedSource) interpret() (*Interpreted, error) {
 		return host, nil
 	}
 	build := exec.Command("go", "build", s.pkg)
-	build.Dir = s.dir
+	build.Dir = string(s.dir)
 	if out, buildErr := build.CombinedOutput(); buildErr != nil {
 		return nil, fmt.Errorf("%s", strings.TrimSpace(string(out)))
 	}

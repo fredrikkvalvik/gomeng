@@ -20,20 +20,18 @@ import (
 
 	"golang.org/x/mod/module"
 
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
-
-// scriptsDir is where a game has its scripts.
-const scriptsDir paths.InGame = "scripts"
 
 //go:embed newscript.go.tmpl
 var newScript []byte
 
 // Script is one that NewScript has made.
 type Script struct {
-	Name string // that it has in scenes
-	Path string // of its file
-	Note string // what is left to do before the game has it, or nothing
+	Name string       // that it has in scenes
+	Path paths.OnDisk // of its file
+	Note string       // what is left to do before the game has it, or nothing
 }
 
 // NewScript makes a file with a new script in the game in dir. It takes the name as somebody
@@ -41,7 +39,7 @@ type Script struct {
 // package of its own below scripts, which the package scripts then imports. It never writes
 // over a file. The game can have more scripts than its folder shows; known are those that the
 // caller knows of.
-func NewScript(ctx context.Context, dir, typed string, known ...string) (made Script, err error) {
+func NewScript(ctx context.Context, dir paths.OnDisk, typed string, known ...string) (made Script, err error) {
 	below, typedName := "", filepath.ToSlash(typed)
 	at := strings.LastIndex(typedName, "/")
 	if at >= 0 {
@@ -73,7 +71,7 @@ func NewScript(ctx context.Context, dir, typed string, known ...string) (made Sc
 	}
 	made.Path = file.In(in.folder).OnDisk(dir)
 	if at >= 0 {
-		if err := os.MkdirAll(filepath.Dir(made.Path), 0o755); err != nil {
+		if err := os.MkdirAll(string(made.Path.Folder()), 0o755); err != nil {
 			return Script{}, fmt.Errorf("make a script: %w", err)
 		}
 	}
@@ -82,7 +80,7 @@ func NewScript(ctx context.Context, dir, typed string, known ...string) (made Sc
 	}
 	if in.lacks != "" {
 		if importScripts(dir, in.lacks) != nil { // the user can do it as well
-			made.Note = fmt.Sprintf("Add this import in %s: _ %q", scriptsDir, in.lacks)
+			made.Note = fmt.Sprintf("Add this import in %s: _ %q", filekind.ScriptDir, in.lacks)
 		}
 	}
 	return made, nil
@@ -114,9 +112,9 @@ func scriptFile(name string) paths.InGame {
 
 // isFree says what has the name of a new script or that of its file already, if something
 // does. No two scripts of a game have the same name, also in different packages.
-func isFree(dir string, in scriptPackage, name string, file paths.InGame) error {
-	there, err := os.ReadDir(in.folder.OnDisk(dir))
-	if err != nil && !(in.isNew && in.folder != scriptsDir && errors.Is(err, fs.ErrNotExist)) {
+func isFree(dir paths.OnDisk, in scriptPackage, name string, file paths.InGame) error {
+	there, err := os.ReadDir(string(in.folder.OnDisk(dir)))
+	if err != nil && !(in.isNew && in.folder != filekind.ScriptDir && errors.Is(err, fs.ErrNotExist)) {
 		return fmt.Errorf("make a script: %w", err)
 	}
 	if other, _, err := FindScript(dir, name); err != nil {
@@ -132,7 +130,7 @@ func isFree(dir string, in scriptPackage, name string, file paths.InGame) error 
 		if other.IsDir() || filepath.Ext(other.Name()) != ".go" {
 			continue
 		}
-		code, _ := parser.ParseFile(token.NewFileSet(), path.OnDisk(dir), nil, parser.SkipObjectResolution) // it has what could be read
+		code, _ := parser.ParseFile(token.NewFileSet(), string(path.OnDisk(dir)), nil, parser.SkipObjectResolution) // it has what could be read
 		if code != nil && code.Name.Name == in.name && declares(code, name) {
 			return fmt.Errorf("there is something called %s already, in %s", name, path)
 		}
@@ -173,21 +171,21 @@ func declares(file *ast.File, name string) bool {
 }
 
 // writeNew writes a file that must not be there yet.
-func writeNew(path string, content []byte) error {
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+func writeNew(path paths.OnDisk, content []byte) error {
+	file, err := os.OpenFile(string(path), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
 	}
 	_, err = file.Write(content)
 	if err := errors.Join(err, file.Close()); err != nil {
-		return errors.Join(err, os.Remove(path)) // half a script would keep all others from loading
+		return errors.Join(err, os.Remove(string(path))) // half a script would keep all others from loading
 	}
 	return nil
 }
 
 // FindScript returns where the type of a script is in the code of the game in dir: the file and
 // the line. There is no file if there is no such script. The code need not compile.
-func FindScript(dir, name string) (at paths.InGame, line int, err error) {
+func FindScript(dir paths.OnDisk, name string) (at paths.InGame, line int, err error) {
 	err = WalkCode(dir, func(in paths.InGame, code []byte) error {
 		if strings.HasSuffix(string(in), "_test.go") || !bytes.Contains(code, []byte(strconv.Quote(name))) {
 			return nil
@@ -246,8 +244,8 @@ func scriptIn(file *ast.File, name string) token.Pos {
 }
 
 // WalkCode calls do with every file of Go code in the folder of a game and those in it.
-func WalkCode(dir string, do func(file paths.InGame, code []byte) error) error {
-	return filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+func WalkCode(dir paths.OnDisk, do func(file paths.InGame, code []byte) error) error {
+	return filepath.WalkDir(string(dir), func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || filepath.Ext(path) != ".go" {
 			return err
 		}
@@ -255,7 +253,7 @@ func WalkCode(dir string, do func(file paths.InGame, code []byte) error) error {
 		if err != nil {
 			return err
 		}
-		name, err := filepath.Rel(dir, path)
+		name, err := filepath.Rel(string(dir), path)
 		if err != nil {
 			return err
 		}

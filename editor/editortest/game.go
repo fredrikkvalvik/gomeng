@@ -41,7 +41,7 @@ var screenSize = image.Pt(640, 480)
 // Places in its scenes are pixels on its screen.
 type Game struct {
 	t       testing.TB
-	dir     string
+	dir     paths.OnDisk
 	settle  func() // lets the editor take in what has happened
 	runGo   func() error
 	preview func() int // the ID of the one in the window that the test is in
@@ -84,7 +84,7 @@ type run struct {
 	told        protocol.Others // what the editor knows of those
 }
 
-func newGame(t testing.TB, dir string) *Game {
+func newGame(t testing.TB, dir paths.OnDisk) *Game {
 	return &Game{t: t, dir: dir, edited: make(chan struct{}), settle: func() {}, preview: func() int { return 0 }}
 }
 
@@ -120,15 +120,15 @@ func (g *Game) Start(ctx context.Context) (<-chan net.Conn, <-chan error, error)
 
 // Folders finds the engine beside this package. The types of a test have their comments in the
 // scripts of the project, if anywhere.
-func (g *Game) Folders(_ context.Context, packages []string) (map[string]string, error) {
+func (g *Game) Folders(_ context.Context, packages []string) (map[string]paths.OnDisk, error) {
 	_, here, _, _ := runtime.Caller(0)
 	module := strings.TrimSuffix(reflect.TypeFor[Game]().PkgPath(), "/editor/editortest")
-	folders := map[string]string{}
+	folders := map[string]paths.OnDisk{}
 	for _, path := range packages {
 		if strings.HasSuffix(path, "_test") {
-			folders[path] = filepath.Join(g.dir, "scripts")
+			folders[path] = filekind.ScriptDir.OnDisk(g.dir)
 		} else if in, ok := strings.CutPrefix(path, module); ok {
-			folders[path] = filepath.Join(filepath.Dir(here), "..", "..", in)
+			folders[path] = paths.NewOnDisk(filepath.Join(filepath.Dir(here), "..", "..", in))
 		}
 	}
 	return folders, nil
@@ -141,15 +141,15 @@ func (g *Game) Export(context.Context) error {
 	if err := g.runGo(); err != nil {
 		return err
 	}
-	content, err := os.ReadFile(startScene.OnDisk(g.dir))
+	content, err := os.ReadFile(string(startScene.OnDisk(g.dir)))
 	if err != nil {
 		return err
 	}
-	release := startScene.OnDisk(filepath.Join(g.dir, project.Dir))
-	if err := os.MkdirAll(filepath.Dir(release), 0o755); err != nil {
+	release := startScene.OnDisk(project.Dir.OnDisk(g.dir))
+	if err := os.MkdirAll(string(release.Folder()), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(release, content, 0o644)
+	return os.WriteFile(string(release), content, 0o644)
 }
 
 // play does what a game does from its start to its end.
@@ -343,7 +343,7 @@ func (g *Game) moved(r *run) {
 // gameTypes are the components of the engine and of the packages that the test imports.
 func gameTypes() *scene.Catalogue { return scene.EngineTypes().With(api.Components()) }
 
-func (r *run) load(dir string, state scene.GameState) error {
+func (r *run) load(dir paths.OnDisk, state scene.GameState) error {
 	loaded, _, err := gameTypes().FromDocument(state.Current.Document)
 	if err != nil {
 		return err
@@ -500,7 +500,7 @@ func (g *Game) lacking(r *run) map[*scene.Component]string {
 				}
 			case *scene.Sprite:
 				if of.Image.IsSet() {
-					if _, err = fs.ReadFile(os.DirFS(g.dir), of.Image.String()); err != nil {
+					if _, err = fs.ReadFile(os.DirFS(string(g.dir)), of.Image.String()); err != nil {
 						err = fmt.Errorf("load image: %w", err)
 					}
 				}
@@ -550,7 +550,7 @@ func (g *Game) sizeOf(r *run, of *scene.Sprite) image.Point {
 
 // sizeOfImage returns the size of a file, which is nothing if it is not there.
 func (g *Game) sizeOfImage(path api.ImageRef) image.Point {
-	file, err := os.Open(filepath.Join(g.dir, path.String()))
+	file, err := os.Open(string(filekind.FileOf(path).OnDisk(g.dir)))
 	if err != nil {
 		return image.Point{}
 	}

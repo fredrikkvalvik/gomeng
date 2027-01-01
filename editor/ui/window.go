@@ -19,6 +19,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/player"
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
@@ -31,10 +32,10 @@ type Outside struct {
 	Games      session.Games
 	NewGame    session.NewGame
 	Quit       func()
-	PickFolder func() (string, error)  // for a project to open; empty if the user has cancelled
-	PickPlace  func() (string, error)  // the same for where a new game goes
-	ShowFolder func(dir string) error  // outside the editor
-	PlaySound  func(file string) error // or stop it, if it plays; without a file, stop what plays
+	PickFolder func() (paths.OnDisk, error)  // for a project to open; paths.Nowhere if the user has cancelled
+	PickPlace  func() (paths.OnDisk, error)  // the same for where a new game goes
+	ShowFolder func(dir paths.OnDisk) error  // outside the editor
+	PlaySound  func(file paths.OnDisk) error // or stop it, if it plays; without a file, stop what plays
 	OpenWindow func(Content) SystemWindow
 }
 
@@ -76,16 +77,16 @@ func NewWindow(out Outside) *Window {
 	m.updatesUnfocused, m.keepUpdatesUnfocused = projects.UpdateUnfocused, projects.KeepUpdateUnfocused
 	m.recentProjects = projects.Recent
 	m.newGamesIn = projects.NewGamesIn
-	m.makeGame = func(parent, name string) (dir, note string, err error) {
+	m.makeGame = func(parent paths.OnDisk, name string) (dir paths.OnDisk, note string, err error) {
 		return projects.Create(out.NewGame, parent, name)
 	}
-	m.open = func(dir string) (controls, error) { return projects.Open(dir) }
+	m.open = func(dir paths.OnDisk) (controls, error) { return projects.Open(dir) }
 	m.recent.Set(projects.Recent())
 	return &Window{m: m, projects: projects}
 }
 
 // Open opens the game in dir. The window shows what is wrong if it cannot.
-func (w *Window) Open(dir string) { w.m.switchTo(dir) }
+func (w *Window) Open(dir paths.OnDisk) { w.m.switchTo(dir) }
 
 // Show opens the main window.
 func (w *Window) Show() {
@@ -156,9 +157,9 @@ func (w realWindow) SetTitle(title string) { w.WebviewWindow.SetTitle(title) }
 // Close does not wait, because it may be called on the thread that has to do it.
 func (w realWindow) Close() { go w.WebviewWindow.Close() }
 
-// Run opens the editor on the game in dir, or on no game if that is empty. On macOS it does
-// not return.
-func Run(dir string) error {
+// Run opens the editor on the game in dir, or on no game if that is paths.Nowhere. On macOS it
+// does not return.
+func Run(dir paths.OnDisk) error {
 	folders, err := session.UserFolders()
 	if err != nil {
 		return err
@@ -168,7 +169,7 @@ func Run(dir string) error {
 
 // run is Run with the folders of a user. A driver uses the editor in their place, unless it is
 // nil.
-func run(dir string, folders session.Folders, driver *Driver) error {
+func run(dir paths.OnDisk, folders session.Folders, driver *Driver) error {
 	quietTerminal()
 	theme, err := loadTheme()
 	if err != nil {
@@ -191,16 +192,17 @@ func run(dir string, folders session.Folders, driver *Driver) error {
 		defer focus.Unlock()
 		w.SetFocused(slices.ContainsFunc(app.Window.GetAll(), application.Window.IsFocused))
 	}
-	ask := func(title string, places bool) (string, error) {
-		return app.Dialog.OpenFile().SetTitle(title).CanChooseDirectories(true).CanCreateDirectories(places).CanChooseFiles(false).PromptForSingleSelection()
+	ask := func(title string, places bool) (paths.OnDisk, error) {
+		dir, err := app.Dialog.OpenFile().SetTitle(title).CanChooseDirectories(true).CanCreateDirectories(places).CanChooseFiles(false).PromptForSingleSelection()
+		return paths.NewOnDisk(dir), err
 	}
 	w = NewWindow(Outside{
 		System:  runtime.GOOS,
 		Folders: folders, Cache: cache, Games: session.FromSource, NewGame: project.New,
 		Quit:       func() { app.Quit() },
-		PickFolder: func() (string, error) { return ask("Open Project", false) },
-		PickPlace:  func() (string, error) { return ask("Where to Put the Game", true) },
-		ShowFolder: func(dir string) error { return app.Env.OpenFileManager(dir, false) },
+		PickFolder: func() (paths.OnDisk, error) { return ask("Open Project", false) },
+		PickPlace:  func() (paths.OnDisk, error) { return ask("Where to Put the Game", true) },
+		ShowFolder: func(dir paths.OnDisk) error { return app.Env.OpenFileManager(string(dir), false) },
 		PlaySound:  sounds.Play,
 		OpenWindow: func(c Content) SystemWindow {
 			if driver != nil {
@@ -224,7 +226,7 @@ func run(dir string, folders session.Folders, driver *Driver) error {
 		},
 	})
 	m := w.m
-	if dir != "" {
+	if dir.IsSet() {
 		w.Open(dir)
 	}
 	app = application.New(application.Options{
@@ -249,7 +251,7 @@ func run(dir string, folders session.Folders, driver *Driver) error {
 		default:
 		}
 	}
-	m.recent.Watch(func([]string) { m.showMenu() })
+	m.recent.Watch(func([]paths.OnDisk) { m.showMenu() })
 	w.Show()
 	hearReleases()
 	if driver != nil {
@@ -259,7 +261,7 @@ func run(dir string, folders session.Folders, driver *Driver) error {
 }
 
 // loadSettings takes over those of the game in a directory.
-func (m *model) loadSettings(dir string) {
+func (m *model) loadSettings(dir paths.OnDisk) {
 	settings := m.settingsOf(dir)
 	m.snapping.keep = settings.KeepSnapping
 	m.snapping.load(settings.Snapping())

@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 const monsters = `format = 1
@@ -59,23 +60,24 @@ func TestRefuses(t *testing.T) {
 }
 
 func TestLoad(t *testing.T) {
-	game := t.TempDir()
-	tables, err := Load(os.DirFS(game))
+	dir := paths.OnDisk(t.TempDir())
+	game := os.DirFS(string(dir))
+	tables, err := Load(game)
 	require.NoError(t, err)
 	assert.Empty(t, tables, "a game does not need data")
 
-	require.NoError(t, os.Mkdir(Dir.OnDisk(game), 0o755))
+	require.NoError(t, os.Mkdir(string(Dir.OnDisk(dir)), 0o755))
 	write := func(table, text string) {
-		require.NoError(t, os.WriteFile(FileOf(table).OnDisk(game), []byte(text), 0o644))
+		require.NoError(t, os.WriteFile(string(FileOf(table).OnDisk(dir)), []byte(text), 0o644))
 	}
 	write("monsters", monsters)
 	write("empty", "format = 1\n")
-	tables, err = Load(os.DirFS(game))
+	tables, err = Load(game)
 	require.NoError(t, err)
 	require.Len(t, tables, 2)
 	assert.Equal(t, api.DataTable{Name: "empty"}, tables[0])
 	assert.Equal(t, "monsters", tables[1].Name)
 	write("empty", strings.Repeat("[", 3))
-	_, err = Load(os.DirFS(game))
+	_, err = Load(game)
 	assert.ErrorContains(t, err, "empty.toml")
 }

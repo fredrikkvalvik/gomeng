@@ -13,21 +13,24 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/toml"
 )
 
 const (
+	// userFolder is what the editor's folders are called in those of the user.
+	userFolder paths.OnDisk = "gomeng"
 	// configFile has what the user has chosen for every game. People write it by hand.
-	configFile = "config.toml"
+	configFile paths.OnDisk = "config.toml"
 	// recentFile and placeFile have what the editor remembers.
-	recentFile = "recent"
-	placeFile  = "new-games"
+	recentFile paths.OnDisk = "recent"
+	placeFile  paths.OnDisk = "new-games"
 )
 
 // Folders are where the editor keeps what belongs to the user and to no game.
 type Folders struct {
-	Settings string // what the user has chosen
-	State    string // what has just happened, such as which projects were open
+	Settings paths.OnDisk // what the user has chosen
+	State    paths.OnDisk // what has just happened, such as which projects were open
 }
 
 // UserFolders returns the folders of the user. The first time, it takes over what older
@@ -38,63 +41,64 @@ func UserFolders() (Folders, error) {
 		return f, fmt.Errorf("find the folder for settings: %w", err)
 	}
 	if err := f.takeOver(old); err != nil {
-		slog.Warn("not everything taken over from "+old, "error", err) // the editor works without
+		slog.Warn("not everything taken over from "+string(old), "error", err) // the editor works without
 	}
 	return f, nil
 }
 
 // foldersOn returns the folders on a system, and the one where older versions had everything.
-func foldersOn(system string, env func(string) string) (f Folders, old string, err error) {
-	const name = "gomeng"
+func foldersOn(system string, env func(string) string) (f Folders, old paths.OnDisk, err error) {
 	if system == "windows" {
-		settings, state := env("AppData"), env("LocalAppData")
-		if settings == "" || state == "" {
-			return f, "", errors.New("%AppData% or %LocalAppData% is not set")
+		settings, state := paths.NewOnDisk(env("AppData")), paths.NewOnDisk(env("LocalAppData"))
+		if !settings.IsSet() || !state.IsSet() {
+			return f, paths.Nowhere, errors.New("%AppData% or %LocalAppData% is not set")
 		}
-		f = Folders{filepath.Join(settings, name), filepath.Join(state, name)}
+		f = Folders{settings.Join(userFolder), state.Join(userFolder)}
 		return f, f.Settings, nil
 	}
-	home := env("HOME")
-	if home == "" {
-		return f, "", errors.New("$HOME is not set")
+	home := paths.NewOnDisk(env("HOME"))
+	if !home.IsSet() {
+		return f, paths.Nowhere, errors.New("$HOME is not set")
 	}
-	folder := func(variable, standard string) string {
+	folder := func(variable string, standard paths.OnDisk) paths.OnDisk {
 		if dir := env(variable); filepath.IsAbs(dir) { // others do not count, by the rules for these
-			return filepath.Join(dir, name)
+			return paths.NewOnDisk(dir).Join(userFolder)
 		}
-		return filepath.Join(standard, name)
+		return home.Join(standard).Join(userFolder)
 	}
-	f = Folders{folder("XDG_CONFIG_HOME", filepath.Join(home, ".config")), folder("XDG_STATE_HOME", filepath.Join(home, ".local", "state"))}
+	const config, state, library paths.OnDisk = ".config", ".local/state", "Library/Application Support"
+	f = Folders{folder("XDG_CONFIG_HOME", config), folder("XDG_STATE_HOME", state)}
 	old = f.Settings
 	if system == "darwin" {
-		old = filepath.Join(home, "Library", "Application Support", name)
+		old = home.Join(library).Join(userFolder)
 	}
 	return f, old, nil
 }
 
 // takeOver copies what older versions had in one folder, once. That folder stays as it is.
-func (f Folders) takeOver(old string) error {
-	recent := filepath.Join(f.State, recentFile)
-	if _, err := os.Stat(recent); !errors.Is(err, fs.ErrNotExist) {
+func (f Folders) takeOver(old paths.OnDisk) error {
+	recent := f.State.Join(recentFile)
+	if _, err := os.Stat(string(recent)); !errors.Is(err, fs.ErrNotExist) {
 		return err // it is there, so this is not the first time
 	}
 	var problems []error
-	if command := readAs[string](filepath.Join(old, codeSetting)); command != "" && f.CodeCommand() == "" {
+	const commandFile paths.OnDisk = codeSetting
+	if command := readAs[string](old.Join(commandFile)); command != "" && f.CodeCommand() == "" {
 		problems = append(problems, f.KeepCodeCommand(command))
 	}
-	if place, err := os.ReadFile(filepath.Join(old, placeFile)); err == nil {
-		problems = append(problems, replaceFile(filepath.Join(f.State, placeFile), place))
+	if place, err := os.ReadFile(string(old.Join(placeFile))); err == nil {
+		problems = append(problems, replaceFile(f.State.Join(placeFile), place))
 	}
-	problems = append(problems, writeAs(recent, readAs[[]string](filepath.Join(old, recentFile))))
+	problems = append(problems, writeAs(recent, readAs[[]string](old.Join(recentFile))))
 	return errors.Join(problems...)
 }
 
 // ConfigFile returns the path of the user's own settings. The file need not be there.
-func (f Folders) ConfigFile() string { return filepath.Join(f.Settings, configFile) }
+func (f Folders) ConfigFile() paths.OnDisk { return f.Settings.Join(configFile) }
 
 // SettingsOf returns the settings for the game in a directory, or outside of one if that is
-// empty.
-func (f Folders) SettingsOf(dir string) Settings { return SettingsOf(f.ConfigFile(), dir) }
+// paths.Nowhere.
+func (f Folders) SettingsOf(dir paths.OnDisk) Settings { return SettingsOf(f.ConfigFile(), dir) }
 
 // CodeCommand returns the command that the user opens code with, or nothing.
 func (f Folders) CodeCommand() string { return ownSetting[string](f, codeSetting) }
@@ -115,17 +119,17 @@ func (f Folders) KeepUpdateUnfocused(on bool) error { return keepOwnSetting(f, u
 func ownSetting[T string | bool](f Folders, name string) T {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	return valueOf[T](f.SettingsOf(""), name, yours)
+	return valueOf[T](f.SettingsOf(paths.Nowhere), name, yours)
 }
 
 // keepOwnSetting changes one in the file.
 func keepOwnSetting[T string | bool](f Folders, name string, to T) error {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	if to == valueOf[T](f.SettingsOf(""), name, yours) {
+	if to == valueOf[T](f.SettingsOf(paths.Nowhere), name, yours) {
 		return nil
 	}
-	text, err := os.ReadFile(f.ConfigFile())
+	text, err := os.ReadFile(string(f.ConfigFile()))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
@@ -179,7 +183,7 @@ func commentOf(line string) string {
 // command that opens code.
 func (f Folders) EditConfig(env func(string) string) (*exec.Cmd, error) {
 	path := f.ConfigFile()
-	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Stat(string(path)); errors.Is(err, fs.ErrNotExist) {
 		err = replaceFile(path, []byte("# Your settings for every game. To see all there are, run gomeng config\n\n"))
 		if err != nil {
 			return nil, err
@@ -195,7 +199,7 @@ func (f Folders) EditConfig(env func(string) string) (*exec.Cmd, error) {
 		words, err = codeCommand(f.CodeCommand(), f.Settings, CodeLine{File: path, Line: 1})
 	} else {
 		words, err = wordsOf(command)
-		words = append(words, path)
+		words = append(words, string(path))
 	}
 	if err != nil {
 		return nil, fmt.Errorf("%w: set EDITOR to the name of your editor, or open the file yourself: %s", err, path)

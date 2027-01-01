@@ -24,7 +24,6 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -55,7 +54,7 @@ type Editor struct {
 	*Scope
 	Game    *Game
 	Outside Outside
-	Dir     string // of the project
+	Dir     paths.OnDisk // of the project
 
 	t      testing.TB
 	system string
@@ -75,12 +74,12 @@ type Editor struct {
 
 // Outside is what the editor has asked of the computer, and what that answers.
 type Outside struct {
-	Folder  string   // what the user chooses in a dialog for a folder, see OtherProject; empty to cancel
-	Shown   []string // folders that the editor has opened in the file manager
-	Played  []string // sounds
-	Quit    bool     // the editor has closed
-	Cache   string   // the directory with builds of games
-	GoFails string   // why Go can make no game and no releases, or nothing
+	Folder  paths.OnDisk   // what the user chooses in a dialog for a folder, see OtherProject; empty to cancel
+	Shown   []paths.OnDisk // folders that the editor has opened in the file manager
+	Played  []paths.OnDisk // sounds
+	Quit    bool           // the editor has closed
+	Cache   paths.OnDisk   // the directory with builds of games
+	GoFails string         // why Go can make no game and no releases, or nothing
 }
 
 // Run opens a copy of a project in an editor and runs a test in it. The test gets a t of its
@@ -96,8 +95,9 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 	t.Helper()
 	t.Parallel()
 	// Outside the bubble, because removing it takes real time.
-	dir, cache := filepath.Join(t.TempDir(), "game"), t.TempDir()
-	folders := session.Folders{Settings: t.TempDir(), State: t.TempDir()}
+	temp := func() paths.OnDisk { return paths.NewOnDisk(t.TempDir()) }
+	dir, cache := temp().Join("game"), temp()
+	folders := session.Folders{Settings: temp(), State: temp()}
 	project.writeTo(t, dir)
 	synctest.Test(t, func(t *testing.T) {
 		e := &Editor{t: t, system: system, began: time.Now()}
@@ -106,9 +106,9 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 		e.setProject(dir)
 		e.editor = ui.NewWindow(ui.Outside{
 			System:  system,
-			Folders: folders, Cache: session.Cache(e.Outside.Cache),
-			Games: func(dir string, _ *session.Log) (session.Launcher, error) {
-				if _, err := os.Stat(filepath.Join(dir, "scenes")); err != nil {
+			Folders: folders, Cache: session.Cache{Dir: e.Outside.Cache},
+			Games: func(dir paths.OnDisk, _ *session.Log) (session.Launcher, error) {
+				if _, err := os.Stat(string(startScene.Folder().OnDisk(dir))); err != nil {
 					return nil, fmt.Errorf("%s is not a game", dir)
 				}
 				if dir != e.Dir {
@@ -119,7 +119,7 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 				e.mu.Unlock()
 				return e.Game, nil
 			},
-			NewGame: func(_ context.Context, dir, _ string) (string, error) {
+			NewGame: func(_ context.Context, dir paths.OnDisk, _ string) (string, error) {
 				if err := e.runGo(); err != nil {
 					return "", err
 				}
@@ -127,10 +127,10 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 				return NewGameNote, nil
 			},
 			Quit:       func() { e.Outside.Quit = true },
-			PickFolder: func() (string, error) { return e.Outside.Folder, nil },
-			PickPlace:  func() (string, error) { return e.Outside.Folder, nil },
-			ShowFolder: func(dir string) error { e.Outside.Shown = append(e.Outside.Shown, dir); return nil },
-			PlaySound:  func(file string) error { e.Outside.Played = append(e.Outside.Played, file); return nil },
+			PickFolder: func() (paths.OnDisk, error) { return e.Outside.Folder, nil },
+			PickPlace:  func() (paths.OnDisk, error) { return e.Outside.Folder, nil },
+			ShowFolder: func(dir paths.OnDisk) error { e.Outside.Shown = append(e.Outside.Shown, dir); return nil },
+			PlaySound:  func(file paths.OnDisk) error { e.Outside.Played = append(e.Outside.Played, file); return nil },
 			OpenWindow: e.openWindow,
 		})
 		t.Cleanup(e.editor.Close)
@@ -145,7 +145,7 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 }
 
 // setProject is for when another project is about to open.
-func (e *Editor) setProject(dir string) {
+func (e *Editor) setProject(dir paths.OnDisk) {
 	e.Dir, e.Game = dir, newGame(e.t, dir)
 	e.Game.settle, e.Game.runGo, e.Game.preview = e.settle, e.runGo, func() int { return e.at.preview }
 }
@@ -160,9 +160,9 @@ func (e *Editor) runGo() error {
 
 // OtherProject puts another project next to the open one, and returns its folder. Dir and Game
 // are about it once it is open.
-func (e *Editor) OtherProject(project Project) (dir string) {
+func (e *Editor) OtherProject(project Project) (dir paths.OnDisk) {
 	e.t.Helper()
-	dir = filepath.Join(filepath.Dir(e.Dir), "other")
+	dir = e.Dir.Folder().Join("other")
 	project.writeTo(e.t, dir)
 	return dir
 }
@@ -249,14 +249,14 @@ func (e *Editor) Write(file paths.InGame, content string) {
 func (e *Editor) Remove(file paths.InGame) {
 	e.t.Helper()
 	e.step("remove %s", file)
-	require.NoError(e.t, os.Remove(file.OnDisk(e.Dir)))
+	require.NoError(e.t, os.Remove(string(file.OnDisk(e.Dir))))
 	e.Wait(1500 * time.Millisecond)
 }
 
 // Read returns the contents of a file of the project.
 func (e *Editor) Read(file paths.InGame) string {
 	e.t.Helper()
-	content, err := os.ReadFile(file.OnDisk(e.Dir))
+	content, err := os.ReadFile(string(file.OnDisk(e.Dir)))
 	require.NoError(e.t, err)
 	return string(content)
 }

@@ -6,7 +6,6 @@ import (
 	"log"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"runtime/debug"
 	"testing"
 
@@ -14,16 +13,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 func TestLogFile(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "mygame")
+	dir := paths.OnDisk(t.TempDir()).Join("mygame")
 	t.Cleanup(func() {
 		log.SetOutput(os.Stderr)
 		assert.NoError(t, debug.SetCrashOutput(nil, debug.CrashOptions{}))
 	})
-	read := func(name string) string {
-		file, err := os.ReadFile(filepath.Join(dir, name))
+	read := func(name paths.OnDisk) string {
+		file, err := os.ReadFile(string(dir.Join(name)))
 		require.NoError(t, err)
 		return string(file)
 	}

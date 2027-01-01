@@ -14,60 +14,57 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 // copyExample makes a copy of an example that is a module of its own, as real
 // games are. It returns its directory and what changes a file in it.
-func copyExample(t *testing.T, name string) (dir string, edit func(file, old, new string)) {
+func copyExample(t *testing.T, name string) (dir paths.OnDisk, edit func(file paths.OnDisk, old, new string)) {
 	t.Helper()
 	root, err := filepath.Abs("../..")
 	require.NoError(t, err)
-	dir = t.TempDir()
-	require.NoError(t, os.CopyFS(dir, os.DirFS(filepath.Join(root, "examples", name))))
-	edit = func(file, old, new string) {
+	dir = paths.OnDisk(t.TempDir())
+	require.NoError(t, os.CopyFS(string(dir), os.DirFS(filepath.Join(root, "examples", name))))
+	edit = func(file paths.OnDisk, old, new string) {
 		t.Helper()
-		path := filepath.Join(dir, file)
-		text, err := os.ReadFile(path)
-		require.NoError(t, err)
-		require.Contains(t, string(text), old)
-		require.NoError(t, os.WriteFile(path, []byte(strings.Replace(string(text), old, new, 1)), 0o644))
+		path := dir.Join(file)
+		text := readFile(t, path)
+		require.Contains(t, text, old)
+		writeFile(t, path, strings.Replace(text, old, new, 1))
 	}
 	edit("main.go", "github.com/fredrikkvalvik/gomeng/examples/"+name+"/scripts", name+"/scripts")
-	sums, err := os.ReadFile(filepath.Join(root, "go.sum"))
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.sum"), sums, 0o644))
+	writeFile(t, dir.Join("go.sum"), readFile(t, paths.OnDisk(root).Join("go.sum")))
 	module := "module " + name + "\n\ngo 1.27\n\nrequire github.com/fredrikkvalvik/gomeng v0.0.0\n\nreplace github.com/fredrikkvalvik/gomeng => " + root + "\n"
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte(module), 0o644))
+	writeFile(t, dir.Join("go.mod"), module)
 	tidy := exec.Command("go", "mod", "tidy")
-	tidy.Dir = dir
+	tidy.Dir = string(dir)
 	out, err := tidy.CombinedOutput()
 	require.NoError(t, err, "go mod tidy: %s", out)
 	return dir, edit
 }
 
 func TestAGameWithAnotherEngineIsNotBuilt(t *testing.T) {
-	dir := t.TempDir()
-	for name, text := range map[string]string{
+	dir := paths.OnDisk(t.TempDir())
+	for name, text := range map[paths.OnDisk]string{
 		"game/go.mod":                 "module game\n\ngo 1.27\n\nrequire github.com/fredrikkvalvik/gomeng v0.0.0\n\nreplace github.com/fredrikkvalvik/gomeng => ../engine\n",
 		"game/main.go":                "package main\n\nimport _ \"github.com/fredrikkvalvik/gomeng/engine\"\n\nfunc main() {}\n",
 		"engine/go.mod":               "module github.com/fredrikkvalvik/gomeng\n\ngo 1.27\n",
 		"engine/engine/engine.go":     "package engine\n",
 		"engine/protocol/protocol.go": "package protocol\n\nconst Version = 1\n",
 	} {
-		require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755))
-		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644))
+		writeFile(t, dir.Join(name), text)
 	}
-	game, err := FromSource(filepath.Join(dir, "game"), NewLog(func([]LogLine) {}))
+	game, err := FromSource(dir.Join("game"), NewLog(func([]LogLine) {}))
 	require.NoError(t, err)
-	game.(*sourceDir).output = t.TempDir()
+	game.(*sourceDir).output = paths.OnDisk(t.TempDir())
 	_, err = game.Build(t.Context())
 	assert.ErrorContains(t, err, "older than this gomeng")
 }
 
 // open starts a real game.
-func (v *viewer) open(t *testing.T, dir string) *Session {
+func (v *viewer) open(t *testing.T, dir paths.OnDisk) *Session {
 	t.Helper()
 	out := v.output()
 	game, err := FromSource(dir, out.Log)
@@ -194,7 +191,7 @@ func TestTheRealGame(t *testing.T) {
 		assert.Equal(t, name, view.Selected.Components[count].Script)
 		at, err := session.ScriptCode(name)
 		require.NoError(t, err)
-		assert.Equal(t, filepath.Base(made.Path), filepath.Base(at.File))
+		assert.Equal(t, made.Path.Base(), at.File.Base())
 	}
 
 	// A scene built in the editor runs, and is the same after saving and loading.
@@ -216,7 +213,7 @@ func TestTheRealGame(t *testing.T) {
 	view = v.view()
 	assert.Empty(t, view.Problem)
 	assert.False(t, view.Unsaved)
-	saved, warnings, err := scene.EngineTypes().Load(os.DirFS(dir), "scenes/main.toml")
+	saved, warnings, err := scene.EngineTypes().Load(os.DirFS(string(dir)), "scenes/main.toml")
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	entity := saved.Entity(added)
@@ -266,10 +263,8 @@ func TestACompiledPackageOfTheGame(t *testing.T) {
 	session.SetPlaying(true)
 
 	const gusts = "format = 1\n\n[[entry]]\nkey = \"squall\"\nforce = 4\n"
-	require.NoError(t, os.Mkdir(filepath.Join(dir, "wind"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "wind", "wind.go"), []byte(windPackage), 0o644))
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, "data"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "data", "gusts.toml"), []byte(gusts), 0o644))
+	writeFile(t, dir.Join("wind/wind.go"), windPackage)
+	writeFile(t, dir.Join("data/gusts.toml"), gusts)
 	edit("scripts/mover.go", "import (", "import (\n\t\"mover/wind\"\n")
 	edit("scripts/mover.go", "func (m *Mover) Update(ctx script.Context, dt float64) {", "var said bool\n\nfunc (m *Mover) Update(ctx script.Context, dt float64) {\n\tif !said {\n\t\tsaid = true\n\t\tctx.Log(\"in a \" + wind.Name(ctx))\n\t}")
 	hasLogged := func(text string) func() bool {
@@ -297,9 +292,8 @@ func TestACompiledPackageOfTheGame(t *testing.T) {
 	session.UseTool(ToolPlace{Place: squall}, clicked, false, func(_ api.ToolAnswer, problem string) { problems <- problem })
 	assert.Empty(t, <-problems)
 	require.NoError(t, session.Save(false))
-	saved, err := os.ReadFile(filepath.Join(dir, "data", "gusts.toml"))
-	require.NoError(t, err)
-	assert.Contains(t, string(saved), "force = 8")
+	saved := readFile(t, dir.Join("data/gusts.toml"))
+	assert.Contains(t, saved, "force = 8")
 
 	// When nothing imports it any more, all that it added is gone, and the file stays.
 	edit("scripts/mover.go", "\t\"mover/wind\"\n", "")
@@ -308,9 +302,7 @@ func TestACompiledPackageOfTheGame(t *testing.T) {
 	view := v.waitAtMost(t, 30*time.Second, "without the package", func(v View) bool { return typeOf(v) == nil && v.Phase == Running && !v.Rebuilding })
 	assert.Equal(t, "gusts: the game has no type of data with that name", view.Problem)
 	require.NoError(t, session.Save(false))
-	after, err := os.ReadFile(filepath.Join(dir, "data", "gusts.toml"))
-	require.NoError(t, err)
-	assert.Equal(t, string(saved), string(after))
+	assert.Equal(t, saved, readFile(t, dir.Join("data/gusts.toml")))
 }
 
 const gateScript = `package scripts
@@ -357,14 +349,10 @@ func TestARealTemplate(t *testing.T) {
 	}
 	t.Setenv(protocol.WindowlessEnv, "1")
 	dir, _ := copyExample(t, "mover")
-	write := func(path, text string) {
-		require.NoError(t, os.WriteFile(filepath.Join(dir, path), []byte(text), 0o644))
-	}
-	main, err := os.ReadFile(filepath.Join(dir, "scenes/main.toml"))
-	require.NoError(t, err)
-	write("scripts/gate.go", gateScript)
-	write("scenes/main.toml", string(main)+gateScene)
-	write("scenes/won.toml", "format = 1\n\n[[entity]]\nid = \"star11\"\nname = \"Star\"\nposition = [5.0, 0.0]\n")
+	writeFile(t, dir.Join("scripts/gate.go"), gateScript)
+	main := mainScene.OnDisk(dir)
+	writeFile(t, main, readFile(t, main)+gateScene)
+	writeFile(t, dir.Join("scenes/won.toml"), "format = 1\n\n[[entity]]\nid = \"star11\"\nname = \"Star\"\nposition = [5.0, 0.0]\n")
 	v := &viewer{}
 	session := v.open(t, dir)
 	defer session.Close()

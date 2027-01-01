@@ -14,12 +14,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
 // CodeLine is a line in a file of Go code.
 type CodeLine struct {
-	File string // relative to the game's directory, unless it is outside of that
+	File paths.OnDisk // relative to the game's directory, unless it is outside of that
 	Line int
 }
 
@@ -35,7 +36,7 @@ func CodeIn(text string) (at CodeLine, ok bool) {
 		return at, false
 	}
 	line, err := strconv.Atoi(found[2])
-	return CodeLine{File: filepath.Clean(filepath.FromSlash(found[1])), Line: line}, err == nil
+	return CodeLine{File: paths.NewOnDisk(filepath.Clean(filepath.FromSlash(found[1]))), Line: line}, err == nil
 }
 
 // ScriptCode returns where the type of a script is in the code of the game. The code need
@@ -45,7 +46,10 @@ func (s *Session) ScriptCode(name string) (at CodeLine, err error) {
 	if err == nil && !file.IsSet() {
 		err = fmt.Errorf("the script %s is not in the code of this game", name)
 	}
-	return CodeLine{File: filepath.FromSlash(string(file)), Line: line}, err
+	if err != nil {
+		return CodeLine{}, err
+	}
+	return CodeLine{File: file.OnDisk(paths.Here), Line: line}, nil
 }
 
 // failsWithin is how long a command can take to show that it does not work. What an editor
@@ -61,10 +65,10 @@ func (s *Session) OpenCode(command string, at CodeLine) (err error) {
 			s.log.add(LogLine{Time: time.Now(), Level: slog.LevelError, Text: err.Error()})
 		}
 	}()
-	if !filepath.IsAbs(at.File) {
-		at.File = filepath.Join(s.dir, at.File)
+	if !filepath.IsAbs(string(at.File)) {
+		at.File = s.dir.Join(at.File)
 	}
-	if _, err := os.Stat(at.File); err != nil {
+	if _, err := os.Stat(string(at.File)); err != nil {
 		return fmt.Errorf("open code: %w", err)
 	}
 	words, err := codeCommand(command, s.dir, at)
@@ -80,7 +84,7 @@ func (s *Session) OpenCode(command string, at CodeLine) (err error) {
 	defer said.Close()
 	s.log.add(LogLine{Time: time.Now(), Level: slog.LevelInfo, Text: "Opening code with: " + strings.Join(words, " ")})
 	cmd := exec.Command(words[0], words[1:]...)
-	cmd.Dir, cmd.Stdout, cmd.Stderr = s.dir, said, said
+	cmd.Dir, cmd.Stdout, cmd.Stderr = string(s.dir), said, said
 	began := time.Now()
 	if err := cmd.Run(); err != nil && time.Since(began) < failsWithin {
 		if _, seek := said.Seek(0, io.SeekStart); seek == nil {
@@ -96,7 +100,7 @@ func (s *Session) OpenCode(command string, at CodeLine) (err error) {
 // codeCommand returns the words of a command that opens a line of code. These parts of a
 // word are filled in: {file}, {line}, {project} for the game's directory and {name} for that
 // of the directory alone. Quotes hold a word with spaces together. There is no shell.
-func codeCommand(command, dir string, at CodeLine) ([]string, error) {
+func codeCommand(command string, dir paths.OnDisk, at CodeLine) ([]string, error) {
 	words, err := wordsOf(command)
 	if err != nil {
 		return nil, err
@@ -107,7 +111,7 @@ func codeCommand(command, dir string, at CodeLine) ([]string, error) {
 	if !strings.Contains(command, "{file}") {
 		words = append(words, "{file}")
 	}
-	fill := strings.NewReplacer("{file}", at.File, "{line}", strconv.Itoa(max(1, at.Line)), "{project}", dir, "{name}", filepath.Base(dir))
+	fill := strings.NewReplacer("{file}", string(at.File), "{line}", strconv.Itoa(max(1, at.Line)), "{project}", string(dir), "{name}", string(dir.Base()))
 	for i := range words {
 		words[i] = fill.Replace(words[i])
 	}

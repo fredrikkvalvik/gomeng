@@ -142,7 +142,7 @@ func (e fileEdit) finish() (err error) {
 				return err
 			}
 		}
-		if err := os.Remove(e.doc.onDisk()); err != nil {
+		if err := os.Remove(string(e.doc.onDisk())); err != nil {
 			return fmt.Errorf("delete %s: %w", title, err)
 		}
 	} else {
@@ -158,11 +158,11 @@ func (e fileEdit) finish() (err error) {
 }
 
 // writeNew writes a file that is not there yet.
-func writeNew(path string, contents []byte) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+func writeNew(path paths.OnDisk, contents []byte) error {
+	if err := os.MkdirAll(string(path.Folder()), 0o755); err != nil {
 		return err
 	}
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	file, err := os.OpenFile(string(path), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
 	}
@@ -241,7 +241,7 @@ func (s *Session) listScenes() (changed bool) {
 // filesIn returns the scenes or templates in a folder. before is what there was, for when it
 // cannot be read.
 func (s *Session) filesIn(folder paths.InGame, before []paths.InGame) (files []paths.InGame) {
-	entries, err := os.ReadDir(folder.OnDisk(s.dir))
+	entries, err := os.ReadDir(string(folder.OnDisk(s.dir)))
 	if errors.Is(err, os.ErrNotExist) && folder != filekind.SceneDir {
 		return nil // not every game has templates
 	} else if err != nil {

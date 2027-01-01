@@ -7,6 +7,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
@@ -19,7 +20,7 @@ import (
 var scriptName = regexp.MustCompile(`ScriptName\(\) string \{ return "([^"]+)" \}`)
 
 // loadScripts finds out which scripts there are now, and returns what a game says about them.
-func (r *run) loadScripts(dir string) ([]protocol.Message, error) {
+func (r *run) loadScripts(dir paths.OnDisk) ([]protocol.Message, error) {
 	names, err := r.host.Names()
 	if err != nil {
 		return nil, err
@@ -31,7 +32,7 @@ func (r *run) loadScripts(dir string) ([]protocol.Message, error) {
 	r.written = nil
 	err = project.WalkCode(dir, func(file paths.InGame, code []byte) error {
 		for _, found := range scriptName.FindAllSubmatch(code, -1) {
-			if name := string(found[1]); !slices.Contains(names, name) && file.IsIn("scripts") {
+			if name := string(found[1]); !slices.Contains(names, name) && file.IsIn(filekind.ScriptDir) {
 				r.written = append(r.written, name)
 				types.Scripts = append(types.Scripts, api.ScriptType{Name: name})
 			}

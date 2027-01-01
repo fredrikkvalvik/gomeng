@@ -23,6 +23,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
@@ -100,7 +101,7 @@ func (g *Game) Reload() {
 func (g *Game) start(scene string) {
 	g.t.Helper()
 	g.input = engine.Input{Pointer: script.Vec2{X: -1, Y: -1}}
-	check(g.t, g.stage.Restart(scene, g.saves))
+	check(g.t, g.stage.Restart(scene, paths.NewOnDisk(g.saves)))
 }
 
 func check(t testing.TB, err error) {

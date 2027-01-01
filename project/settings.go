@@ -14,6 +14,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // startsWith is what main.go does with the scripts, for messages.
@@ -21,11 +22,11 @@ const startsWith = "engine.Run(scripts.Host())"
 
 // HasSettings says what to do if a game has no game.toml, or if its code has the settings
 // itself, as games had them once.
-func HasSettings(dir string) error {
-	name := filepath.Base(dir)
+func HasSettings(dir paths.OnDisk) error {
+	name := dir.Base()
 	inCode, oldErr := settingsInCode(dir)
 	isOld := !errors.Is(oldErr, errNoConfig)
-	if _, err := os.Stat(filepath.Join(dir, api.SettingsTable)); errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Stat(string(data.FileOf(api.SettingsTable).OnDisk(dir))); errors.Is(err, fs.ErrNotExist) {
 		missing := fmt.Sprintf("%s has no %s, which has the settings of a game.", name, api.SettingsTable)
 		switch {
 		case oldErr == nil:
@@ -51,8 +52,8 @@ const changeMain = "take engine.Config out of main.go, and start the game with "
 
 // moveSettings writes game.toml with the settings that the code of an older game has, and
 // reports if it did. It never replaces one, and does not touch the code.
-func moveSettings(dir string) (moved bool, err error) {
-	path := filepath.Join(dir, api.SettingsTable)
+func moveSettings(dir paths.OnDisk) (moved bool, err error) {
+	path := string(data.FileOf(api.SettingsTable).OnDisk(dir))
 	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
 		return false, err
 	}
@@ -71,9 +72,9 @@ var errNoConfig = errors.New("the code has no engine.Config")
 
 // settingsInCode reads the engine.Config of an older game. It returns an error if a value in
 // it is more than a plain one.
-func settingsInCode(dir string) (api.GameSettings, error) {
+func settingsInCode(dir paths.OnDisk) (api.GameSettings, error) {
 	settings := api.NewGameSettings()
-	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	files, err := filepath.Glob(filepath.Join(string(dir), "*.go"))
 	if err != nil {
 		return settings, err
 	}

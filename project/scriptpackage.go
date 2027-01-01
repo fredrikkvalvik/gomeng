@@ -18,6 +18,7 @@ import (
 
 	"golang.org/x/mod/module"
 
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
@@ -35,22 +36,22 @@ var packageName = regexp.MustCompile(`^[a-z][a-z0-9]*$`)
 var noPackages = []string{"main", "vendor", "testdata", "documentation"}
 
 // mainScripts returns the package that every game has.
-func mainScripts(dir string) scriptPackage {
-	p := scriptPackage{folder: scriptsDir, name: packageIn(scriptsDir.OnDisk(dir)).Name}
+func mainScripts(dir paths.OnDisk) scriptPackage {
+	p := scriptPackage{folder: filekind.ScriptDir, name: packageIn(filekind.ScriptDir.OnDisk(dir)).Name}
 	if p.name == "" {
-		p.name, p.isNew = string(scriptsDir), true
+		p.name, p.isNew = string(filekind.ScriptDir), true
 	}
 	return p
 }
 
 // packageBelow returns the package in a folder below scripts, such as enemies. It need not be
 // there yet.
-func packageBelow(ctx context.Context, dir, below string) (scriptPackage, error) {
-	p := scriptPackage{folder: scriptsDir}
+func packageBelow(ctx context.Context, dir paths.OnDisk, below string) (scriptPackage, error) {
+	p := scriptPackage{folder: filekind.ScriptDir}
 	parts := strings.Split(below, "/")
 	for _, part := range parts {
-		there, err := os.ReadDir(p.folder.OnDisk(dir))
-		if err != nil && !(errors.Is(err, fs.ErrNotExist) && p.folder != scriptsDir) {
+		there, err := os.ReadDir(string(p.folder.OnDisk(dir)))
+		if err != nil && !(errors.Is(err, fs.ErrNotExist) && p.folder != filekind.ScriptDir) {
 			return p, err
 		}
 		at := slices.IndexFunc(there, func(e fs.DirEntry) bool { return strings.EqualFold(e.Name(), part) })
@@ -71,12 +72,13 @@ func packageBelow(ctx context.Context, dir, below string) (scriptPackage, error)
 	}
 
 	// Only Go knows this, because not every game has a go.mod of its own.
-	scripts, err := askGo(ctx, dir, "list", "-e", "-find", "-f", "{{.ImportPath}}", "./"+string(scriptsDir))
+	scripts, err := askGo(ctx, dir, "list", "-e", "-find", "-f", "{{.ImportPath}}", "./"+string(filekind.ScriptDir))
 	if err != nil {
 		return p, err
 	}
 	path := scripts + "/" + below
-	there, err := os.ReadDir(scriptsDir.OnDisk(dir))
+	folder := string(filekind.ScriptDir.OnDisk(dir))
+	there, err := os.ReadDir(folder)
 	if err != nil {
 		return p, err
 	}
@@ -84,7 +86,7 @@ func packageBelow(ctx context.Context, dir, below string) (scriptPackage, error)
 		if !isCode(e) {
 			continue
 		}
-		file, _ := parser.ParseFile(token.NewFileSet(), filepath.Join(scriptsDir.OnDisk(dir), e.Name()), nil, parser.ImportsOnly)
+		file, _ := parser.ParseFile(token.NewFileSet(), filepath.Join(folder, e.Name()), nil, parser.ImportsOnly)
 		if file != nil && imports(file, path) {
 			return p, nil
 		}
@@ -98,7 +100,7 @@ func packageBelow(ctx context.Context, dir, below string) (scriptPackage, error)
 		return p, err
 	}
 	if slices.Contains(strings.Fields(uses), scripts) {
-		return p, fmt.Errorf("%s uses the package in %s, so that cannot import it, and the game would not have the script", p.folder, scriptsDir)
+		return p, fmt.Errorf("%s uses the package in %s, so that cannot import it, and the game would not have the script", p.folder, filekind.ScriptDir)
 	}
 	return p, nil
 }
@@ -123,8 +125,8 @@ func imports(file *ast.File, path string) bool {
 // importScripts makes the package in the folder scripts import another one, without which the
 // game does not have the scripts in there. The import goes to the function Host, which is what
 // the engine takes the scripts from. If that file is not safe to change, it returns why.
-func importScripts(dir, path string) error {
-	folder := scriptsDir.OnDisk(dir)
+func importScripts(dir paths.OnDisk, path string) error {
+	folder := string(filekind.ScriptDir.OnDisk(dir))
 	there, err := os.ReadDir(folder)
 	if err != nil {
 		return err
@@ -143,7 +145,7 @@ func importScripts(dir, path string) error {
 		}
 	}
 	if len(hosts) != 1 {
-		return fmt.Errorf("%d files in %s have a function Host", len(hosts), scriptsDir)
+		return fmt.Errorf("%d files in %s have a function Host", len(hosts), filekind.ScriptDir)
 	}
 	code, err := os.ReadFile(hosts[0])
 	if err != nil {
@@ -182,7 +184,7 @@ func withImport(code []byte, path string) ([]byte, error) {
 	default:
 		first := d.Specs[0].(*ast.ImportSpec)
 		between := "\n\n" // a group of its own
-		below := "/" + string(scriptsDir) + "/"
+		below := "/" + string(filekind.ScriptDir) + "/"
 		game, _, _ := strings.Cut(path, below)
 		if first.Name != nil && first.Name.Name == "_" && strings.HasPrefix(first.Path.Value, `"`+game+below) {
 			between = "\n" // which is there

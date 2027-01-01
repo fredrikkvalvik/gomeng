@@ -32,7 +32,7 @@ func (p InGame) Base() InGame { return InGame(path.Base(string(p))) }
 func (p InGame) In(folder InGame) InGame { return InGame(path.Join(string(folder), string(p))) }
 
 // OnDisk returns where the file is on the computer, for a game in a folder.
-func (p InGame) OnDisk(game string) string { return filepath.Join(game, filepath.FromSlash(string(p))) }
+func (p InGame) OnDisk(game OnDisk) OnDisk { return game.Join(OnDisk(filepath.FromSlash(string(p)))) }
 
 // IsIn says if it is somewhere in a folder.
 func (p InGame) IsIn(folder InGame) bool { return strings.HasPrefix(string(p), string(folder)+"/") }
@@ -40,4 +40,40 @@ func (p InGame) IsIn(folder InGame) bool { return strings.HasPrefix(string(p), s
 // From returns the path from a folder that it is in. It is the reverse of In.
 func (p InGame) From(folder InGame) InGame {
 	return InGame(strings.TrimPrefix(string(p), string(folder)+"/"))
+}
+
+// OnDisk is the path of a file or a folder on the computer, as the system writes it. It is what the
+// packages os and filepath take.
+type OnDisk string
+
+const (
+	// Nowhere is the path that says that no file or folder is meant.
+	Nowhere OnDisk = ""
+	// Here is the folder that the program runs in.
+	Here OnDisk = "."
+)
+
+// NewOnDisk returns the path in a text from elsewhere, such as the system or the user. Only the
+// system knows if there is something.
+func NewOnDisk(text string) OnDisk { return OnDisk(text) }
+
+// IsSet says if it is the path of anything.
+func (p OnDisk) IsSet() bool { return p != Nowhere }
+
+// Folder returns the folder that it is in.
+func (p OnDisk) Folder() OnDisk { return OnDisk(filepath.Dir(string(p))) }
+
+// Base returns its last part: what a file is called in its folder.
+func (p OnDisk) Base() OnDisk { return OnDisk(filepath.Base(string(p))) }
+
+// Join returns the path of what has the other path in this folder.
+func (p OnDisk) Join(other OnDisk) OnDisk { return OnDisk(filepath.Join(string(p), string(other))) }
+
+// From returns the path from a folder, or the same path if it is not in that one. Messages are
+// shorter with it.
+func (p OnDisk) From(folder OnDisk) OnDisk {
+	if !folder.IsSet() {
+		return p
+	}
+	return OnDisk(strings.TrimPrefix(string(p), string(folder)+string(filepath.Separator)))
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
@@ -35,13 +36,13 @@ func TestExport(t *testing.T) {
 
 		e.Outside.GoFails = ""
 		e.Command("Export…")
-		folder := filepath.Join(e.Dir, project.Dir)
+		folder := project.Dir.OnDisk(e.Dir)
 		e.Dialog("Export", func(export *editortest.Scope) {
-			assert.True(t, export.Sees("The releases are in "+folder))
+			assert.True(t, export.Sees("The releases are in "+string(folder)))
 			export.Click("Show Folder")
 			e.Press("escape")
 		})
-		assert.Equal(t, []string{folder}, e.Outside.Shown)
+		assert.Equal(t, []paths.OnDisk{folder}, e.Outside.Shown)
 		assert.Contains(t, e.Read("build/scenes/main.toml"), "Speed = 7.0", "it has what was saved")
 	})
 }
@@ -55,20 +56,20 @@ func TestExportWithoutAProject(t *testing.T) {
 
 func TestNewProject(t *testing.T) {
 	editortest.Run(t, nil, func(t *testing.T, e *editortest.Editor) {
-		place := t.TempDir()
+		place := paths.OnDisk(t.TempDir())
 		e.Outside.Folder, e.Outside.GoFails = place, "no internet"
 		e.Click("New Project…")
 		e.Dialog("New project", func(dialog *editortest.Scope) {
 			dialog.Click("Choose…")
 			dialog.Fill("Name", "My Game")
-			assert.True(t, dialog.Sees("Folder: "+filepath.Join(place, "my-game")))
+			assert.True(t, dialog.Sees("Folder: "+string(place.Join("my-game"))))
 			dialog.Click("Create")
 			assert.True(t, dialog.Sees("no internet"))
 			e.Outside.GoFails = ""
 			dialog.Click("Create")
 		})
 		assert.False(t, e.Sees("no internet"))
-		assert.Equal(t, filepath.Join(place, "my-game"), e.Dir)
+		assert.Equal(t, place.Join("my-game"), e.Dir)
 		assert.True(t, e.Game.IsWatched())
 		e.Click("Log")
 		e.Panel("Log", func(log *editortest.Scope) { assert.True(t, log.Sees(editortest.NewGameNote)) })
@@ -78,7 +79,7 @@ func TestNewProject(t *testing.T) {
 func TestClearTheBuildCache(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		put := func(build string, size int) string {
-			path := filepath.Join(e.Outside.Cache, "builds", build, "game-1")
+			path := filepath.Join(string(e.Outside.Cache), "builds", build, "game-1")
 			require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
 			require.NoError(t, os.WriteFile(path, make([]byte, size), 0o644))
 			return path

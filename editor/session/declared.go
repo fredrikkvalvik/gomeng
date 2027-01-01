@@ -7,11 +7,11 @@ import (
 	"maps"
 	"math"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/toml"
 )
 
@@ -123,9 +123,12 @@ func (s setting) begins(path []string) bool {
 }
 
 // SettingProblem is a setting that does not count, or a whole file.
-type SettingProblem struct{ File, Text string }
+type SettingProblem struct {
+	File paths.OnDisk
+	Text string
+}
 
-func (p SettingProblem) Error() string { return p.File + ": " + p.Text }
+func (p SettingProblem) Error() string { return string(p.File) + ": " + p.Text }
 
 // said is what a file says about a setting.
 type said struct {
@@ -183,9 +186,9 @@ func (s Settings) readPlace(from place) (values []said, problems []SettingProble
 }
 
 // load reads a file with settings. Without one, there are no keys.
-func load(file string) (map[string]any, error) {
-	text, err := os.ReadFile(file)
-	if file == "" || errors.Is(err, fs.ErrNotExist) {
+func load(file paths.OnDisk) (map[string]any, error) {
+	text, err := os.ReadFile(string(file))
+	if !file.IsSet() || errors.Is(err, fs.ErrNotExist) {
 		return map[string]any{}, nil
 	}
 	if err != nil {
@@ -229,7 +232,7 @@ func kindOf(start any) string {
 func (s Settings) filesOf(d setting) string {
 	var names []string
 	for _, p := range d.in {
-		names = append(names, map[place]string{yours: "your own " + configFile, ofGame: editorFile, yoursInGame: editorLocalFile}[p])
+		names = append(names, map[place]string{yours: "your own " + string(configFile), ofGame: string(editorFile), yoursInGame: string(editorLocalFile)}[p])
 	}
 	return strings.Join(names, " or ")
 }
@@ -284,8 +287,8 @@ func (s Settings) Problems() (all []SettingProblem) {
 // Chosen is a setting with the value that counts.
 type Chosen struct {
 	Name  string
-	Value string // as a file has it
-	From  string // the file that says so, or empty if nobody has chosen
+	Value string       // as a file has it
+	From  paths.OnDisk // the file that says so, or paths.Nowhere if nobody has chosen
 	About string
 }
 
@@ -307,8 +310,8 @@ func (s Settings) All() (all []Chosen) {
 		switch {
 		case len(chosen[d.name]) > 0:
 			all = append(all, chosen[d.name]...)
-		case !d.isFamily() && (s.dir != "" || slices.Contains(d.in, yours)):
-			all = append(all, Chosen{d.name, textOfValue(d.start), "", d.about})
+		case !d.isFamily() && (s.dir.IsSet() || slices.Contains(d.in, yours)):
+			all = append(all, Chosen{d.name, textOfValue(d.start), paths.Nowhere, d.about})
 		}
 	}
 	return all
@@ -323,9 +326,3 @@ func textOfValue(is any) string {
 	}
 	return fmt.Sprint(is)
 }
-
-// The files in the folder of a game, as people name them.
-var (
-	editorFile      = filepath.Join(settingsDir, editorSet+settingsExt)
-	editorLocalFile = filepath.Join(settingsDir, editorSet+localExt)
-)

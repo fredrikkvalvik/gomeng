@@ -1,17 +1,17 @@
 package project
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 func TestReadComments(t *testing.T) {
-	dir := folder(t, map[string]string{
+	dir := folder(t, map[paths.InGame]string{
 		"enemy.go": `package scripts
 
 // Enemy runs after
@@ -50,7 +50,7 @@ type (
 		"broken.go":     "package scripts\n\ntype Half struct {\n\tA int // still there\n}\n\nfunc (",
 		"enemy_test.go": "package scripts\n\ntype Tested struct {\n\tA int // not of the game\n}\n",
 	})
-	comments := ReadComments(map[string]string{"a.b/game.v2": dir, "a.b/gone": filepath.Join(dir, "gone")})
+	comments := ReadComments(map[string]paths.OnDisk{"a.b/game.v2": dir, "a.b/gone": dir.Join("gone")})
 	for field, want := range map[[2]string]string{
 		{"Enemy", "Speed"}:        "Speed is how fast it goes, in pixels per second.",
 		{"Enemy", "Sight"}:        "how far it sees",
@@ -83,24 +83,18 @@ func TestFolders(t *testing.T) {
 	folders, err := Folders(t.Context(), "../examples/ferry", []string{scripts, physics, engineModule + "/nowhere"})
 	require.NoError(t, err)
 	require.Len(t, folders, 2)
-	assert.Equal(t, filepath.Join("examples", "ferry", "scripts"), lastOf(folders[scripts], 3))
-	assert.Equal(t, filepath.Join("packages", "physics2d"), lastOf(folders[physics], 2))
-}
-
-// lastOf returns the last steps of a path.
-func lastOf(path string, steps int) string {
-	if steps == 0 {
-		return ""
-	}
-	return filepath.Join(lastOf(filepath.Dir(path), steps-1), filepath.Base(path))
+	engine, err := realDir("..")
+	require.NoError(t, err)
+	assert.Equal(t, engine.Join("examples/ferry/scripts"), folders[scripts])
+	assert.Equal(t, engine.Join("packages/physics2d"), folders[physics])
 }
 
 func BenchmarkReadComments(b *testing.B) {
-	root, err := filepath.Abs("..")
+	root, err := realDir("..")
 	require.NoError(b, err)
-	folders := map[string]string{}
+	folders := map[string]paths.OnDisk{}
 	for _, path := range []string{"engine/api", "engine/scene", "packages/physics2d", "packages/sound", "packages/camera", "examples/ferry/scripts"} {
-		folders[engineModule+"/"+path] = filepath.Join(root, path)
+		folders[engineModule+"/"+path] = root.Join(paths.OnDisk(path))
 	}
 	for b.Loop() {
 		ReadComments(folders)

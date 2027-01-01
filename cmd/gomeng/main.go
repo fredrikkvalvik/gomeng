@@ -13,6 +13,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
@@ -42,18 +43,26 @@ func newProgram() *cobra.Command {
 
 // onGame makes a command about a game: the one in the folder that it gets, or the one that
 // the user is in.
-func onGame(name string, about cobra.Command, do func(cmd *cobra.Command, dir string) error) *cobra.Command {
+func onGame(name string, about cobra.Command, do func(cmd *cobra.Command, dir paths.OnDisk) error) *cobra.Command {
 	about.Use = name + " [folder]"
 	about.Args = cobra.MaximumNArgs(1)
 	about.ValidArgsFunction = folders
 	about.RunE = func(cmd *cobra.Command, args []string) error {
-		dir, err := project.Find(append(args, ".")[0])
+		dir, err := project.Find(folderIn(args))
 		if err != nil {
 			return err
 		}
 		return do(cmd, dir)
 	}
 	return &about
+}
+
+// folderIn returns the folder that the user has given to a command, or the one that they are in.
+func folderIn(args []string) paths.OnDisk {
+	if len(args) == 0 {
+		return paths.Here
+	}
+	return paths.NewOnDisk(args[0])
 }
 
 // folders lets shells complete the name of a folder.

@@ -15,6 +15,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // Manager runs the scripts attached to entities and swaps in new versions
@@ -126,7 +127,7 @@ func (fixedSource) dataChanged() bool { return false }
 // NewManager loads the scripts of the game in dir, whose data is in files. Give them their data before any
 // of them starts, with FollowData or SetData. Release builds use
 // compiled; dev builds ignore it and interpret the scripts directory in dir.
-func NewManager(dir string, files fs.FS, compiled Host) (*Manager, error) {
+func NewManager(dir paths.OnDisk, files fs.FS, compiled Host) (*Manager, error) {
 	src := newSource(dir, compiled)
 	host, err := src.load()
 	if err != nil {

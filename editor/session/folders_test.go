@@ -1,34 +1,34 @@
 package session
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 func TestFoldersOfTheUser(t *testing.T) {
-	home := t.TempDir() // a path that is absolute on this system
-	of := func(system string, env map[string]string) (Folders, string) {
-		f, old, err := foldersOn(system, func(name string) string { return env[name] })
+	home := paths.OnDisk(t.TempDir()) // a path that is absolute on this system
+	of := func(system string, env map[string]paths.OnDisk) (Folders, paths.OnDisk) {
+		f, old, err := foldersOn(system, func(name string) string { return string(env[name]) })
 		require.NoError(t, err)
 		return f, old
 	}
-	usual := Folders{filepath.Join(home, ".config", "gomeng"), filepath.Join(home, ".local", "state", "gomeng")}
+	usual := Folders{home.Join(".config/gomeng"), home.Join(".local/state/gomeng")}
 
-	f, old := of("darwin", map[string]string{"HOME": home})
+	f, old := of("darwin", map[string]paths.OnDisk{"HOME": home})
 	assert.Equal(t, usual, f)
-	assert.Equal(t, filepath.Join(home, "Library", "Application Support", "gomeng"), old)
-	f, old = of("linux", map[string]string{"HOME": home, "XDG_CONFIG_HOME": "not/absolute"})
+	assert.Equal(t, home.Join("Library/Application Support/gomeng"), old)
+	f, old = of("linux", map[string]paths.OnDisk{"HOME": home, "XDG_CONFIG_HOME": "not/absolute"})
 	assert.Equal(t, usual, f)
 	assert.Equal(t, f.Settings, old)
-	f, old = of("linux", map[string]string{"HOME": home, "XDG_CONFIG_HOME": filepath.Join(home, "c"), "XDG_STATE_HOME": filepath.Join(home, "s")})
-	assert.Equal(t, Folders{filepath.Join(home, "c", "gomeng"), filepath.Join(home, "s", "gomeng")}, f)
+	f, old = of("linux", map[string]paths.OnDisk{"HOME": home, "XDG_CONFIG_HOME": home.Join("c"), "XDG_STATE_HOME": home.Join("s")})
+	assert.Equal(t, Folders{home.Join("c/gomeng"), home.Join("s/gomeng")}, f)
 	assert.Equal(t, f.Settings, old)
-	f, old = of("windows", map[string]string{"AppData": filepath.Join(home, "Roaming"), "LocalAppData": filepath.Join(home, "Local")})
-	assert.Equal(t, Folders{filepath.Join(home, "Roaming", "gomeng"), filepath.Join(home, "Local", "gomeng")}, f)
+	f, old = of("windows", map[string]paths.OnDisk{"AppData": home.Join("Roaming"), "LocalAppData": home.Join("Local")})
+	assert.Equal(t, Folders{home.Join("Roaming/gomeng"), home.Join("Local/gomeng")}, f)
 	assert.Equal(t, f.Settings, old)
 
 	for _, system := range []string{"darwin", "linux", "windows"} {
@@ -40,39 +40,39 @@ func TestFoldersOfTheUser(t *testing.T) {
 func TestTheFirstStartTakesOverWhatThereWas(t *testing.T) {
 	for name, sameFolder := range map[string]bool{"another folder": false, "the same folder, as on Linux": true} {
 		t.Run(name, func(t *testing.T) {
-			f := foldersIn(t.TempDir())
-			old := filepath.Join(t.TempDir(), "gomeng")
+			f := foldersIn(paths.OnDisk(t.TempDir()))
+			old := paths.OnDisk(t.TempDir()).Join("gomeng")
 			if sameFolder {
 				old = f.Settings
 			}
-			require.NoError(t, writeAs(filepath.Join(old, "code-command"), "ed {file}"))
-			require.NoError(t, writeAs(filepath.Join(old, "recent"), []string{"/games/hop"}))
-			require.NoError(t, os.WriteFile(filepath.Join(old, "new-games"), []byte(old), 0o644))
-			require.NoError(t, os.WriteFile(filepath.Join(old, "snapping"), []byte("older"), 0o644))
+			require.NoError(t, writeAs(old.Join("code-command"), "ed {file}"))
+			require.NoError(t, writeAs(old.Join("recent"), []string{"/games/hop"}))
+			writeFile(t, old.Join("new-games"), string(old))
+			writeFile(t, old.Join("snapping"), "older")
 
 			require.NoError(t, f.takeOver(old))
 			w := NewWorkspace(f, FromSource, Output{})
 			assert.Equal(t, "ed {file}", w.CodeCommand())
-			assert.Equal(t, []string{"/games/hop"}, w.Recent())
+			assert.Equal(t, []paths.OnDisk{"/games/hop"}, w.Recent())
 			assert.Equal(t, old, w.NewGamesIn())
-			assert.NoFileExists(t, filepath.Join(f.State, "snapping"))
-			assert.Equal(t, "ed {file}", readAs[string](filepath.Join(old, "code-command")), "the old files stay")
+			assert.NoFileExists(t, string(f.State.Join("snapping")))
+			assert.Equal(t, "ed {file}", readAs[string](old.Join("code-command")), "the old files stay")
 
 			require.NoError(t, f.KeepCodeCommand("vi"))
 			w.remember("/games/other")
 			require.NoError(t, f.takeOver(old))
 			assert.Equal(t, "vi", f.CodeCommand(), "only the first time")
-			assert.Equal(t, []string{"/games/other", "/games/hop"}, f.recent())
+			assert.Equal(t, []paths.OnDisk{"/games/other", "/games/hop"}, f.recent())
 		})
 	}
 }
 
 func TestTakingOverNothing(t *testing.T) {
-	f := foldersIn(t.TempDir())
-	require.NoError(t, f.takeOver(filepath.Join(t.TempDir(), "gone")))
+	f := foldersIn(paths.OnDisk(t.TempDir()))
+	require.NoError(t, f.takeOver(paths.OnDisk(t.TempDir()).Join("gone")))
 	assert.Empty(t, f.CodeCommand())
 	assert.Empty(t, f.recent())
-	assert.NoFileExists(t, f.ConfigFile())
+	assert.NoFileExists(t, string(f.ConfigFile()))
 }
 
 func TestTheCodeCommandIsKept(t *testing.T) {
@@ -84,62 +84,55 @@ func TestTheCodeCommandIsKept(t *testing.T) {
 		"# Of the panel\n[panels.left]\n":      line + "\n# Of the panel\n[panels.left]\n",
 		"# Mine\r\ncode-command = 'a # b'  # the best\r\n[snapping]  # often\r\non = true\r\n": "# Mine\r\n" + line + "  # the best\r\n[snapping]  # often\r\non = true\r\n",
 	} {
-		f := foldersIn(t.TempDir())
-		require.NoError(t, os.MkdirAll(f.Settings, 0o755))
+		f := foldersIn(paths.OnDisk(t.TempDir()))
 		if before != "" {
-			require.NoError(t, os.WriteFile(f.ConfigFile(), []byte(before), 0o644))
+			writeFile(t, f.ConfigFile(), before)
 		}
 		require.NoError(t, f.KeepCodeCommand(command))
-		now, err := os.ReadFile(f.ConfigFile())
-		require.NoError(t, err)
-		assert.Equal(t, after, string(now))
+		assert.Equal(t, after, readFile(t, f.ConfigFile()))
 		assert.Equal(t, command, f.CodeCommand())
 	}
 
 	for _, before := range []string{"code-command = \"\"\"\nvi\"\"\"\n", "code-command = \n", "[code-command]\nx = 1\n"} {
-		f := foldersIn(t.TempDir())
-		require.NoError(t, os.MkdirAll(f.Settings, 0o755))
-		require.NoError(t, os.WriteFile(f.ConfigFile(), []byte(before), 0o644))
-		assert.ErrorContains(t, f.KeepCodeCommand(command), f.ConfigFile())
-		now, err := os.ReadFile(f.ConfigFile())
-		require.NoError(t, err)
-		assert.Equal(t, before, string(now), "what the editor cannot change safely stays")
+		f := foldersIn(paths.OnDisk(t.TempDir()))
+		writeFile(t, f.ConfigFile(), before)
+		assert.ErrorContains(t, f.KeepCodeCommand(command), string(f.ConfigFile()))
+		assert.Equal(t, before, readFile(t, f.ConfigFile()), "what the editor cannot change safely stays")
 	}
 }
 
 func TestTheOtherSettingOfOnesOwnIsKeptToo(t *testing.T) {
-	f := foldersIn(t.TempDir())
+	f := foldersIn(paths.OnDisk(t.TempDir()))
 	assert.False(t, f.UpdateUnfocused())
 	require.NoError(t, f.KeepCodeCommand("ed"))
 	require.NoError(t, f.KeepUpdateUnfocused(true))
 	assert.True(t, f.UpdateUnfocused())
 	assert.Equal(t, "ed", f.CodeCommand())
-	now, err := os.ReadFile(f.ConfigFile())
-	require.NoError(t, err)
-	assert.Contains(t, string(now), "update-unfocused = true\n")
+	assert.Contains(t, readFile(t, f.ConfigFile()), "update-unfocused = true\n")
 	require.NoError(t, f.KeepUpdateUnfocused(false))
 	assert.False(t, f.UpdateUnfocused())
 }
 
 func TestEditConfig(t *testing.T) {
-	f := foldersIn(t.TempDir())
+	f := foldersIn(paths.OnDisk(t.TempDir()))
 	env := map[string]string{}
 	get := func(name string) string { return env[name] }
+	file := string(f.ConfigFile())
 	_, err := f.EditConfig(get)
-	assert.ErrorContains(t, err, f.ConfigFile(), "without any editor, it says where the file is")
-	assert.FileExists(t, f.ConfigFile())
+	assert.ErrorContains(t, err, file, "without any editor, it says where the file is")
+	assert.FileExists(t, file)
 	assert.Empty(t, f.SettingsOf("").Problems(), "the new file is a good one")
 
 	require.NoError(t, f.KeepCodeCommand("ed -g {file}:{line}"))
 	command, err := f.EditConfig(get)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"ed", "-g", f.ConfigFile() + ":1"}, command.Args)
+	assert.Equal(t, []string{"ed", "-g", file + ":1"}, command.Args)
 	env["EDITOR"] = "vi -R"
 	command, err = f.EditConfig(get)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"vi", "-R", f.ConfigFile()}, command.Args)
+	assert.Equal(t, []string{"vi", "-R", file}, command.Args)
 	env["VISUAL"] = "emacs"
 	command, err = f.EditConfig(get)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"emacs", f.ConfigFile()}, command.Args)
+	assert.Equal(t, []string{"emacs", file}, command.Args)
 }

@@ -30,7 +30,7 @@ type thumbnails struct {
 	ask  func(file paths.InGame) // lets the game draw one, which it gives to take
 
 	mu      sync.Mutex
-	dir     string                     // the game's
+	dir     paths.OnDisk               // the game's
 	changed map[paths.InGame]time.Time // see session.View; a new map each time
 	sheets  []api.DataEntry
 	round   int // another number whenever the sheets are others
@@ -51,7 +51,7 @@ type thumbnail struct {
 // thumbnailJob is a thumbnail to make. changed is from before it begins, so that nothing
 // that is written meanwhile gets lost.
 type thumbnailJob struct {
-	dir     string
+	dir     paths.OnDisk
 	path    paths.InGame
 	changed map[paths.InGame]time.Time
 	round   int
@@ -62,7 +62,7 @@ func newThumbnails(wake func(), ask func(file paths.InGame)) *thumbnails {
 }
 
 // follow takes over what has changed in the game.
-func (t *thumbnails) follow(dir string, changed map[paths.InGame]time.Time, sheets []api.DataEntry) {
+func (t *thumbnails) follow(dir paths.OnDisk, changed map[paths.InGame]time.Time, sheets []api.DataEntry) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if maps.EqualFunc(changed, t.changed, time.Time.Equal) && dir == t.dir && reflect.DeepEqual(sheets, t.sheets) {
@@ -197,8 +197,8 @@ func (t *thumbnails) take(drawn protocol.Thumbnail) {
 	go t.drawNext()
 }
 
-func makeThumbnail(path string) *fluidui.Bitmap {
-	file, err := os.Open(path)
+func makeThumbnail(path paths.OnDisk) *fluidui.Bitmap {
+	file, err := os.Open(string(path))
 	if err != nil {
 		return nil
 	}

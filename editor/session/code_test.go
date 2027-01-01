@@ -1,18 +1,18 @@
 package session
 
 import (
-	"os"
-	"path/filepath"
 	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 func TestCodeIn(t *testing.T) {
 	for text, want := range map[string]CodeLine{
-		"scripts/mover.go:42:14: syntax error":                     {filepath.FromSlash("scripts/mover.go"), 42},
+		"scripts/mover.go:42:14: syntax error":                     {paths.Here.Join("scripts/mover.go"), 42},
 		"the game does not build: # game\n./main.go:3:1: expected": {"main.go", 3},
 		"error=\"scripts not loaded: walker.go:31: oops\"":         {"walker.go", 31},
 	} {
@@ -27,19 +27,15 @@ func TestCodeIn(t *testing.T) {
 }
 
 func TestScriptCode(t *testing.T) {
-	dir := t.TempDir()
-	write := func(name, code string) {
-		path := filepath.Join(dir, name)
-		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
-		require.NoError(t, os.WriteFile(path, []byte(code), 0o644))
-	}
+	dir := paths.OnDisk(t.TempDir())
+	write := func(name paths.OnDisk, code string) { writeFile(t, dir.Join(name), code) }
 	write("scripts/a.go", "package scripts\n\nvar name = \"Hero\"\n")
 	write("scripts/people/hero.go", "package people\n\n// Hero walks.\ntype Person struct{}\n\nfunc (p *Person) ScriptName() string { return \"Hero\" }\n\nfunc broken( {\n")
 	write("scripts/foe.go", "package scripts\n\nfunc (Foe) ScriptName() string { return \"Foe\" }\n")
 	s := &Session{dir: dir}
 	at, err := s.ScriptCode("Hero")
 	require.NoError(t, err)
-	assert.Equal(t, CodeLine{filepath.Join("scripts", "people", "hero.go"), 4}, at, "by its name, though the file is broken")
+	assert.Equal(t, CodeLine{paths.Here.Join("scripts/people/hero.go"), 4}, at, "by its name, though the file is broken")
 	at, err = s.ScriptCode("Foe")
 	require.NoError(t, err)
 	assert.Equal(t, 3, at.Line, "its type is in another file")
@@ -70,15 +66,14 @@ func TestOpenCode(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("needs sh")
 	}
-	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.go"), []byte("package a\n"), 0o644))
+	dir := paths.OnDisk(t.TempDir())
+	writeFile(t, dir.Join("a.go"), "package a\n")
 	s := &Session{dir: dir, log: NewLog(func([]LogLine) {})}
 	require.NoError(t, s.OpenCode(`sh -c 'echo "$0" > opened' {file}:{line}`, CodeLine{"a.go", 3}))
-	opened, err := os.ReadFile(filepath.Join(dir, "opened"))
-	require.NoError(t, err, "it runs in the folder of the game")
-	assert.Equal(t, filepath.Join(dir, "a.go")+":3\n", string(opened))
+	opened := readFile(t, dir.Join("opened")) // it runs in the folder of the game
+	assert.Equal(t, string(dir.Join("a.go"))+":3\n", opened)
 
-	err = s.OpenCode(`sh -c 'echo no such window >&2; exit 3'`, CodeLine{"a.go", 3})
+	err := s.OpenCode(`sh -c 'echo no such window >&2; exit 3'`, CodeLine{"a.go", 3})
 	assert.ErrorContains(t, err, "no such window")
 	var logged []string
 	for _, line := range s.log.lines {

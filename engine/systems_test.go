@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/breeze"
@@ -142,13 +143,13 @@ func TestSystemsOfTwoGames(t *testing.T) {
 	stage, err := NewStage(scripts.Host())
 	require.NoError(t, err)
 	t.Cleanup(stage.scripts.Close)
-	require.NoError(t, stage.Restart("", t.TempDir()))
+	require.NoError(t, stage.Restart("", paths.OnDisk(t.TempDir())))
 	stage.Step(0.25, Input{})
 	other := stage.g
 	assert.Equal(t, 0.25, blownIn(other))
 	assert.Equal(t, 0.5, blownIn(g))
 
-	require.NoError(t, stage.Restart("", t.TempDir()))
+	require.NoError(t, stage.Restart("", paths.OnDisk(t.TempDir())))
 	assert.Zero(t, blownIn(stage.g), "it starts from its beginning")
 
 	copied, err := stage.scripts.Copy(nil)

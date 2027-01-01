@@ -8,6 +8,8 @@ import (
 	"os"
 	"os/exec"
 	"time"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // Run plays the game in a folder, whose scripts reload, until it ends or ctx is done. The
@@ -15,13 +17,13 @@ import (
 //
 // It builds the game first, because go run leaves the game behind when somebody ends only
 // go itself.
-func Run(ctx context.Context, dir string, out, problems io.Writer) error {
+func Run(ctx context.Context, dir paths.OnDisk, out, problems io.Writer) error {
 	temporary, err := os.MkdirTemp("", "gomeng-run-")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(temporary)
-	program, err := Build(ctx, dir, temporary, "game")
+	program, err := Build(ctx, dir, paths.NewOnDisk(temporary).Join(gameProgram))
 	if err == nil {
 		err = play(ctx, dir, program, out, problems)
 	} else {
@@ -36,9 +38,9 @@ func Run(ctx context.Context, dir string, out, problems io.Writer) error {
 // endsWithin is how long a game has to end by itself.
 const endsWithin = 3 * time.Second
 
-func play(ctx context.Context, dir, program string, out, problems io.Writer) error {
-	game := exec.CommandContext(ctx, program)
-	game.Dir, game.Stdout, game.Stderr = dir, out, problems
+func play(ctx context.Context, dir, program paths.OnDisk, out, problems io.Writer) error {
+	game := exec.CommandContext(ctx, string(program))
+	game.Dir, game.Stdout, game.Stderr = string(dir), out, problems
 	game.Cancel = func() error {
 		if game.Process.Signal(os.Interrupt) == nil {
 			return nil
@@ -54,7 +56,7 @@ func play(ctx context.Context, dir, program string, out, problems io.Writer) err
 
 // Test runs the tests of the game in a folder with its scripts built in, as players have
 // them, and with interpreted ones, as in the editor. What Go says goes to out.
-func Test(ctx context.Context, dir string, out io.Writer) error {
+func Test(ctx context.Context, dir paths.OnDisk, out io.Writer) error {
 	failed := false
 	for _, mode := range []struct {
 		title string

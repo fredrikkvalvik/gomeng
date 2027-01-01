@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
@@ -48,7 +49,7 @@ func sample(t *testing.T) *Scene {
 func TestFileRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "scene.toml")
 	s := sample(t)
-	require.NoError(t, s.Save(path))
+	require.NoError(t, s.Save(paths.OnDisk(path)))
 	first, err := os.ReadFile(path)
 	require.NoError(t, err)
 
@@ -57,7 +58,7 @@ func TestFileRoundTrip(t *testing.T) {
 	assert.Empty(t, warnings)
 	assert.Equal(t, s, loaded, "%s", first)
 
-	require.NoError(t, loaded.Save(path))
+	require.NoError(t, loaded.Save(paths.OnDisk(path)))
 	second, err := os.ReadFile(path)
 	require.NoError(t, err)
 	assert.Equal(t, string(first), string(second), "saving again changed the file")
@@ -107,7 +108,7 @@ tint = "red"
 	s, warnings, err := EngineTypes().Load(os.DirFS(filepath.Dir(path)), "scene.toml")
 	require.NoError(t, err)
 	assert.Len(t, warnings, 5, "author, mood, Glow, image and tint")
-	require.NoError(t, s.Save(path))
+	require.NoError(t, s.Save(paths.OnDisk(path)))
 	saved, err := os.ReadFile(path)
 	require.NoError(t, err)
 	assert.Equal(t, text, string(saved))
@@ -152,7 +153,7 @@ func TestExampleSceneIsUnchangedBySave(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	path := filepath.Join(t.TempDir(), "scene.toml")
-	require.NoError(t, s.Save(path))
+	require.NoError(t, s.Save(paths.OnDisk(path)))
 	want, err := os.ReadFile(example)
 	require.NoError(t, err)
 	got, err := os.ReadFile(path)

@@ -2,7 +2,6 @@ package session
 
 import (
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -14,12 +13,8 @@ import (
 )
 
 func TestListingFiles(t *testing.T) {
-	dir := t.TempDir()
-	write := func(name, text string) {
-		path := filepath.Join(dir, filepath.FromSlash(name))
-		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
-		require.NoError(t, os.WriteFile(path, []byte(text), 0o644))
-	}
+	dir := paths.OnDisk(t.TempDir())
+	write := func(file paths.InGame, text string) { writeFile(t, file.OnDisk(dir), text) }
 	a := &assets{dir: dir}
 	kinds := func(before []File) map[paths.InGame]string {
 		found := map[paths.InGame]string{}
@@ -49,20 +44,19 @@ func TestListingFiles(t *testing.T) {
 
 	write("assets/rocks/rock.gltf", `{"asset":{"version":"2.0"}}`)
 	later := time.Now().Add(time.Second)
-	require.NoError(t, os.Chtimes(filepath.Join(dir, "assets/rocks/rock.gltf"), later, later))
+	require.NoError(t, os.Chtimes(string(dir.Join("assets/rocks/rock.gltf")), later, later))
 	want["assets/rocks/my bark.png"] = api.RefImage
 	assert.Equal(t, want, kinds(nil), "the model has let go of it")
 }
 
 func TestNewFilesShowUp(t *testing.T) {
 	s, _ := running(t)
-	path := filepath.Join(s.dir, "assets", "new.png")
-	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
-	require.NoError(t, os.WriteFile(path, nil, 0o644))
+	path := s.dir.Join("assets/new.png")
+	writeFile(t, path, "")
 	s.waitFor(t, "the file", func(v View) bool {
 		return len(v.Files) == 1 && v.Files[0].Path == "assets/new.png" && v.Files[0].Kind == api.RefImage
 	})
-	require.NoError(t, os.Remove(path))
+	require.NoError(t, os.Remove(string(path)))
 	s.waitFor(t, "no file", func(v View) bool { return len(v.Files) == 0 })
 }
 
@@ -70,9 +64,8 @@ func TestTheTimesOfFiles(t *testing.T) {
 	s, _ := running(t)
 	write := func(file paths.InGame) time.Time {
 		path := file.OnDisk(s.dir)
-		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
-		require.NoError(t, os.WriteFile(path, nil, 0o644))
-		info, err := os.Stat(path)
+		writeFile(t, path, "")
+		info, err := os.Stat(string(path))
 		require.NoError(t, err)
 		return info.ModTime()
 	}

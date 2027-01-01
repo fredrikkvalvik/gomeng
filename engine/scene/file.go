@@ -23,12 +23,12 @@ func (c *Catalogue) Load(files fs.FS, path paths.InGame) (s *Scene, warnings []s
 }
 
 // Save writes a scene file.
-func (s *Scene) Save(path string) error {
+func (s *Scene) Save(path paths.OnDisk) error {
 	data, err := s.Encode()
 	if err != nil {
 		return fmt.Errorf("save scene %s: %w", path, err)
 	}
-	if err := os.WriteFile(path, data, 0o644); err != nil {
+	if err := os.WriteFile(string(path), data, 0o644); err != nil {
 		return fmt.Errorf("save scene: %w", err)
 	}
 	return nil

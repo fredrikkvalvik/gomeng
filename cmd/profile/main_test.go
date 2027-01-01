@@ -2,7 +2,6 @@ package main
 
 import (
 	"os"
-	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
@@ -10,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
@@ -45,11 +45,11 @@ func TestTheGameBuilds(t *testing.T) {
 		t.Skip("slow")
 	}
 	t.Chdir("../..")
-	folder := t.TempDir()
-	dir := filepath.Join(folder, "game")
+	folder := paths.OnDisk(t.TempDir())
+	dir := folder.Join("game")
 	require.NoError(t, copyGame(dir))
-	program, err := project.Build(t.Context(), dir, folder, "built")
+	program, err := project.Build(t.Context(), dir, folder.Join("built"))
 	require.NoError(t, err)
-	_, err = os.Stat(program)
+	_, err = os.Stat(string(program))
 	assert.NoError(t, err)
 }

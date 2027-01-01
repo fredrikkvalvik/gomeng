@@ -17,11 +17,11 @@ import (
 const (
 	// settingsDir has files about the game that only the editor uses. For every name.toml
 	// there can be a name.local.toml, which counts more and stays on this computer.
-	settingsDir  = ".gomeng"
-	settingsExt  = ".toml"
-	localExt     = ".local.toml"
-	editorSet    = "editor"
-	ignoreLocals = "*" + localExt + "\n"
+	settingsDir     paths.InGame = ".gomeng"
+	editorFile      paths.InGame = settingsDir + "/editor.toml"
+	editorLocalFile paths.InGame = settingsDir + "/editor.local.toml"
+	ignoreFile      paths.InGame = settingsDir + "/.gitignore"
+	ignoreLocals                 = "*.local.toml\n"
 )
 
 // settingsFiles is held while using files with settings. The window and the session both do.
@@ -29,13 +29,13 @@ var settingsFiles sync.Mutex
 
 // Settings are those of the editor for one game.
 type Settings struct {
-	own string // the user's file for every game, or empty to go without
-	dir string // of the game, or empty outside of one
+	own paths.OnDisk // the user's file for every game, or paths.Nowhere to go without
+	dir paths.OnDisk // of the game, or paths.Nowhere outside of one
 }
 
 // SettingsOf returns the settings for the game in a directory. own is the file with what the
-// user has chosen for every game. Both can be empty.
-func SettingsOf(own, dir string) Settings { return Settings{own, dir} }
+// user has chosen for every game. Both can be paths.Nowhere.
+func SettingsOf(own, dir paths.OnDisk) Settings { return Settings{own, dir} }
 
 // Panel is what the user has made of a panel around the middle of the window.
 type Panel struct {
@@ -220,16 +220,16 @@ func valueOf[T string | bool](s Settings, name string, in place) (is T) {
 }
 
 // file returns the path of a file with settings, or nothing if there can be none.
-func (s Settings) file(in place) string {
+func (s Settings) file(in place) paths.OnDisk {
 	switch {
 	case in == yours:
 		return s.own
-	case s.dir == "":
-		return ""
+	case !s.dir.IsSet():
+		return paths.Nowhere
 	case in == ofGame:
-		return filepath.Join(s.dir, editorFile)
+		return editorFile.OnDisk(s.dir)
 	}
-	return filepath.Join(s.dir, editorLocalFile)
+	return editorLocalFile.OnDisk(s.dir)
 }
 
 // keep changes a setting for this game on this computer.
@@ -272,8 +272,8 @@ func (s Settings) change(in place, name string, value any) error {
 // ignoreLocal keeps the files of this computer out of git. A file that is there already
 // is the user's.
 func (s Settings) ignoreLocal() error {
-	path := filepath.Join(s.dir, settingsDir, ".gitignore")
-	if _, err := os.Stat(path); err == nil {
+	path := ignoreFile.OnDisk(s.dir)
+	if _, err := os.Stat(string(path)); err == nil {
 		return nil
 	}
 	return replaceFile(path, []byte(ignoreLocals))

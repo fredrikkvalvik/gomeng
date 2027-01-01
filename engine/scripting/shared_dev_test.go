@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
 )
 
@@ -133,7 +134,7 @@ func TestAToolFromAnotherModule(t *testing.T) {
 	})
 	for name, want := range map[string]api.Vec3{"flat": {X: 1, Y: 2}, "deep": {X: 1, Y: 2, Z: 3}} {
 		t.Run(name, func(t *testing.T) {
-			host, err := scripting.Load(filepath.Join(dir, name), "mygame/scripts")
+			host, err := scripting.Load(paths.OnDisk(dir).Join(paths.OnDisk(name)), "mygame/scripts")
 			require.NoError(t, err)
 			types, err := host.Types()
 			require.NoError(t, err)
@@ -164,7 +165,7 @@ func TestTwoPackagesWithTheSameName(t *testing.T) {
 		},
 	})
 	const problem = "two scripts are named Forest: example.com/forest.Forest and mygame/wood.Forest"
-	_, err := scripting.Load(filepath.Join(dir, "game"), "mygame/scripts")
+	_, err := scripting.Load(paths.OnDisk(dir).Join("game"), "mygame/scripts")
 	require.ErrorContains(t, err, problem)
 	release := exec.Command("go", "run", ".")
 	release.Dir = filepath.Join(dir, "game")
@@ -189,7 +190,7 @@ func (g *Gem) Update(ctx script.Context) {}
 
 func Host() *script.Host { return script.NewHost() }
 `}})
-	_, err := scripting.Load(filepath.Join(dir, "game"), "mygame/scripts")
+	_, err := scripting.Load(paths.OnDisk(dir).Join("game"), "mygame/scripts")
 	assert.ErrorContains(t, err, "Update of Gem must be Update(ctx script.Context, dt float64)")
 }
 

@@ -6,7 +6,6 @@ import (
 	"image/png"
 	"maps"
 	"os"
-	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -65,8 +64,8 @@ func TestCardsInAFolder(t *testing.T) {
 
 func TestWhatIsNotMissing(t *testing.T) {
 	m := newModel()
-	m.dir.Set(t.TempDir())
-	require.NoError(t, os.WriteFile(filepath.Join(m.dir.Get(), "elsewhere.png"), nil, 0o644))
+	m.dir.Set(paths.OnDisk(t.TempDir()))
+	require.NoError(t, os.WriteFile(string(m.dir.Get().Join("elsewhere.png")), nil, 0o644))
 	image := api.RefKind{What: api.RefImage}
 	assert.False(t, m.isMissing(asset{image, "elsewhere.png"}, nil), "a path outside of the folder can be right too")
 	assert.False(t, m.isMissing(asset{image, ""}, nil))
@@ -80,9 +79,9 @@ func TestWhatIsNotMissing(t *testing.T) {
 
 // A picture is loaded whenever it is painted, so that must not look at the file.
 func TestAPictureIsReadWhenItsFileWasWritten(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "hero.png")
+	path := paths.OnDisk(t.TempDir()).Join("hero.png")
 	save := func(side int) {
-		file, err := os.Create(path)
+		file, err := os.Create(string(path))
 		require.NoError(t, err)
 		defer file.Close()
 		require.NoError(t, png.Encode(file, image.NewNRGBA(image.Rect(0, 0, side, side))))
@@ -101,20 +100,20 @@ func TestAPictureIsReadWhenItsFileWasWritten(t *testing.T) {
 }
 
 func TestThumbnails(t *testing.T) {
-	dir := t.TempDir()
-	save := func(name string, w, h int) {
+	dir := paths.OnDisk(t.TempDir())
+	save := func(name paths.OnDisk, w, h int) {
 		picture := image.NewNRGBA(image.Rect(0, 0, w, h))
 		for i := range w * h {
 			picture.SetNRGBA(i%w, i/w, color.NRGBA{R: 200, G: 100, B: 50, A: 255})
 		}
-		file, err := os.Create(filepath.Join(dir, name))
+		file, err := os.Create(string(dir.Join(name)))
 		require.NoError(t, err)
 		defer file.Close()
 		require.NoError(t, png.Encode(file, picture))
 	}
 	save("small.png", 16, 8)
 	save("large.png", 1000, 300)
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "broken.png"), []byte("no"), 0o644))
+	require.NoError(t, os.WriteFile(string(dir.Join("broken.png")), []byte("no"), 0o644))
 	var woken atomic.Int32
 	thumbs := newThumbnails(func() { woken.Add(1) }, nil)
 	now := time.Now()
