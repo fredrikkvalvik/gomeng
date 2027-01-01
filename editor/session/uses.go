@@ -33,11 +33,11 @@ func inWords(t data.Target) string {
 	if t.Kind.What == api.RefData {
 		return t.Kind.Entry(t.Name).Title()
 	}
-	return t.Name
+	return string(t.Name)
 }
 
 func entryTarget(id api.DataID) data.Target {
-	return data.Target{Kind: id.Table.Kind(), Name: string(id.Key)}
+	return data.Target{Kind: id.Table.Kind(), Name: id.Key.RefName()}
 }
 
 // TargetAt returns what fields have for the entry, scene, template or entity at a place.
@@ -46,7 +46,9 @@ func TargetAt(at Place) data.Target {
 	case at.Table.IsSet():
 		return entryTarget(at.DataID)
 	case at.Entity.IsSet():
-		return data.Target{Kind: api.EntityRef{}.RefersTo(), Name: at.Entity.Ref().String(), In: at.Scene}
+		to := data.TargetOf(at.Entity.Ref())
+		to.In = at.Scene
+		return to
 	}
 	return data.Target{Kind: api.RefKind{What: filekind.Of(at.Scene)}, Name: filekind.NameOf(at.Scene)}
 }
@@ -60,7 +62,7 @@ func PlaceOf(t data.Target) (Place, bool) {
 	case api.RefScene, api.RefTemplate:
 		return Place{Scene: filekind.Path(t.Kind.What, t.Name)}, true
 	case api.RefEntity:
-		return Place{Scene: t.In, Entity: api.RefTo[api.EntityRef](t.Name).ID()}, true
+		return Place{Scene: t.In, Entity: api.RefTo[api.EntityRef](string(t.Name)).ID()}, true
 	default:
 		if kind, owner, ok := t.Kind.Owner(t.Name); ok {
 			return PlaceOf(data.Target{Kind: kind, Name: owner})
@@ -156,7 +158,7 @@ func (s *Session) usesOf(path paths.InGame, of *scene.Scene) (uses []Use, err er
 	for _, e := range of.Entities() {
 		at, in := Place{Scene: path, Entity: e.ID()}, SceneTitle(path)+", "+e.Name
 		if p := e.Placed(); p != nil && p.Top == e.ID() {
-			uses = append(uses, Use{To: data.Target{Kind: api.TemplateRef{}.RefersTo(), Name: p.Template}, At: at, In: in})
+			uses = append(uses, Use{To: data.TargetOf(api.RefTo[api.TemplateRef](p.Template)), At: at, In: in})
 		}
 		for i, c := range e.Components {
 			known, fields, err := lacks.FieldsOf(s.components, *s.data.types, c)
@@ -166,7 +168,7 @@ func (s *Session) usesOf(path paths.InGame, of *scene.Scene) (uses []Use, err er
 			for _, r := range data.References(*s.data.types, known, e.OwnFields(i, fields)) {
 				lost := false
 				if r.To.Kind.What == api.RefEntity {
-					r.To.In, lost = path, of.Entity(api.RefTo[api.EntityRef](r.To.Name).ID()) == nil
+					r.To.In, lost = path, of.Entity(api.RefTo[api.EntityRef](string(r.To.Name)).ID()) == nil
 				}
 				uses = append(uses, Use{r, at, in + ", " + lacks.NameOf(c), lost})
 			}
@@ -217,7 +219,7 @@ func (s *Session) renaming(id api.DataID, to api.EntryKey) (edits []documentEdit
 	if _, err := s.editable(id.Table); err != nil {
 		return nil, err
 	}
-	changes, inScenes, err := s.redirecting(entryTarget(id), string(to))
+	changes, inScenes, err := s.redirecting(entryTarget(id), to.RefName())
 	if err != nil {
 		return nil, err
 	}
@@ -230,21 +232,21 @@ func (s *Session) renaming(id api.DataID, to api.EntryKey) (edits []documentEdit
 
 // renamedInside returns what an edit gives another name inside an entry, such as an animation of
 // a sheet, and the new name. It is false for all other edits. Call it with mu held.
-func (s *Session) renamedInside(edit data.Edit) (from data.Target, to string, ok bool) {
+func (s *Session) renamedInside(edit data.Edit) (from data.Target, to api.RefName, ok bool) {
 	set, ok := edit.(data.SetField)
 	if !ok || s.data.types == nil {
-		return from, "", false
+		return from, api.NoRefName, false
 	}
 	tables := s.allData()
 	after, _, err := data.Apply(tables, edit)
 	if err != nil {
-		return from, "", false // whoever makes the edit says so
+		return from, api.NoRefName, false // whoever makes the edit says so
 	}
 	id := api.DataID{Table: set.Table, Key: set.Key}
 	old, now := insideOf(tables, id), insideOf(after, id)
 	gone, made := notIn(now, old), notIn(old, now)
 	if len(old) != len(now) || len(gone) != 1 || len(made) != 1 {
-		return from, "", false
+		return from, api.NoRefName, false
 	}
 	return gone[0], made[0].Name, true
 }
@@ -267,7 +269,7 @@ func notIn(others, all []data.Target) []data.Target {
 // redirecting returns the edits that make everything that refers to something, or to what is
 // inside it, use its new name: those of the data, which prepared has to complete, and those of
 // scenes and templates. Call it with mu held.
-func (s *Session) redirecting(from data.Target, to string) (changes []data.Edit, edits []documentEdit, err error) {
+func (s *Session) redirecting(from data.Target, to api.RefName) (changes []data.Edit, edits []documentEdit, err error) {
 	uses, err := s.uses()
 	if err != nil {
 		return nil, nil, fmt.Errorf("cannot find out what uses %s: %w", inWords(from), err)
@@ -286,7 +288,7 @@ func (s *Session) redirecting(from data.Target, to string) (changes []data.Edit,
 		}
 	}
 
-	names := map[string]string{from.Name: to}
+	names := map[api.RefName]api.RefName{from.Name: to}
 	types := *s.data.types
 	for _, t := range s.data.tables {
 		typ := s.typeOf(t)

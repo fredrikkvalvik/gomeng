@@ -75,13 +75,13 @@ func templateElement(m *model, r row) fluidui.Element {
 		fluidui.Text(r.template).Truncate().Grow(1),
 		button("follow-all", "undo-2", "Reset all: follow the template in everything but the place", func() { m.report(m.session().FollowAll(r.entity)) }),
 		button("unlink", "unlink", "Unlink: make ordinary entities of it", func() { m.report(m.session().Unlink(r.entity)) }),
-		button("open", "arrow-right", "Open the template", func() { m.visit(session.Place{Scene: filekind.Path(api.RefTemplate, r.template)}) }),
+		button("open", "arrow-right", "Open the template", func() { m.visit(session.Place{Scene: filekind.FileOf(api.RefTo[api.TemplateRef](r.template))}) }),
 	)
 }
 
 // clickTemplate places a template in the middle of the view if it is clicked twice.
 func (m *model) clickTemplate(template asset) {
-	if !m.clicks.isDouble(templateNodes+template.name) || m.panel.shown.scale == 0 {
+	if !m.clicks.isDouble(templateNodes+string(template.name)) || m.panel.shown.scale == 0 {
 		return
 	}
 	bounds := m.panel.shown.bounds

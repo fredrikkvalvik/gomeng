@@ -38,11 +38,11 @@ func (c *checker) checkReferences(types api.Types) error {
 	var models modelfile.Known
 	has := data.Has(tables, func(to data.Target) bool {
 		if to.Kind.What == api.RefModelAnimation {
-			return models.Has(c.game, api.RefTo[api.ModelAnimationRef](to.Name))
+			return models.Has(c.game, api.RefTo[api.ModelAnimationRef](string(to.Name)))
 		}
 		file := filekind.Path(to.Kind.What, to.Name)
 		return isFile(file) && path.Ext(string(file)) != data.Ext || // checkFile has looked for it
-			to.Name == api.PixelFont.String() || slices.Contains(c.files, file)
+			to == data.TargetOf(api.PixelFont) || slices.Contains(c.files, file)
 	})
 	for _, p := range slices.Concat(data.Check(types, tables), data.LacksIn(types, tables, has)) {
 		c.problems = append(c.problems, Problem{File: data.FileOf(p.Table), In: strings.Trim(string(p.Key)+", "+p.Path.String(), ", "), Text: p.Text})
@@ -56,11 +56,11 @@ func (c *checker) checkReferences(types api.Types) error {
 func (c *checker) checkScenes(types api.Types, tables []api.DataTable, has func(data.Target) bool) error {
 	components := scene.EngineTypes().Described(types.Components)
 	scenes := map[paths.InGame]*scene.Scene{}
-	placed, spawned := map[string]bool{}, map[string]bool{}
+	placed, spawned := map[paths.InGame]bool{}, map[paths.InGame]bool{}
 	note := func(known []api.FieldShape, fields []api.Field) {
 		for _, r := range data.References(types, known, fields) {
 			if r.To.Kind.What == api.RefTemplate {
-				spawned[r.To.Name] = true
+				spawned[filekind.Path(r.To.Kind.What, r.To.Name)] = true
 			}
 		}
 	}
@@ -82,7 +82,7 @@ func (c *checker) checkScenes(types api.Types, tables []api.DataTable, has func(
 		scenes[file] = s
 		for _, e := range s.Entities() {
 			if p := e.Placed(); p != nil {
-				placed[p.Template] = true
+				placed[filekind.FileOf(api.RefTo[api.TemplateRef](p.Template))] = true
 			}
 			for _, component := range e.Components {
 				known, fields, err := lacks.FieldsOf(components, types, component)
@@ -94,8 +94,8 @@ func (c *checker) checkScenes(types api.Types, tables []api.DataTable, has func(
 		}
 	}
 	for _, file := range c.files {
-		s, name := scenes[file], filekind.NameOf(file)
-		if s == nil || filekind.Of(file) == api.RefTemplate && placed[name] && !spawned[name] {
+		s := scenes[file]
+		if s == nil || placed[file] && !spawned[file] {
 			continue
 		}
 		for _, lack := range lacks.In(s, types, has) {

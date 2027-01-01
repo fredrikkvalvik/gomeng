@@ -11,8 +11,13 @@ import (
 // Target is something that a field can refer to: a file, an entry of data and so on.
 type Target struct {
 	Kind api.RefKind
-	Name string       // as files have it
+	Name api.RefName
 	In   paths.InGame // for an entity: the scene or template that it is in, which References does not know
+}
+
+// TargetOf returns what a reference points to.
+func TargetOf(ref api.Reference) Target {
+	return Target{Kind: ref.RefersTo(), Name: api.NewRefName(ref.String())}
 }
 
 // IsIn says if a target is another one, or inside it, as an animation is in its sheet.
@@ -30,8 +35,7 @@ func Inside(table api.TableName, e api.DataEntry) (all []Target) {
 	_ = value.Fill(&sheet, e.Fields) // Check says what does not fit
 	for _, a := range sheet.Animations {
 		if a.Name != "" {
-			ref := api.AnimationOf(api.RefTo[api.SheetRef](string(e.Key)), a.Name)
-			all = append(all, Target{Kind: ref.RefersTo(), Name: ref.String()})
+			all = append(all, TargetOf(api.AnimationOf(api.RefTo[api.SheetRef](string(e.Key)), a.Name)))
 		}
 	}
 	return all
@@ -46,8 +50,8 @@ type Reference struct {
 // References returns everything that fields refer to, at any depth. known describes
 // the fields; what it does not have is left out.
 func References(types api.Types, known []api.FieldShape, fields []api.Field) (all []Reference) {
-	walk(types, nil, known, fields, func(path api.FieldPath, kind api.RefKind, name string) string {
-		if name != "" {
+	walk(types, nil, known, fields, func(path api.FieldPath, kind api.RefKind, name api.RefName) api.RefName {
+		if name.IsSet() {
 			all = append(all, Reference{To: Target{Kind: kind, Name: name}, Path: path})
 		}
 		return name
@@ -58,10 +62,10 @@ func References(types api.Types, known []api.FieldShape, fields []api.Field) (al
 // Redirect makes everything in fields that refers to some things of a kind refer to
 // others: names has the new name for each old one. What refers to something inside them
 // follows. It returns only the fields that this changes, with their whole new values.
-func Redirect(types api.Types, known []api.FieldShape, fields []api.Field, kind api.RefKind, names map[string]string) (changed []api.Field) {
+func Redirect(types api.Types, known []api.FieldShape, fields []api.Field, kind api.RefKind, names map[api.RefName]api.RefName) (changed []api.Field) {
 	for _, f := range fields {
 		hit := false
-		edited := walk(types, nil, known, []api.Field{f}, func(_ api.FieldPath, of api.RefKind, name string) string {
+		edited := walk(types, nil, known, []api.Field{f}, func(_ api.FieldPath, of api.RefKind, name api.RefName) api.RefName {
 			if to, ok := names[name]; ok && of == kind {
 				hit = true
 				return to
@@ -83,7 +87,7 @@ func Redirect(types api.Types, known []api.FieldShape, fields []api.Field, kind 
 
 // walk calls see for each reference in fields, with the name that it has, and returns a copy
 // of them with what see returns in its place.
-func walk(types api.Types, path api.FieldPath, known []api.FieldShape, fields []api.Field, see func(path api.FieldPath, kind api.RefKind, name string) string) []api.Field {
+func walk(types api.Types, path api.FieldPath, known []api.FieldShape, fields []api.Field, see func(path api.FieldPath, kind api.RefKind, name api.RefName) api.RefName) []api.Field {
 	var look func(path api.FieldPath, shape api.Shape, v api.Value) api.Value
 	look = func(path api.FieldPath, shape api.Shape, v api.Value) api.Value {
 		switch {
@@ -100,7 +104,7 @@ func walk(types api.Types, path api.FieldPath, known []api.FieldShape, fields []
 		case shape.Kind == api.KindStruct:
 			v.Fields = walk(types, path, types.Structs[shape.Struct].Fields, v.Fields, see)
 		case shape.Refers != (api.RefKind{}):
-			v.String = see(path, shape.Refers, v.String)
+			v.String = string(see(path, shape.Refers, api.NewRefName(v.String)))
 		}
 		return v
 	}

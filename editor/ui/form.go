@@ -225,13 +225,13 @@ func textOfChoice(choice string) string {
 	return choice
 }
 
-// chosenValue returns the value for a text that the user has chosen, or for what a reference of
-// a kind refers to. Choosing nothing where that is what it starts with takes the value away.
-func chosenValue(kind api.RefKind, text string, start api.Value) api.Value {
-	if text == "" && start.Kind != 0 && start.String == "" {
+// chosenValue returns what to store for a text or a reference that the user has chosen.
+// Choosing nothing where that is what it starts with takes the value away.
+func chosenValue(chosen, start api.Value) api.Value {
+	if chosen.String == "" && start.Kind != 0 && start.String == "" {
 		return api.Value{}
 	}
-	return kind.Value(text)
+	return chosen
 }
 
 // optionsFor returns the menu for a text of a shape that is a choice. It has the texts that

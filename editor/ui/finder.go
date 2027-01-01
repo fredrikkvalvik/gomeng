@@ -297,7 +297,7 @@ func (f *finder) everything() []found {
 	var all []found
 	for _, file := range slices.Concat(m.scenes.Get(), m.templates.Get()) {
 		at := session.Place{Scene: file}
-		all = append(all, found{id: nodeOf(at), name: filekind.NameOf(file), detail: string(filekind.Of(file)), mark: m.markOf(at), at: at})
+		all = append(all, found{id: nodeOf(at), name: string(filekind.NameOf(file)), detail: string(filekind.Of(file)), mark: m.markOf(at), at: at})
 	}
 	tables := m.tables.Get()
 	if at := slices.IndexFunc(tables, func(t session.Table) bool { return t.Name == api.SettingsTable }); at >= 0 {
@@ -321,9 +321,9 @@ func (f *finder) everything() []found {
 		all = append(all, found{id: "script:" + name, name: name, detail: "script", mark: scriptMark, do: func() { m.openScript(name) }})
 	}
 	for _, file := range m.files.Get() {
-		id, name := string(file.Path), string(file.Path.Base())
-		all = append(all, found{id: "file:" + id, name: name, detail: string(file.Path.Folder()), mark: kindMark(api.RefKind{What: file.Kind}), do: func() {
-			m.browser.start(anyKind, id)
+		name := string(file.Path.Base())
+		all = append(all, found{id: "file:" + string(file.Path), name: name, detail: string(file.Path.Folder()), mark: kindMark(api.RefKind{What: file.Kind}), do: func() {
+			m.browser.start(anyKind, filekind.NameOf(file.Path))
 			m.browser.search.Set(strings.TrimSuffix(name, path.Ext(name))) // or it could be far down in its folder
 			m.panels.reveal(filesView)
 		}})

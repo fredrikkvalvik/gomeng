@@ -62,7 +62,7 @@ func (m *model) thingOf(card fileCard) (what session.New, needs3D bool, err erro
 	if card.folder.IsSet() {
 		return what, false, errors.New("a folder cannot be in a scene: drag a file from it")
 	}
-	component, field, v := api.SpriteComponent, imageField, api.Value{Kind: api.KindString, String: card.asset.name}
+	component, field, v := api.SpriteComponent, imageField, card.asset.kind.Value(card.asset.name)
 	switch card.asset.kind {
 	case api.RefKind{What: api.RefImage}:
 	case sheetKind:
@@ -70,7 +70,7 @@ func (m *model) thingOf(card fileCard) (what session.New, needs3D bool, err erro
 	case api.RefKind{What: api.RefModel}:
 		component, field, needs3D = api.ModelComponent, api.FileField, true
 	case templateKind:
-		what.Template = api.RefTo[api.TemplateRef](card.asset.name)
+		what.Template = api.RefTo[api.TemplateRef](string(card.asset.name))
 		needs3D, err = m.session().TemplateIs3D(what.Template)
 		return what, needs3D, err
 	default:

@@ -134,7 +134,7 @@ func (c *checker) value(path api.FieldPath, shape api.Shape, v api.Value) {
 		c.fields(path, c.types.Structs[kind.Struct].Fields, withoutKind(v.Fields))
 	case shape.Kind == api.KindStruct:
 		c.fields(path, c.types.Structs[shape.Struct].Fields, v.Fields)
-	case shape.Refers.What == api.RefData && v.String != "" && !hasEntry(c.tables, shape.Refers.Entry(v.String)):
+	case shape.Refers.What == api.RefData && v.String != "" && !hasEntry(c.tables, shape.Refers.Entry(api.NewRefName(v.String))):
 		c.fail(path, "there is no %q in %s", v.String, shape.Refers.Table)
 	case shape.Color:
 		if err := api.HexColor(v.String).Check(); err != nil {

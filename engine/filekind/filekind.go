@@ -51,28 +51,30 @@ func Of(file paths.InGame) api.RefType {
 }
 
 // FileOf returns the file that a reference points to. It is for those that point to one.
-func FileOf(to api.Reference) paths.InGame { return Path(to.RefersTo().What, to.String()) }
+func FileOf(to api.Reference) paths.InGame {
+	return Path(to.RefersTo().What, api.NewRefName(to.String()))
+}
 
 // Path returns the file that a field of a kind names.
-func Path(kind api.RefType, name string) paths.InGame {
+func Path(kind api.RefType, name api.RefName) paths.InGame {
 	switch kind {
 	case api.RefTemplate:
-		return paths.NewInGame(name + sceneExt).In(TemplateDir)
+		return paths.NewInGame(string(name) + sceneExt).In(TemplateDir)
 	case api.RefScene:
-		return paths.NewInGame(name + sceneExt).In(SceneDir)
+		return paths.NewInGame(string(name) + sceneExt).In(SceneDir)
 	default:
-		return paths.NewInGame(name)
+		return paths.NewInGame(string(name))
 	}
 }
 
 // NameOf returns what fields call a file. It is the reverse of Path.
-func NameOf(file paths.InGame) string {
+func NameOf(file paths.InGame) api.RefName {
 	switch Of(file) {
 	case api.RefTemplate:
-		return strings.TrimSuffix(string(file.From(TemplateDir)), sceneExt)
+		return api.NewRefName(strings.TrimSuffix(string(file.From(TemplateDir)), sceneExt))
 	case api.RefScene:
-		return strings.TrimSuffix(string(file.From(SceneDir)), sceneExt)
+		return api.NewRefName(strings.TrimSuffix(string(file.From(SceneDir)), sceneExt))
 	default:
-		return string(file)
+		return api.NewRefName(string(file))
 	}
 }

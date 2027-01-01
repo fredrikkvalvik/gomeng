@@ -184,11 +184,11 @@ func (m *Manager) LogProblems() {
 // Has says if a file or an entry of data is there that a reference points to.
 func (m *Manager) Has(to data.Target) bool {
 	return data.Has(m.data, func(to data.Target) bool {
-		if to.Kind.What == api.RefFont && to.Name == api.PixelFont.String() {
+		if to == data.TargetOf(api.PixelFont) {
 			return true
 		}
 		if to.Kind.What == api.RefModelAnimation {
-			return m.models.Has(m.files, api.RefTo[api.ModelAnimationRef](to.Name))
+			return m.models.Has(m.files, api.RefTo[api.ModelAnimationRef](string(to.Name)))
 		}
 		_, err := fs.Stat(m.files, string(filekind.Path(to.Kind.What, to.Name)))
 		return err == nil

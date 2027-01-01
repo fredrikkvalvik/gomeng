@@ -144,7 +144,7 @@ func pathBar(m *model) fluidui.Element {
 		if table.IsSet() {
 			return string(table)
 		}
-		return filekind.NameOf(file)
+		return string(filekind.NameOf(file))
 	})
 	unsaved := fluidui.Computed2(fluidui.Computed2(m.middle, m.sceneFile, inMiddle), m.unsavedScenes, func(at session.Place, unsaved []paths.InGame) bool {
 		return !at.Table.IsSet() && slices.Contains(unsaved, at.Scene)

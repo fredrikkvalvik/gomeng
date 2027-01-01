@@ -27,7 +27,21 @@ type RefKind struct {
 
 // Entry returns the entry that a reference of this kind points to by its text. It is for a
 // RefData.
-func (k RefKind) Entry(name string) DataID { return DataID{k.Table, EntryKey(name)} }
+func (k RefKind) Entry(name RefName) DataID { return DataID{k.Table, EntryKey(name)} }
+
+// RefName is what a field has for the thing that it points to: a key, the name of a scene or
+// template, the ID of an entity, or the path of a file. Only the RefKind says which of them.
+type RefName string
+
+// NoRefName is that of a field that points to nothing.
+const NoRefName RefName = ""
+
+// NewRefName returns the name in a text. Any text can be one: only what has the thing knows if
+// it is there.
+func NewRefName(text string) RefName { return RefName(text) }
+
+// IsSet says if it is the name of anything.
+func (n RefName) IsSet() bool { return n != NoRefName }
 
 // RefType is what a Reference can point to: a type of file, or something in one.
 type RefType string
@@ -60,25 +74,25 @@ func (k RefKind) IsFile() bool {
 
 // Owner returns what has the thing with a name inside it, such as the sheet of an animation. It
 // is false for what is on its own.
-func (k RefKind) Owner(name string) (kind RefKind, owner string, ok bool) {
+func (k RefKind) Owner(name RefName) (kind RefKind, owner RefName, ok bool) {
 	kind, between := k.inside()
 	if between == "" {
-		return RefKind{}, "", false
+		return RefKind{}, NoRefName, false
 	}
-	owner, _, _ = strings.Cut(name, between)
-	return kind, owner, true
+	of, _, _ := strings.Cut(string(name), between)
+	return kind, RefName(of), true
 }
 
 // In returns the name that a thing has when its owner has another one.
-func (k RefKind) In(owner, name string) string {
+func (k RefKind) In(owner, name RefName) RefName {
 	_, between := k.inside()
-	return owner + between + k.own(name)
+	return RefName(string(owner) + between + k.own(name))
 }
 
 // own returns what a thing is called in its owner.
-func (k RefKind) own(name string) string {
+func (k RefKind) own(name RefName) string {
 	_, between := k.inside()
-	_, own, _ := strings.Cut(name, between)
+	_, own, _ := strings.Cut(string(name), between)
 	return own
 }
 
@@ -99,11 +113,11 @@ func (k RefKind) inside() (owner RefKind, between string) {
 // Value is what a reference of this kind has in files, for what it points to. It is empty for
 // nothing. An entity has a Kind of its own: whoever copies entities has to find what points
 // to them, and that without knowing the types of a game.
-func (k RefKind) Value(name string) Value {
+func (k RefKind) Value(name RefName) Value {
 	if k.What == RefEntity {
-		return Value{Kind: KindEntity, String: name}
+		return Value{Kind: KindEntity, String: string(name)}
 	}
-	return Value{Kind: KindString, String: name}
+	return Value{Kind: KindString, String: string(name)}
 }
 
 // Title is what a person calls one of the things: a word that fits after "there is no".
@@ -163,18 +177,18 @@ func (ModelAnimationRef) RefersTo() RefKind { return RefKind{What: RefModelAnima
 
 // AnimationOf returns the reference to an animation of a sheet. It is like RefTo.
 func AnimationOf(sheet SheetRef, name string) AnimationRef {
-	return RefTo[AnimationRef](sheet.name + "/" + name)
+	return RefTo[AnimationRef](sheet.String() + "/" + name)
 }
 
 // ModelAnimationOf returns the reference to an animation of a model. It is like RefTo.
 func ModelAnimationOf(model ModelRef, name string) ModelAnimationRef {
-	return RefTo[ModelAnimationRef](model.name + ":" + name)
+	return RefTo[ModelAnimationRef](model.String() + ":" + name)
 }
 
 // Sheet returns the sheet that the animation is in.
 func (r AnimationRef) Sheet() SheetRef {
 	_, sheet, _ := r.RefersTo().Owner(r.name)
-	return RefTo[SheetRef](sheet)
+	return RefTo[SheetRef](string(sheet))
 }
 
 // own returns the name of the animation in its sheet.
@@ -183,7 +197,7 @@ func (r AnimationRef) own() string { return r.RefersTo().own(r.name) }
 // Model returns the model that has the animation.
 func (r ModelAnimationRef) Model() ModelRef {
 	_, model, _ := r.RefersTo().Owner(r.name)
-	return RefTo[ModelRef](model)
+	return RefTo[ModelRef](string(model))
 }
 
 // Name returns what the animation is called in the file of its model.
@@ -198,7 +212,7 @@ func (r *EntityRef) SetValue(v Value) error {
 	if v.Kind != KindEntity {
 		return fmt.Errorf("a reference to an entity needs an entity")
 	}
-	r.name = v.String
+	r.name = RefName(v.String)
 	return nil
 }
 
@@ -207,23 +221,23 @@ var PixelFont = RefTo[FontRef]("pixel")
 
 // Named is what all references that files have by a name are made of. It is exported because
 // an interpreted script could not call its methods otherwise, but nobody else can fill it in.
-type Named struct{ name string }
+type Named struct{ name RefName }
 
 // String returns what the reference points to, as files have it.
-func (r Named) String() string { return r.name }
+func (r Named) String() string { return string(r.name) }
 
 // IsSet says if the reference points to anything.
-func (r Named) IsSet() bool { return r.name != "" }
+func (r Named) IsSet() bool { return r.name.IsSet() }
 
 // Value is what files have for the reference.
-func (r Named) Value() Value { return Value{Kind: KindString, String: r.name} }
+func (r Named) Value() Value { return Value{Kind: KindString, String: string(r.name)} }
 
 // SetValue is the reverse of Value. It is for the engine, which fills in fields.
 func (r *Named) SetValue(v Value) error {
 	if v.Kind != KindString {
 		return fmt.Errorf("a reference needs a name")
 	}
-	r.name = v.String
+	r.name = RefName(v.String)
 	return nil
 }
 
@@ -231,7 +245,7 @@ func (r *Named) SetValue(v Value) error {
 func (r Named) GobEncode() ([]byte, error) { return []byte(r.name), nil }
 
 // GobDecode is the reverse of GobEncode.
-func (r *Named) GobDecode(data []byte) error { r.name = string(data); return nil }
+func (r *Named) GobDecode(data []byte) error { r.name = RefName(data); return nil }
 
 // RefTo returns a reference to something with a name. It is for the engine and its tests:
 // package script does not have it.
@@ -241,4 +255,4 @@ func RefTo[T Reference](name string) T {
 	return r
 }
 
-func (r *Named) setName(name string) { r.name = name }
+func (r *Named) setName(name string) { r.name = RefName(name) }

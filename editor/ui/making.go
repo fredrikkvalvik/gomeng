@@ -266,7 +266,7 @@ func (l *projectList) register() {
 	start := command{id: "start-here", label: "Start with This Scene", apart: true, can: m.canHaveRole, do: m.giveRole(startField)}
 	global := command{id: "make-global", label: "Make Global", can: m.canHaveRole, do: m.giveRole(globalField)}
 	twin := duplicateVerb.with(m.isOpen, l.newCopy)
-	twin.labelOf, twin.stays = func(of thing) string { return "New Copy of " + filekind.NameOf(of.at.Scene) }, true
+	twin.labelOf, twin.stays = func(of thing) string { return "New Copy of " + string(filekind.NameOf(of.at.Scene)) }, true
 	scene, template := addVerb.as("New Scene").with(m.isOpen, l.newScene(false)), addVerb.as("New Template").with(m.isOpen, l.newTemplate)
 	scene.stays, template.stays = true, true
 	scene3D := command{id: "new-scene-3d", label: "New Scene in 3D", stays: true, can: m.isOpen, do: l.newScene(true)}

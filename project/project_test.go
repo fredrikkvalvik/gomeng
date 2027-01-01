@@ -131,7 +131,7 @@ name = "Foe"
 fields = `
 	dir := folder(t, map[paths.InGame]string{
 		"game.toml":              "format = 1\nstart = \"main\"\n",
-		"data/foes.toml":         "format = 1\n\n[[entry]]\nkey = \"imp\"\nbody = \"spawned\"\n\n[[entry]]\nkey = \"orc\"\nbody = \"gone\"\n",
+		"data/foes.toml":         "format = 1\n\n[[entry]]\nkey = \"imp\"\nbody = \"spawned\"\n\n[[entry]]\nkey = \"orc\"\nbody = \"gone\"\n\n[[entry]]\nkey = \"owl\"\nbody = \"pixel\"\n",
 		"scenes/main.toml":       entity("type = \"Script\"\nname = \"Foe\"\nfields = { Kind = \"elf\", Leads = { entity = \"gone\" } }") + "\n[[entity]]\nid = \"b\"\ntemplate = \"placed\"\n",
 		"templates/unused.toml":  entity("type = \"Script\"\nname = \"Foe\"\nfields = { Kind = \"imp\", Leads = { entity = \"abc123\" } }") + "\n[[entity]]\nid = \"b\"\nname = \"Pal\"\nparent = \"abc123\"\n" + foe + "{ Kind = \"imp\" }\n",
 		"templates/placed.toml":  entity("type = \"Script\"\nname = \"Foe\""),
@@ -158,6 +158,7 @@ fields = `
 	}
 	assert.ElementsMatch(t, []string{
 		`data/foes.toml: orc, Body: there is no template "gone"`,
+		`data/foes.toml: owl, Body: there is no template "pixel"`, // only a font has that without a file
 		`scenes/main.toml: Hero, Foe, Kind: there is no entry of foes "elf"`,
 		"scenes/main.toml: Hero, Foe, Leads: the entity is not there",
 		"scenes/main.toml: Hero, Foe, Kind: it is empty",

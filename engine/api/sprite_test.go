@@ -17,7 +17,7 @@ func TestAnimationRef(t *testing.T) {
 	assert.Equal(t, RefTo[SheetRef]("hero"), (&Sprite{Sheet: other, Animation: walk}).Shown())
 	assert.Equal(t, other, (&Sprite{Sheet: other}).Shown())
 	assert.False(t, AnimationRef{}.Sheet().IsSet())
-	assert.Equal(t, "villain/walk", walk.RefersTo().In("villain", walk.String()))
+	assert.Equal(t, RefName("villain/walk"), walk.RefersTo().In("villain", walk.name))
 }
 
 func TestModelAnimationRef(t *testing.T) {

@@ -17,7 +17,7 @@ type Lack struct {
 // Text says what is wrong.
 func (l Lack) Text() string {
 	switch {
-	case l.To.Name == "":
+	case !l.To.Name.IsSet():
 		return "it is empty"
 	case l.To.Kind.What == api.RefEntity:
 		return "the entity is not there"
@@ -54,8 +54,8 @@ func Lacks(types api.Types, known []api.FieldShape, fields, fresh []api.Field, h
 				look(field, inner)
 			}
 		case s.Shape.Refers != (api.RefKind{}) && now.Kind == s.Shape.Kind: // Check has those of another one
-			to := Target{Kind: s.Shape.Refers, Name: now.String}
-			if to.Name == "" && !s.Optional || to.Name != "" && !has(to) {
+			to := Target{Kind: s.Shape.Refers, Name: api.NewRefName(now.String)}
+			if !to.Name.IsSet() && !s.Optional || to.Name.IsSet() && !has(to) {
 				all = append(all, Lack{to, path})
 			}
 		}
@@ -75,7 +75,7 @@ func LacksIn(types api.Types, tables []api.DataTable, has func(Target) bool) (pr
 		typ := types.Data[at]
 		for _, e := range table.Entries {
 			for _, lack := range Lacks(types, types.Structs[typ.Struct].Fields, e.Fields, typ.Fresh, has) {
-				if lack.To.Kind.What != api.RefData || lack.To.Name == "" {
+				if lack.To.Kind.What != api.RefData || !lack.To.Name.IsSet() {
 					problems = append(problems, Problem{Table: table.Name, Key: e.Key, Path: lack.Path, Text: lack.Text()})
 				}
 			}

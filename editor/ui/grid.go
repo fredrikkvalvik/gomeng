@@ -144,7 +144,7 @@ func (g *entryGrid) cellText(f api.FieldShape, v api.Value) string {
 	case hasBlocks:
 		return blockNames(v)
 	case kind == referenceRow:
-		return g.m.titleOf(asset{f.Shape.Refers, v.String})
+		return g.m.titleOf(assetIn(f.Shape.Refers, v.String))
 	case kind == boolRow && v.Bool:
 		return "yes"
 	case kind == boolRow:
@@ -334,7 +334,7 @@ func (g *entryGrid) cellAt(ui *fluidui.UI, key api.EntryKey, field api.FieldName
 func (g *entryGrid) chooseFor(key api.EntryKey, f api.FieldShape) {
 	value, start := g.valueOf(key, f.Name)
 	kind := f.Shape.Refers
-	ask := choice{title: inWords(f.Name), now: asset{kind, orStart(value, start).String}, take: func(name string) { g.set(key, f.Name, chosenValue(kind, name, start)) }}
+	ask := choice{title: inWords(f.Name), now: assetIn(kind, orStart(value, start).String), take: func(name api.RefName) { g.set(key, f.Name, chosenValue(kind.Value(name), start)) }}
 	if at, path := g.place(key, f.Name); at.Table.IsSet() && kind.Table.IsSet() {
 		ask.add = func() { g.m.addReferred(at, path, kind.Table) }
 	}
@@ -381,7 +381,7 @@ func (g *entryGrid) commit(key api.EntryKey, columnID, text string) {
 	switch {
 	case kind == choiceRow:
 		if text != choiceOf(present.String) {
-			g.set(key, column, chosenValue(api.RefKind{}, textOfChoice(text), start))
+			g.set(key, column, chosenValue(valueOf(textOfChoice(text)), start))
 		}
 	case text == g.cellText(f, value): // nobody has changed it, and it may be rounded
 	case text == "":

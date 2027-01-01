@@ -72,7 +72,8 @@ func sheetIn(t session.Table, key api.EntryKey) openSheet {
 
 // sheetAt returns the sheet that a reference points to, or an empty one.
 func (m *workbench) sheetAt(ref api.SheetRef) api.Sheet {
-	id := ref.RefersTo().Entry(ref.String())
+	to := data.TargetOf(ref)
+	id := to.Kind.Entry(to.Name)
 	return sheetIn(m.tableNamed(id.Table), id.Key).sheet
 }
 

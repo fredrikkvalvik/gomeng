@@ -34,6 +34,9 @@ func NewEntryKey(text string) EntryKey { return EntryKey(text) }
 // IsSet says if it is the key of any entry.
 func (k EntryKey) IsSet() bool { return k != NoKey }
 
+// RefName returns what a field has for the entry. It is the reverse of RefKind.Entry.
+func (k EntryKey) RefName() RefName { return RefName(k) }
+
 // Check says what is wrong with a key. Keys are in code, scenes and saved games, so they are
 // plain.
 func (k EntryKey) Check() error {

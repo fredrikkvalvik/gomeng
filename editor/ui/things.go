@@ -166,7 +166,7 @@ func (m *model) canHaveRole(of thing) error {
 // giveRole puts a scene in a field of the settings.
 func (m *model) giveRole(field api.FieldName) func(of thing) {
 	return func(of thing) {
-		_ = m.setEntryField(gameSettings, field, api.Value{Kind: api.KindString, String: filekind.NameOf(of.at.Scene)}) // it shows the error
+		_ = m.setEntryField(gameSettings, field, sceneKind.Value(filekind.NameOf(of.at.Scene))) // it shows the error
 	}
 }
 

@@ -132,7 +132,7 @@ func refTable(to session.Table, items []api.Value, owner session.Place, uses []s
 	}
 	shared := false
 	for i, item := range items {
-		refers := to.Name.Kind().Entry(item.String)
+		refers := to.Name.Kind().Entry(api.NewRefName(item.String))
 		e := api.DataEntry{Key: placeKey(i), Fields: []api.Field{{Name: refersColumn, Value: item}}}
 		var others []string
 		for _, u := range uses {
@@ -224,7 +224,7 @@ func (l *itemList) placeOf(key api.EntryKey, column api.FieldName) (session.Plac
 
 // referredBy returns the entry that a row of a refTable refers to.
 func referredBy(t session.Table, at int) api.DataID {
-	return t.Name.Kind().Entry(valueIn(t.Entries[at].Fields, refersColumn).String)
+	return t.Name.Kind().Entry(api.NewRefName(valueIn(t.Entries[at].Fields, refersColumn).String))
 }
 
 // row returns the thing for a row.

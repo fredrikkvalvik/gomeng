@@ -178,7 +178,7 @@ func (s *Stage) Over() bool { return s.g.over }
 
 // Scene returns the name of the current scene.
 func (s *Stage) Scene() string {
-	return filekind.NameOf(s.g.current.file)
+	return string(filekind.NameOf(s.g.current.file))
 }
 
 // Entities returns everything that is there, also what is hidden: first that of

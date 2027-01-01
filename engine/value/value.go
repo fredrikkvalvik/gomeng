@@ -321,7 +321,7 @@ func intoMap(fields []api.Field, target reflect.Value) error {
 		key := reflect.New(t.Key()).Elem()
 		name := api.Value{Kind: api.KindString, String: string(f.Name)}
 		if r, ok := key.Interface().(reference); ok {
-			name = r.RefersTo().Value(name.String)
+			name = r.RefersTo().Value(api.NewRefName(name.String))
 		}
 		if err := into(name, key); err != nil {
 			return err

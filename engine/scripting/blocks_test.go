@@ -104,6 +104,6 @@ effects = [{ kind = "repeat", then = [{ kind = "summon", monster = "bat" }] }]
 	monsters := api.RefKind{What: api.RefData, Table: "monsters"}
 	assert.Equal(t, []data.Reference{{To: data.Target{Kind: monsters, Name: "bat"}, Path: api.PathTo("Effects").At(0).Into("Then").At(0).Into("Monster")}},
 		data.References(types, known, storm.Fields))
-	storm.Fields = data.Redirect(types, known, storm.Fields, monsters, map[string]string{"bat": "owl"})
+	storm.Fields = data.Redirect(types, known, storm.Fields, monsters, map[api.RefName]api.RefName{"bat": "owl"})
 	assert.Contains(t, string(data.Encode("spells", []api.DataEntry{storm})), `{ kind = "repeat", then = [{ kind = "summon", monster = "owl" }] }`)
 }

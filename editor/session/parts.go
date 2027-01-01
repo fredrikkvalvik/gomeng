@@ -80,19 +80,19 @@ func (w *Workbench) DuplicateEntry(original api.DataID, withParts bool) (key api
 		copied := t.Entries[at]
 		copied.Key = key
 		var edits []data.Edit
-		names := map[api.TableName]map[string]string{} // the new one for each old one, as fields have them
-		after := map[api.TableName][]api.DataEntry{}   // the tables with the copies so far
+		names := map[api.TableName]map[api.RefName]api.RefName{} // the new one for each old one
+		after := map[api.TableName][]api.DataEntry{}             // the tables with the copies so far
 		for _, p := range parts {
 			in, err := s.editable(p.Table)
 			if err != nil {
 				return nil, err
 			}
 			if names[p.Table] == nil {
-				names[p.Table], after[p.Table] = map[string]string{}, slices.Clone(in.Entries)
+				names[p.Table], after[p.Table] = map[api.RefName]api.RefName{}, slices.Clone(in.Entries)
 			}
 			part := in.Entries[indexOf(in.Entries, p.Key)]
 			part.Key = freeKey(after[p.Table], string(key), len(names[p.Table])+1)
-			names[p.Table][string(p.Key)] = string(part.Key)
+			names[p.Table][p.Key.RefName()] = part.Key.RefName()
 			// At the end, so that they stay together.
 			edits = append(edits, data.Add{Table: p.Table, Entry: part, At: len(after[p.Table])})
 			after[p.Table] = append(after[p.Table], part)
@@ -150,7 +150,7 @@ func (w *Workbench) AddPart(owner api.DataID, path api.FieldPath) (key api.Entry
 				key = numberedKey(to.Entries, key)
 			}
 			made.Key = key
-			return refer(to.Name, made, place, to.Name.Kind().Value(string(key))), nil
+			return refer(to.Name, made, place, to.Name.Kind().Value(key.RefName())), nil
 		}
 		items := slices.Clone(known.Now().List)
 		if len(items) > 0 {
@@ -160,7 +160,7 @@ func (w *Workbench) AddPart(owner api.DataID, path api.FieldPath) (key api.Entry
 		}
 		key = freeKey(to.Entries, string(owner.Key), len(items)+1)
 		made.Key = key
-		items = append(items, to.Name.Kind().Value(string(key)))
+		items = append(items, to.Name.Kind().Value(key.RefName()))
 		return refer(to.Name, made, place, api.Value{Kind: api.KindList, List: items}), nil
 	})
 	return key, err

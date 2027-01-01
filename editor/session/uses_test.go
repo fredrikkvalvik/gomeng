@@ -151,7 +151,7 @@ func TestRenamingWhatOtherScenesUse(t *testing.T) {
 	require.NoError(t, s.Edit(s.holds("bolt")))
 	require.NoError(t, s.Save(false))
 	require.NoError(t, s.NewScene("menu", false))
-	used := func(key string) bool {
+	used := func(key api.RefName) bool {
 		uses, err := s.Uses()
 		require.NoError(t, err)
 		return slices.ContainsFunc(uses, func(u Use) bool { return u.To.Name == key && u.At == Place{Scene: mainScene, Entity: s.id} })
@@ -176,7 +176,7 @@ func TestRenamingWhatOtherScenesUse(t *testing.T) {
 func TestUsesFollowFiles(t *testing.T) {
 	s, _ := withWeapons(t)
 	require.NoError(t, s.NewScene("menu", false))
-	inMain := func() (keys []string) {
+	inMain := func() (keys []api.RefName) {
 		uses, err := s.Uses()
 		require.NoError(t, err)
 		for _, u := range uses {
@@ -188,8 +188,8 @@ func TestUsesFollowFiles(t *testing.T) {
 	}
 	assert.Empty(t, inMain())
 	s.changeFile(`name = "Mover"`, "name = \"Mover\"\nfields = { Holds = \"wand\" }")
-	assert.Equal(t, []string{"wand"}, inMain())
-	assert.Equal(t, []string{"wand"}, inMain())
+	assert.Equal(t, []api.RefName{"wand"}, inMain())
+	assert.Equal(t, []api.RefName{"wand"}, inMain())
 }
 
 // What a placed template has from its template is not a use of its own.

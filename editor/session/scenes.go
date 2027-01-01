@@ -205,7 +205,7 @@ func (s *Session) create(kind api.RefType, name string, contents *scene.Scene) (
 	if err != nil {
 		return paths.NoFile, err
 	}
-	file = filekind.Path(kind, name)
+	file = filekind.Path(kind, api.NewRefName(name))
 	if err := writeNew(file.OnDisk(s.dir), data); errors.Is(err, os.ErrExist) {
 		return paths.NoFile, fmt.Errorf("there is a %s %s already", kind, name)
 	} else if err != nil {

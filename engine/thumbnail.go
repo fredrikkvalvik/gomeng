@@ -116,7 +116,7 @@ func (g *game) withoutScripts(file paths.InGame) ([]scene.EntityData, error) {
 	if filekind.Of(file) != api.RefTemplate {
 		return []scene.EntityData{{ID: scene.NewID(), Name: "Model", Transform: scene.NewTransform(), Components: []scene.ComponentData{
 			{Type: api.Transform3DComponent},
-			{Type: api.ModelComponent, Fields: []api.Field{{Name: api.FileField, Value: api.Value{Kind: api.KindString, String: filekind.NameOf(file)}}}},
+			{Type: api.ModelComponent, Fields: []api.Field{{Name: api.FileField, Value: api.ModelRef{}.RefersTo().Value(filekind.NameOf(file))}}},
 		}}}, nil
 	}
 	t, _, err := g.components.LoadTemplate(g.source, file)

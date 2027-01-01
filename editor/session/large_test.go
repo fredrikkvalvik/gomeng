@@ -17,7 +17,9 @@ import (
 )
 
 // level returns the file of one of the scenes that makeLarge makes.
-func level(i int) paths.InGame { return filekind.Path(api.RefScene, fmt.Sprintf("level-%d", i)) }
+func level(i int) paths.InGame {
+	return filekind.FileOf(api.RefTo[api.SceneRef](fmt.Sprintf("level-%d", i)))
+}
 
 // makeLarge fills a game with as much as a large one could have: 200 scenes with 50
 // entities or placed templates each, 200 templates, and 5000 weapons.

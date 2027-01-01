@@ -66,7 +66,7 @@ func vector(v api.Vec2) api.Value {
 func (g *Game) GoTo(name string) {
 	g.t.Helper()
 	g.now(func(r *run) {
-		file := filekind.Path(api.RefScene, name)
+		file := filekind.FileOf(api.RefTo[api.SceneRef](name))
 		if err := r.runBeside(g.dir, file); err != nil {
 			g.t.Fatal("go to: ", err)
 		}

@@ -23,10 +23,10 @@ func (s *Session) whatIsThere() func(data.Target) bool {
 			return slices.Contains(s.scenes, filekind.Path(to.Kind.What, to.Name))
 		case to.Kind.What == api.RefTemplate:
 			return slices.Contains(s.templates, filekind.Path(to.Kind.What, to.Name))
-		case to.Kind.What == api.RefFont && to.Name == api.PixelFont.String():
+		case to == data.TargetOf(api.PixelFont):
 			return true
 		case to.Kind.What == api.RefModelAnimation:
-			return s.models.Has(os.DirFS(string(s.dir)), api.RefTo[api.ModelAnimationRef](to.Name))
+			return s.models.Has(os.DirFS(string(s.dir)), api.RefTo[api.ModelAnimationRef](string(to.Name)))
 		}
 		_, err := os.Stat(string(filekind.Path(to.Kind.What, to.Name).OnDisk(s.dir)))
 		return !errors.Is(err, fs.ErrNotExist)

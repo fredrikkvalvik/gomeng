@@ -308,7 +308,7 @@ func (p *colorPicker) putBack() bool {
 // none takes the color away.
 func (p *colorPicker) none() {
 	_, start := p.of.value()
-	_ = p.of.change(chosenValue(api.RefKind{}, "", start)) // it shows the error
+	_ = p.of.change(chosenValue(valueOf(""), start)) // it shows the error
 }
 
 // pointed makes one edit of a drag on a pad, as every drag does.

@@ -41,7 +41,7 @@ func TestBlocks(t *testing.T) {
 		{To: Target{Kind: monsters, Name: "ogre"}, Path: api.PathTo("Effects").At(1).Into("Effects").At(0).Into("Monster")},
 	}, References(types, known, fields))
 	assert.Equal(t, []api.Field{effects(summon("bat"), block("repeat", effects(summon("giant"))), block("melt"))},
-		Redirect(types, known, fields, monsters, map[string]string{"ogre": "giant"}))
+		Redirect(types, known, fields, monsters, map[api.RefName]api.RefName{"ogre": "giant"}))
 
 	var problems []string
 	for _, p := range Check(types, []api.DataTable{

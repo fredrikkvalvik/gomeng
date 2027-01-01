@@ -207,7 +207,7 @@ func (p *spritePicker) find() {
 			}
 		}
 		for _, a := range data.Inside(table.Name, e) {
-			add(api.Sprite{Animation: api.RefTo[api.AnimationRef](a.Name)})
+			add(api.Sprite{Animation: api.RefTo[api.AnimationRef](string(a.Name))})
 		}
 		columns, rows := sheet.Grid(picture.size)
 		for frame := range columns * rows {

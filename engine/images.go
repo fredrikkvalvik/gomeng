@@ -89,7 +89,7 @@ func (g *game) reloadImages() {
 		return
 	}
 	for _, file := range changed {
-		if image := api.RefTo[api.ImageRef](filekind.NameOf(file)); g.images.has(image) {
+		if image := api.RefTo[api.ImageRef](string(filekind.NameOf(file))); g.images.has(image) {
 			if err := g.images.read(g.source, image); err != nil {
 				g.logger().Warn("image not reloaded, keeping the old one", "error", err)
 			}

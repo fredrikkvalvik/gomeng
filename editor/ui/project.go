@@ -77,7 +77,7 @@ func (p contents) above(file paths.InGame) (names []string) {
 	if isTemplate(file) {
 		under = p.names.Templates
 	}
-	for title := filekind.NameOf(file); under[title] != "" && !goesInCircles(title, under); {
+	for title := string(filekind.NameOf(file)); under[title] != "" && !goesInCircles(title, under); {
 		title = under[title]
 		names = append(names, title)
 	}
@@ -104,7 +104,7 @@ func projectPane(m *model) fluidui.Element {
 			fluidui.FlexRow(
 				iconButton("outside", "arrow-left", "Show the project", m.showProject),
 				icon,
-				fluidui.Text("").ID("inside").BindText(fluidui.Computed(m.sceneFile, filekind.NameOf)).Weight(600).Truncate().Grow(1),
+				fluidui.Text("").ID("inside").BindText(fluidui.Computed(m.sceneFile, func(file paths.InGame) string { return string(filekind.NameOf(file)) })).Weight(600).Truncate().Grow(1),
 			).Gap(space).Padding(space, space, 0, space).Align(fluidui.AlignCenter).NoShrink(),
 			entityButtons(m),
 		).NoShrink().BindVisible(m.inside),
@@ -419,7 +419,7 @@ func (l *projectList) enter(id string) {
 // and what those are under.
 func projectNodes(p contents, search string) []fluidui.TreeNode {
 	node := func(file paths.InGame, m mark) fluidui.TreeNode {
-		n := fluidui.TreeNode{ID: nodeOf(session.Place{Scene: file}), Text: filekind.NameOf(file), Icon: m.icon}
+		n := fluidui.TreeNode{ID: nodeOf(session.Place{Scene: file}), Text: string(filekind.NameOf(file)), Icon: m.icon}
 		if slices.Contains(p.unsaved, file) {
 			n.Detail = "•"
 		}

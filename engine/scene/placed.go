@@ -185,11 +185,11 @@ func (f filler) fill(doc *Document) (warnings []string) {
 }
 
 func (f filler) template(name string) (*Template, []string, error) {
-	file := filekind.Path(api.RefTemplate, name)
+	file := filekind.FileOf(api.RefTo[api.TemplateRef](name))
 	if at := slices.Index(f.open, file); at >= 0 {
 		names := make([]string, 0, len(f.open))
 		for _, open := range append(slices.Clone(f.open[at:]), file) {
-			names = append(names, filekind.NameOf(open))
+			names = append(names, string(filekind.NameOf(open)))
 		}
 		err := errors.New("the templates hold each other: " + strings.Join(names, ", "))
 		if f.loop != nil {

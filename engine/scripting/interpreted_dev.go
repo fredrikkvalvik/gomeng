@@ -40,6 +40,7 @@ func init() {
 			"NewFieldName":      reflect.ValueOf(api.NewFieldName),
 			"NewTableName":      reflect.ValueOf(api.NewTableName),
 			"NewEntryKey":       reflect.ValueOf(api.NewEntryKey),
+			"NewRefName":        reflect.ValueOf(api.NewRefName),
 			"PathTo":            reflect.ValueOf(api.PathTo),
 		},
 		Vars: map[string]reflect.Value{
@@ -120,6 +121,7 @@ func init() {
 			"Named":             reflect.TypeFor[api.Named](),
 			"RefKind":           reflect.TypeFor[api.RefKind](),
 			"RefType":           reflect.TypeFor[api.RefType](),
+			"RefName":           reflect.TypeFor[api.RefName](),
 			"SheetRef":          reflect.TypeFor[api.SheetRef](),
 			"ActionRef":         reflect.TypeFor[api.ActionRef](),
 			"EntityRef":         reflect.TypeFor[api.EntityRef](),

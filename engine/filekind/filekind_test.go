@@ -21,7 +21,7 @@ func TestOf(t *testing.T) {
 }
 
 func TestNames(t *testing.T) {
-	for file, name := range map[paths.InGame]string{
+	for file, name := range map[paths.InGame]api.RefName{
 		"scenes/main.toml": "main", "scenes/all/global.toml": "all/global", "templates/rock.toml": "rock", "assets/hero.png": "assets/hero.png",
 	} {
 		assert.Equal(t, name, NameOf(file))

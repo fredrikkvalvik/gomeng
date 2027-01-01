@@ -11,6 +11,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
@@ -25,7 +26,7 @@ func (c fileCard) path() string {
 	if c.folder.IsSet() {
 		return string(c.folder)
 	}
-	return c.asset.name
+	return string(c.asset.name)
 }
 
 // name is what the user reads below a card.
@@ -53,9 +54,9 @@ func cardsIn(all []asset, kind api.RefKind, folder paths.InGame, search string) 
 		if a.kind != kind && (kind != anyKind || !a.inFolder()) {
 			continue
 		}
-		below, name := a.name, a.name
+		below, name := string(a.name), string(a.name)
 		if a.inFolder() {
-			file := paths.NewInGame(a.name)
+			file := filekind.Path(a.kind.What, a.name)
 			if !file.IsIn(folder) {
 				continue
 			}
@@ -97,7 +98,7 @@ type fileBrowser struct {
 	kind    *fluidui.Property[api.RefKind]
 	folder  *fluidui.Property[paths.InGame]
 	search  *fluidui.Property[string]
-	current *fluidui.Property[string] // the name that is marked
+	current *fluidui.Property[api.RefName] // the one that is marked
 	shown   fluidui.Ref[[]fileCard]
 }
 
@@ -105,7 +106,7 @@ func newFileBrowser(m *workbench, id string, all fluidui.Ref[[]asset], pick func
 	b := &fileBrowser{
 		m: m, id: id, pick: pick,
 		kind: fluidui.NewProperty(anyKind), folder: fluidui.NewProperty(filekind.AssetDir),
-		search: fluidui.NewProperty(""), current: fluidui.NewProperty(""),
+		search: fluidui.NewProperty(""), current: fluidui.NewProperty(api.NoRefName),
 	}
 	type place struct {
 		kind   api.RefKind
@@ -121,9 +122,9 @@ func newFileBrowser(m *workbench, id string, all fluidui.Ref[[]asset], pick func
 }
 
 // start shows the folder that something is in, with files of a kind.
-func (b *fileBrowser) start(kind api.RefKind, current string) {
+func (b *fileBrowser) start(kind api.RefKind, current api.RefName) {
 	folder := filekind.AssetDir
-	if file := paths.NewInGame(current); slices.ContainsFunc(b.m.files.Get(), func(f session.File) bool { return f.Path == file }) {
+	if file := filekind.Path(kind.What, current); slices.ContainsFunc(b.m.files.Get(), func(f session.File) bool { return f.Path == file }) {
 		folder = file.Folder()
 	}
 	b.kind.Set(kind)
@@ -293,7 +294,7 @@ func (b *fileBrowser) paint(r *fluidui.Renderer, bounds fluidui.Rect, a asset) b
 			b.m.sprites.paint(r, bounds, sprite)
 			return true
 		}
-		a = asset{api.RefKind{What: api.RefImage}, sprite.Image.String()}
+		a = assetOf(data.TargetOf(sprite.Image))
 		if !slices.Contains(b.m.assets.Get(), a) {
 			return false
 		}

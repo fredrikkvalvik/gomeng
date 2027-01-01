@@ -401,7 +401,7 @@ func (f *field) commitChoice(choice string) {
 	f.mu.Lock()
 	start := f.start
 	f.mu.Unlock()
-	f.commit(chosenValue(api.RefKind{}, textOfChoice(choice), start))
+	f.commit(chosenValue(valueOf(textOfChoice(choice)), start))
 }
 
 // clear takes the value away.
