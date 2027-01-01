@@ -1,0 +1,23 @@
+# The project view, files and the finder
+
+## Scenes, entities and scripts
+
+- `project.go` has the project view. `model.inside` says which of its two lists shows: `projectList` with everything in the game, or the `entityTree` of the open scene. While a table is in the middle it is always the first. `projectList.open` is for a click, which only brings a scene into the middle, and `enter` also shows its entities. Whatever else goes somewhere, such as the finder and **Back**, uses `goTo`, which enters.
+- `projectNodes` makes the list from the `contents` of the game. `session.Names` says what scenes and templates are listed under, from `editor.toml`; `section` turns that into a tree. A name that does not exist becomes a group, and what is under itself, after a merge for example, goes to the top.
+- `newscript.go`: the name of a new script is typed in the place of the button Add component. `session.Session.NewScript` makes the file, and remembers in `awaited` which entity gets the script. `giveAwaited` adds it when the game says that it has loaded the script; if the game says that scripts have a mistake, ends, or takes longer than `scriptComesWithin`, nobody gets it any more.
+- `making.go`: something new is a `making`, and has a row in the project list before it exists. The name is typed in a `rowNameField` that lies over that row, because a FluidUI tree has none. `finish` makes it, also when the user goes on to something else. `projectList.register` has the commands for what is in the list, and `thing` turns a node into what they are about.
+- `kinds.go` has the icon and colour of each kind of thing, such as scripts. That of a component is in the catalogue, by the name that Lucide gives it: `EngineTypes` says it for those of the engine, and `script.WithIcon` for those of packages. Without one, it is a box. The colour says if a package brings the component. A FluidUI tree has one colour for a row, so `inkIcons` paints over the icons.
+- `entityTree` in `tree.go` handles searching, renaming and dragging in the list. A name counts when its field loses the focus, and `finishTyping` makes it count too. `matching` keeps what a search finds. `place` turns the row under the pointer into the new parent and the sibling to come before.
+
+## Files
+
+- `files.go` has the `fileBrowser`: the files of a game as cards, with folders and a search. In the main window, `cardThing` gives the cards of sheets and templates the menu that those have elsewhere. `filesPane` is one of the views, and also has sheets and templates, as if those were files. It gets `asset`s, see `reference.go`. What is in no folder, such as an entry or a scene, shows only when its own kind is asked for, so it is never among all files. The session lists the files itself, in its own `files.go`, so that this works while the game does not compile. `hasThumbnail` says which kinds have a picture; the others, and those without one yet, show an icon. The bitmaps are small, because FluidUI keeps every one in memory. See [Thumbnails](05-previews-and-tools.md#thumbnails).
+
+## Going somewhere
+
+- `places.go`: whatever goes somewhere calls `visit` with a `session.Place`. It remembers in the `trail` where the user was, for back and forward, and what was selected there. `goTo` only goes. The path above the middle is there too.
+- `finder.go` goes to anything. It lists everything when it opens, ranks the names itself with `bestMatches`, and gives the FluidUI palette only the best ones. What was open last comes from the trail. While it is open, `model.show` lets it `refresh`, which keeps the highlighted row or takes the one in its place.
+- The finder also does commands to the highlighted row. `perform` is the way in for all of them: `key` calls it for the window, and `workbench.performOver` for the menu bar, which gets shortcuts first on macOS. `shortcut.overText` turns a plain key into one that works while a text has the focus. `legend` makes the line with the keys out of the same commands. Tab puts the commands of the row in the same list, and `goBack` returns from there. Nothing can be asked on top of a dialog, so `model.ask` lets the finder `stepAside`, and it is back after the answer.
+- A command that needs a name `takes` it, such as Rename. Its `do` puts a field where the thing is listed, and `named` gets a name that is typed already. The finder calls only `named`: `askName` makes a field of its search. New scenes, templates and groups get their name in the project list instead, so the finder closes for those.
+
+Previous: [The window of the editor](18-editor-window.md) | Next: [Scenes, previews and gizmos in the editor](20-editor-scene-and-gizmos.md)

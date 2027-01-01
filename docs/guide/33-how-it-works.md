@@ -71,6 +71,6 @@ What you see in the editor is a picture of the running game. The game draws the 
 | `cmd` | The program `gomeng` |
 | `examples` | Games to try and learn from |
 
-To work on the engine itself, continue with [architecture.md](../architecture.md), which goes into detail.
+To work on the engine itself, continue with [Architecture](../architecture/README.md), which goes into detail.
 
 Previous: [Commands and settings](32-commands-and-settings.md) | Next: [All pages](README.md)

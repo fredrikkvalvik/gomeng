@@ -39,7 +39,7 @@ gomeng run
 ## Documentation
 
 - [Guide](docs/guide/README.md): how to make a game, and all commands
-- [Architecture](docs/architecture.md): how the code works
+- [Architecture](docs/architecture/README.md): how the code works
 - [Decisions](docs/decisions.md): what was chosen, and why
 - [Status](docs/status.md): what is done, and known problems
 
