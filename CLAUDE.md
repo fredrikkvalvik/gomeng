@@ -12,7 +12,7 @@ way is wrong, change it everywhere, not just in the new code.
 |---|---|
 | `docs/brief.md` | The original goals and milestones. Do not edit. |
 | `docs/decisions.md` | What we chose and why. Wins over the brief. |
-| `docs/architecture.md` | How the code works now, and which package may import which |
+| `docs/architecture/` | How the code works now. `README.md` is the index: read it, then the pages that the task needs. It also says which package may import which |
 | `docs/status.md` | Where we are, what is next, known problems |
 | `docs/plans/` | Every signed-off plan, numbered, and how it turned out |
 
@@ -28,9 +28,9 @@ way is wrong, change it everywhere, not just in the new code.
 
 Work on one milestone at a time, in iterations. Do not write code before the owner has signed off on a plan for it.
 
-1. **Plan.** Read `status.md`, `architecture.md` and `decisions.md`, then present a plan.
+1. **Plan.** Read `status.md`, `decisions.md`, the index `architecture/README.md` and then the pages of it that the task needs. Then present a plan.
 2. **Sign-off.** Save the approved plan in `docs/plans/` and record new decisions.
-3. **Build.** Do what the plan says, and update `architecture.md` and the guide along with the code.
+3. **Build.** Do what the plan says, and update the pages in `architecture/` and the guide along with the code.
 4. **Review.** The owner tests it. Record their findings and the outcome in the plan and `status.md`.
 
 An iteration is not done until these docs match the code.
