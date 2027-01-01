@@ -12,6 +12,6 @@ var AllSettings = slices.Concat(
 	settings.List{session.CodeCommand, updateUnfocused},
 	layoutSettings(),
 	snapSettings,
-	settings.List{colorWaySetting},
+	colorSettings,
 	session.Settings,
 )

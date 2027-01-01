@@ -15,7 +15,7 @@ import (
 
 // mainFeatures add themselves to the main window. Their order is that of their panels and of what
 // they have in the same place of a bar.
-var mainFeatures = []func(*model){addOverlays, addSnapping, addLog, addExport, addNewProject}
+var mainFeatures = []func(*model){addOverlays, addSnapping, addLog, addExport, addNewProject, addColorWay}
 
 func (m *model) register() {
 	m.setSurface(surface{element: m.middleElement, view: m.middleView, list: treeID})
@@ -92,7 +92,6 @@ func (m *model) register() {
 	m.listen(m.trail.projectOpened)
 	m.listen(m.sheets.projectOpened)
 	m.listen(m.panels.projectOpened)
-	m.listen(m.colorWay.projectOpened)
 
 	m.dialogs = append(m.dialogs, m.questions.open()...)
 	m.dialogs = append(m.dialogs, m.code.open, m.finder.open, m.adding.open)

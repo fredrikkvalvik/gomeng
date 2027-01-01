@@ -46,6 +46,7 @@ const (
 var (
 	colorWays       = []colorWay{rgbaWay, hslaWay}
 	colorWaySetting = settings.New("colors.numbers", rgbaWay, "How a color is written in numbers: rgba or hsla", settings.AnyFile, settings.OneOf(colorWays...))
+	colorSettings   = settings.List{colorWaySetting}
 )
 
 // colorNumbers are the names of the numbers in each way.
@@ -493,6 +494,10 @@ func placeBeside(box fluidui.Rect, width, height float64, view fluidui.Rect) (x,
 	}
 	return inside(x, width, view.X, view.W), inside(y, height, view.Y, view.H)
 }
+
+// addColorWay lets the way to write a color follow the project. The choice itself is in shared,
+// because the picker of every window shows it.
+func addColorWay(m *model) { m.listen(m.colorWay.projectOpened) }
 
 // chosenColorWay is the way that counts in all windows.
 type chosenColorWay struct {
