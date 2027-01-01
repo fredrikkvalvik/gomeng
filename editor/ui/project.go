@@ -2,6 +2,7 @@ package ui
 
 import (
 	"cmp"
+	"math"
 	"reflect"
 	"slices"
 	"strconv"
@@ -221,30 +222,60 @@ func (l *projectList) element() fluidui.Element {
 	return l.withEnterButton(menu, l.nameField())
 }
 
+// enterButton is where the button at the end of a row is in the list, if all of that row is in view.
+type enterButton struct {
+	shown     bool
+	left, top float64
+}
+
 // withEnterButton puts a button at the end of the row of the scene or template in the middle.
 func (l *projectList) withEnterButton(list, nameField fluidui.Element) fluidui.Element {
 	m := l.m
-	const nowhere = -1
-	top := fluidui.NewProperty[float64](nowhere) // of the button in the list, if all of its row is in view
+	place := fluidui.NewProperty(enterButton{})
 	button := iconButton(enterID, lucide.ArrowRight, "Show its entities", func() { l.enter(nodeOf(session.Place{Scene: m.sceneFile.Get()})) }).
-		Absolute(fluidui.Px(0), fluidui.Px(2*space), fluidui.Length{}, fluidui.Length{}).
-		BindVisible(fluidui.Computed(top, func(top float64) bool { return top != nowhere })).
-		WithBeforeLayout(func(_ *fluidui.UI, w *fluidui.Widget) { w.Flex.Top = fluidui.Px(top.Get()) })
+		Absolute(fluidui.Px(0), fluidui.Length{}, fluidui.Length{}, fluidui.Px(0)).
+		BindVisible(fluidui.Computed(place, func(at enterButton) bool { return at.shown })).
+		WithBeforeLayout(func(_ *fluidui.UI, w *fluidui.Widget) {
+			at := place.Get()
+			w.Flex.Left, w.Flex.Top = fluidui.Px(at.left), fluidui.Px(at.top)
+		})
+	button.Widget.PaintControl = paintEnter
 	// The row can move without a new layout: the user scrolls, or folds something.
 	return inFrames(fluidui.FlexColumn(list, button, nameField).Grow(1), func(ui *fluidui.UI) bool {
-		now := float64(nowhere)
+		var now enterButton
 		if at := inMiddle(m.middle.Get(), m.sceneFile.Get()); !at.Table.IsSet() && l.making.Get().kind == nothingNew {
 			row, ok := l.view.RowBounds(nodeOf(at))
 			if view, _ := ui.Bounds(string(projectListID)); ok && row.Y >= view.Y && row.Y+row.H <= view.Y+view.H {
-				now = row.Y - view.Y
+				painted, _ := ui.Bounds(string(projectListID + "::rows")) // leaves room for the scroll bar
+				now = enterButton{shown: true, left: painted.X + painted.W - space - button.Widget.Bounds.W - view.X, top: row.Y - view.Y}
 			}
 		}
-		if now == top.Get() {
+		if now == place.Get() {
 			return false
 		}
-		top.Set(now)
+		place.Set(now)
 		return true
 	}, nil)
+}
+
+// paintEnter paints the button as a part of its row: an arrow without a box, which is faint until the
+// pointer or the keyboard is on it.
+func paintEnter(r *fluidui.Renderer, w *fluidui.Widget, s fluidui.ControlState) bool {
+	ink := r.Theme.MutedForeground
+	if s.Hovered || s.Focused {
+		ink = r.Theme.Foreground
+	}
+	b := w.Bounds
+	// A long name ends before the arrow: this is the color of a selected row, inside of its border.
+	// Edges between two pixels would show.
+	left, right := math.Ceil(b.X), math.Floor(b.X+b.W-3)
+	behind := fluidui.Rect{X: left, Y: math.Ceil(b.Y + 3), W: right - left, H: b.H - 6}
+	r.Fill(behind, 0, r.Theme.Background)
+	r.Fill(behind, 0, r.Theme.Selected())
+	// It fails only for an icon that does not exist.
+	_ = r.DrawIcon(fluidui.Rect{X: b.X + (b.W-markSize)/2, Y: b.Y + (b.H-markSize)/2, W: markSize, H: markSize}, lucide.ArrowRight,
+		fluidui.IconOptions{Color: ink, StrokeWidth: 1.75, AbsoluteStrokeWidth: true})
+	return true
 }
 
 func (l *projectList) show(nodes []fluidui.TreeNode) error {
