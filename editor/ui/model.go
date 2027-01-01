@@ -78,7 +78,6 @@ type model struct {
 	exporting exporting
 	creating  newProject
 	overlays  overlays
-	logFilter logFilter
 	browser   *fileBrowser
 	finder    *finder
 
@@ -97,6 +96,7 @@ type model struct {
 	sheets    *sheetEditor
 
 	panelTables map[api.TableName]*dataTable // those that a panel shows; for the UI thread only
+	statusItems []func() fluidui.Element     // see addStatus
 
 	// The mu of the workbench guards these, and what the scene view keeps about the same entity.
 	state    *protocol.EntityState // what the rows show while no table is open
@@ -120,7 +120,6 @@ func newModel() *model {
 		search:      fluidui.NewProperty(""),
 		panelTables: map[api.TableName]*dataTable{},
 	}
-	m.logFilter = newLogFilter(m.logged)
 	m.thumbnails = newThumbnails(func() {
 		for _, w := range m.workbenches() {
 			w.wake()

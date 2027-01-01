@@ -13,6 +13,10 @@ import (
 // This file makes the main workbench: the one for the scene. It registers what it has with the
 // same building blocks as any other window: a surface, panels and commands.
 
+// mainFeatures add themselves to the main window. Their order is that of their panels and of what
+// they have in the status bar.
+var mainFeatures = []func(*model){addLog}
+
 func (m *model) register() {
 	m.setSurface(surface{element: m.middleElement, view: m.middleView, list: treeID})
 
@@ -21,7 +25,9 @@ func (m *model) register() {
 	m.addPanel(panelView{name: inspectorView, title: "Inspector", content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.above(inspector(m.workbench)) }})
 	m.addPanel(panelView{name: previewView, title: "Preview", home: bottomPanel, content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.element(m.shownEntry.large) }})
 	m.addPanel(panelView{name: filesView, title: "Files", controls: func() []fluidui.Element { return filesControls(m.browser) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(m.browser) }})
-	m.addPanel(panelView{name: logView, title: "Log", home: bottomPanel, controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }})
+	for _, add := range mainFeatures {
+		add(m)
+	}
 	m.panels.also(fluidui.Computed(m.tables, func(tables []session.Table) (views []panelView) {
 		for _, t := range tables {
 			if t.Name != api.SettingsTable {
@@ -140,12 +146,18 @@ func toolbar(m *model) fluidui.Element {
 	}, slices.Concat(viewSwitch(m.panel), snapControls(m.panel))...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
 }
 
+// addStatus puts something in the status bar, between what the game does and the buttons for the
+// panels. Only the main window has one.
+func (m *model) addStatus(element func() fluidui.Element) {
+	m.statusItems = append(m.statusItems, element)
+}
+
 func statusBar(m *model) fluidui.Element {
-	return fluidui.FlexRow(
-		fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11).Grow(1),
-		fluidui.Button("").ID("log-button").BindText(m.logTitle).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(func() { m.panels.toggleView(logView) }).BindVisible(m.hasProject),
-		panelButtons(m.workbench),
-	).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).NoShrink()
+	items := []fluidui.Element{fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11).Grow(1)}
+	for _, item := range m.statusItems {
+		items = append(items, item())
+	}
+	return fluidui.FlexRow(append(items, panelButtons(m.workbench))...).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).NoShrink()
 }
 
 // middleElement is what is between the panels: the scene, or a table and the sheet that is

@@ -65,3 +65,23 @@ Each is a commit. What the user sees stays the same.
 4. Snapping, the overlays and the other features, one at a time.
 
 The long list of what the window asks the session to do, `controls`, can then be split by subject.
+
+## Outcome
+
+**Step 1, 2027-01-01.** `editor/ui/events.go` has `listen`, `send` and `inBackground`. Nine parts of the window listen to `ProjectOpened`, each in its own file, and `switchTo` no longer knows them.
+
+- The order of the nine does not matter, because each is about its own things only.
+- `switchTo` works in a goroutine, so it hands the event to the thread of the window and does not wait for that. What has to be true before, such as which session counts, is done first.
+- What is wrong is in the log of the editor as an error, and in the terminal. That a listener is slow is only in the terminal.
+- `inBackground` is for opening the code of a script, which did this by hand, without looking if the project was still the same. An export and the dialogs of the system keep goroutines of their own, because their result counts in any case.
+
+**Step 2, 2027-01-01.** `menuSection` in `editor/ui/commands.go` has the twelve sections. The menus of the main window and of both kinds of other windows, and the order in the finder, are the same as before. `menus_test.go` keeps them so.
+
+- What the system has in the menus, **Open Recent** and the lines around the overlays are still in `menuBar`.
+- The menus for an entity and for an entry have no sections, because their commands belong to a kind of thing.
+
+**Step 3, 2027-01-01.** The log adds itself. All that it is, is in `log.go`, and one line in each of two lists puts it in the windows.
+
+- There is no single type `feature`. One for the main window gets the `model`, and one for a workbench of a game gets the `workbench` and the main window. So what needs the status bar cannot end up in a window without one.
+- The log has no commands in the menus, as before.
+- What the windows show of the log is the same in all of them, so it is in `shared`, and `NewWindow` connects it to the session.

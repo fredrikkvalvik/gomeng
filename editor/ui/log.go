@@ -12,23 +12,48 @@ import (
 )
 
 const (
-	logID      elementID = "log-lines"
-	clearLogID elementID = "log-clear"
+	logView viewName = "log"
+
+	logID       elementID = "log-lines"
+	clearLogID  elementID = "log-clear"
+	problemsID  elementID = "log-problems"
+	logButtonID elementID = "log-button"
 )
 
-// logFilter decides which lines of the log show.
-type logFilter struct {
+// addLog adds the log to the main window: a panel, and a button for that in the status bar.
+func addLog(m *model) {
+	addLogPanel(m.workbench, m)
+	m.addStatus(func() fluidui.Element {
+		return fluidui.Button("").ID(string(logButtonID)).BindText(m.log.title).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).
+			OnClick(func() { m.panels.toggleView(logView) }).BindVisible(m.hasProject)
+	})
+}
+
+// addLogPanel is all that the workbenches of a game have of the log. main has the entities that
+// its lines are about.
+func addLogPanel(w *workbench, main *model) {
+	w.addPanel(panelView{
+		name: logView, title: "Log", home: bottomPanel,
+		controls: func() []fluidui.Element { return logControls(w.log) },
+		content:  func(*fluidui.UI) fluidui.Element { return logList(main) },
+	})
+}
+
+// shownLog is what the windows show of the log: all of them the same.
+type shownLog struct {
+	lines        *fluidui.Property[[]session.LogLine]
+	title        fluidui.Ref[string]
 	onlyProblems *fluidui.Property[bool]
-	shown        fluidui.Ref[[]session.LogLine]
+	shown        fluidui.Ref[[]session.LogLine] // what is left of the lines then
+	clear        func()
 }
 
-func newLogFilter(all fluidui.Ref[[]session.LogLine]) logFilter {
-	onlyProblems := fluidui.NewProperty(false)
-	return logFilter{onlyProblems: onlyProblems, shown: fluidui.Computed2(all, onlyProblems, filterLog)}
+func newShownLog() *shownLog {
+	l := &shownLog{lines: fluidui.NewProperty([]session.LogLine(nil)), onlyProblems: fluidui.NewProperty(false)}
+	l.title = fluidui.Computed(l.lines, logTitle)
+	l.shown = fluidui.Computed2(l.lines, l.onlyProblems, filterLog)
+	return l
 }
-
-// showLog takes over the lines of the log.
-func (m *model) showLog(lines []session.LogLine) { m.logged.Set(lines) }
 
 func isProblem(line session.LogLine) bool { return line.Level >= slog.LevelWarn }
 
@@ -65,13 +90,11 @@ func logTitle(lines []session.LogLine) string {
 	}
 }
 
-func (m *model) clearLog() { m.emptyLog() }
-
-func logControls(m *model) []fluidui.Element {
+func logControls(l *shownLog) []fluidui.Element {
 	return []fluidui.Element{
 		fluidui.Text("Only problems").Muted().Truncate(),
-		fluidui.Switch().ID("log-problems").AccessibleName("Only problems").BindChecked(m.logFilter.onlyProblems),
-		iconButton(clearLogID, lucide.Trash, "Clear the log", m.clearLog),
+		fluidui.Switch().ID(string(problemsID)).AccessibleName("Only problems").BindChecked(l.onlyProblems),
+		iconButton(clearLogID, lucide.Trash, "Clear the log", l.clear),
 	}
 }
 
@@ -89,7 +112,7 @@ func logList(m *model) fluidui.Element {
 			m.openNamed(line.Text)
 			return nil
 		}).ID(string(logID)).Grow(1)
-	return followEnd(list, m.logFilter.shown, rows)
+	return followEnd(list, m.log.shown, rows)
 }
 
 // followEnd gives a list the lines, in rows. If it shows the end, it keeps

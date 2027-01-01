@@ -111,6 +111,18 @@ func (p *panels) also(more fluidui.Ref[[]panelView]) {
 	p.views = fluidui.Computed(more, func(more []panelView) []panelView { return slices.Concat(p.fixed, more) })
 }
 
+// before adds views that come and go, before the others. Each view gets the next place in turn, also
+// one from addPanel that has a home.
+func (p *panels) before(more fluidui.Ref[[]panelView]) {
+	p.views = fluidui.Computed(more, func(more []panelView) []panelView {
+		all := slices.Concat(more, p.fixed)
+		for i := range all {
+			all[i].home = panelNames[i%len(panelNames)]
+		}
+		return all
+	})
+}
+
 // change makes a new layout of the one there is, and remembers it.
 func (p *panels) change(how func(*layout)) {
 	l := p.layout.Get()

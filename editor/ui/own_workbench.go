@@ -22,6 +22,10 @@ const (
 	ownWidth  = 25     // how wide the panels at the sides are at first
 )
 
+// ownFeatures add themselves to every workbench that a game has, see mainFeatures. They also get the
+// main window.
+var ownFeatures = []func(w *workbench, main *model){addLogPanel}
+
 // registerOwn gives the window the panels of a workbench of the game, and then those that
 // every one has. Without a preview, the Inspector is in the middle.
 func (w *entryWorkbench) registerOwn(m *model, name string) {
@@ -34,23 +38,19 @@ func (w *entryWorkbench) registerOwn(m *model, name string) {
 		m.ui.Load().Post(func() { m.openCard(a) })
 	})
 	files.drags = true
-	always := []panelView{
-		{name: filesView, title: "Files", controls: func() []fluidui.Element { return filesControls(files) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(files) }},
-		{name: logView, title: "Log", controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }},
-	}
 	if w.shownEntry.inMiddle {
-		always = append([]panelView{w.inspectorPanel()}, always...)
+		w.addPanel(w.inspectorPanel())
+	}
+	w.addPanel(panelView{name: filesView, title: "Files", controls: func() []fluidui.Element { return filesControls(files) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(files) }})
+	for _, add := range ownFeatures {
+		add(w.workbench, m)
 	}
 	// The game can get other panels while the window is open.
-	w.panels.also(fluidui.Computed(w.tables, func(tables []session.Table) (views []panelView) {
+	w.panels.before(fluidui.Computed(w.tables, func(tables []session.Table) (views []panelView) {
 		if own := tableIn(tables, w.of.Table).Workbench; own != nil {
 			for _, name := range own.Panels {
 				views = append(views, w.ownPanel(name))
 			}
-		}
-		views = append(views, always...)
-		for i := range views {
-			views[i].home = panelNames[i%len(panelNames)]
 		}
 		return views
 	}))

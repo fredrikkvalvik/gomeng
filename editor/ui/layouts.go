@@ -10,15 +10,14 @@ import (
 // of a view that the game no longer has.
 type viewName string
 
-// The views that are always there. There are also some for the data and for the workbenches of the
-// game.
+// The views that windows have by themselves. A feature has the names of its own, and there are also
+// some for the data and for the workbenches of the game.
 const (
 	noView        viewName = ""
 	projectView   viewName = "project"
 	inspectorView viewName = "inspector"
 	filesView     viewName = "files"
 	previewView   viewName = "preview"
-	logView       viewName = "log"
 )
 
 // panel is what the user has made of a panel around the middle of a window.

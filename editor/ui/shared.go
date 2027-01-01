@@ -27,7 +27,6 @@ type shared struct {
 	newGamesIn     func() paths.OnDisk          // where the last one went
 	makeGame       func(parent paths.OnDisk, name string) (dir paths.OnDisk, note string, err error)
 	showFolder     func(dir paths.OnDisk) error // outside the editor
-	emptyLog       func()
 	settingsOf     func(dir paths.OnDisk) settings.Settings
 	note           func(text string) // puts a line in the log
 	fault          func(text string) // the same for what is wrong in the editor itself
@@ -58,8 +57,6 @@ type shared struct {
 	playing  *fluidui.Property[bool]
 	canPlay  fluidui.Ref[bool]
 	entities *fluidui.Property[[]session.Entity]
-	logged   *fluidui.Property[[]session.LogLine]
-	logTitle fluidui.Ref[string]
 
 	// The files of the project.
 	dir           *fluidui.Property[paths.OnDisk] // the whole path
@@ -79,6 +76,7 @@ type shared struct {
 	thumbnails *thumbnails
 	code       *codeOpener
 	colorWay   *chosenColorWay
+	log        *shownLog
 }
 
 func newShared() *shared {
@@ -92,7 +90,6 @@ func newShared() *shared {
 		stopped:       fluidui.NewProperty(false),
 		playing:       fluidui.NewProperty(false),
 		entities:      fluidui.NewProperty([]session.Entity(nil)),
-		logged:        fluidui.NewProperty([]session.LogLine(nil)),
 		dir:           fluidui.NewProperty(paths.Nowhere),
 		project:       fluidui.NewProperty(contents{}),
 		scenes:        fluidui.NewProperty([]paths.InGame(nil)),
@@ -106,6 +103,7 @@ func newShared() *shared {
 		unsavedScenes: fluidui.NewProperty([]paths.InGame(nil)),
 		code:          newCodeOpener(),
 		colorWay:      newChosenColorWay(),
+		log:           newShownLog(),
 		toFront:       func() {},
 		showMenu:      func() {},
 		chosenUpdates: fluidui.NewProperty(false),
@@ -113,7 +111,6 @@ func newShared() *shared {
 	}
 	s.hasProject = fluidui.Computed(s.noProject, func(none bool) bool { return !none })
 	s.canPlay = fluidui.Computed(s.playing, func(playing bool) bool { return !playing })
-	s.logTitle = fluidui.Computed(s.logged, logTitle)
 	s.projectName = fluidui.Computed(s.dir, func(dir paths.OnDisk) string { return string(dir.Base()) })
 	var none controls = noProject{}
 	s.current.Store(&none)
