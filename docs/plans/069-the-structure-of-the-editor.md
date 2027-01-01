@@ -54,3 +54,7 @@ Every search uses `hasWords` in `editor/ui/words.go`. The entity list, the proje
 Better: the color picker, the panels and snapping do not use the session any more, the names and the format of the editor's files are known in one package, and its tests take half a second. Worse: what scenes are listed under and the overlays are now each in two files, and most of the window imports one more package.
 
 Of the last 100 commits in `editor/session`, 4 would have been in the settings only, 87 in the rest only, and 9 in both. A new setting still touches the window too. If steps 4 and 7 follow is for the owner to decide.
+
+**Step 5, 2027-01-01.** `window.go` went from 742 to 259 lines and has only how the window connects to the computer. `model.go` went from 405 to 210. New files are `rows.go` for how the rows of a form look, `entityform.go` for the form of the selected entity, and `questions.go` for the dialogs that need an answer. The rest went to files that were there. `model` has 39 fields, before 50: the questions, the overlays, the filter of the log and the open sheet are with their subject. Nothing that the user sees has changed.
+
+Of the last 100 commits that changed one of the two files, about 67 would still do so. 29 of them changed `controls`, the list of what the window asks of the session, and 31 `newModel`. A feature with a new session method or a new part of the main window still has its line there.
