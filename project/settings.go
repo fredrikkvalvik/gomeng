@@ -58,7 +58,7 @@ func moveSettings(dir string) (moved bool, err error) {
 	}
 	settings, err := settingsInCode(dir)
 	if err != nil {
-		return false, nil // HasSettings says what to do
+		return false, nil //nolint:nilerr // HasSettings says what to do
 	}
 	text, err := data.EncodeSettings(settings)
 	if err != nil {

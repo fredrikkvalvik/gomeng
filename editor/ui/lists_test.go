@@ -44,6 +44,7 @@ func deep(v api.Value) any {
 			all = append(all, deep(item))
 		}
 		return all
+	default:
 	}
 	all := map[string]any{}
 	for _, f := range v.Fields {

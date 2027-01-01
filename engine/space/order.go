@@ -81,6 +81,7 @@ func inFront(a, b through, c Camera) bool {
 			return false
 		case on:
 			return a.at > b.at
+		case across: // it says nothing
 		}
 	}
 	if a.flat {
@@ -89,6 +90,7 @@ func inFront(a, b through, c Camera) bool {
 			return false
 		case behind:
 			return true
+		case across, on: // it says nothing
 		}
 	}
 	return a.far < b.far

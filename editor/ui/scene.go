@@ -202,24 +202,6 @@ func equal[T comparable](a, b *T) bool { return a == b || a != nil && b != nil &
 // rest asks for no more pictures, until the panel is painted again.
 func (p *scenePanel) rest() { p.ask(fluidui.Rect{}, 1) }
 
-// place puts a picture in the middle of the panel.
-func place(picture *protocol.Picture, width, height, density float64) placedPicture {
-	if picture == nil {
-		return placedPicture{}
-	}
-	w, h := float64(picture.Size.X), float64(picture.Size.Y)
-	fit := min(width/w, height/h)
-	if math.Abs(fit*density-1) < 0.02 {
-		fit = 1 / density // made for this size, so every pixel stays sharp
-	}
-	whole := func(at float64) float64 { return math.Round(at*density) / density }
-	return placedPicture{
-		bounds: fluidui.Rect{X: whole((width - w*fit) / 2), Y: whole((height - h*fit) / 2), W: w * fit, H: h * fit},
-		scale:  fit * picture.Scale,
-		pan:    picture.Corner,
-	}
-}
-
 // areaOf returns where a picture is, which can be of a moment before.
 func (s placedPicture) areaOf(picture *protocol.Picture, density float64) fluidui.Rect {
 	x, y := s.fromScreen(picture.Corner)

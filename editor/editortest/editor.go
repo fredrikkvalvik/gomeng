@@ -195,10 +195,10 @@ func (e *Editor) settle() {
 }
 
 // frame is a frame after the user did something in the window.
-func (e *Editor) frame() bool {
+func (e *Editor) frame() {
 	e.t.Helper()
 	e.at.due = max(e.at.due, 1)
-	return e.pass()
+	e.pass()
 }
 
 // pass lets a sixtieth of a second pass, in which the windows that have a reason draw a

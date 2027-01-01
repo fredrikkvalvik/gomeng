@@ -166,7 +166,7 @@ func (e *Editor) Type(text string) {
 	e.t.Helper()
 	e.step("type %q", text)
 	e.needFront()
-	if _, ok := e.focusedField(); !ok {
+	if !e.IsTyping() {
 		e.fail("type %q: nothing that has the focus takes text", text)
 	}
 	e.ui.TextInput(text)
@@ -267,7 +267,7 @@ func (s *Scope) Fill(target any, text string) {
 	}
 	time.Sleep(clickTime)
 	e.settle()
-	if _, ok := e.focusedField(); !ok {
+	if !e.IsTyping() {
 		e.fail("fill %s: it does not take text", targetOf(target).text)
 	}
 	e.key("cmd+a")
@@ -297,17 +297,7 @@ func (s *Scope) IsSelected(target any) bool {
 
 // IsTyping says if what has the focus takes text.
 func (e *Editor) IsTyping() bool {
-	_, is := e.focusedField()
-	return is
-}
-
-func (e *Editor) focusedField() (node, bool) {
-	nodes := e.inView()
-	at := slices.IndexFunc(nodes, func(n node) bool { return n.Focused && n.Text != nil && !n.Text.ReadOnly })
-	if at < 0 {
-		return node{}, false
-	}
-	return nodes[at], true
+	return slices.ContainsFunc(e.inView(), func(n node) bool { return n.Focused && n.Text != nil && !n.Text.ReadOnly })
 }
 
 // Choose opens a list of choices, or a dialog with them, and picks one. In a dialog, None is
@@ -323,8 +313,8 @@ func (s *Scope) Choose(target any, choice string) {
 	}
 	time.Sleep(clickTime)
 	e.settle()
-	if _, isDialog := e.dialog(); isDialog && !e.Sees(named(choice)) {
-		if _, searches := e.focusedField(); searches {
+	if e.isInDialog() && !e.Sees(named(choice)) {
+		if e.IsTyping() {
 			// It is in a folder, or too far down. A search does not look at the ending of a file.
 			e.ui.TextInput(strings.TrimSuffix(choice, path.Ext(choice)))
 			e.settle()
@@ -335,14 +325,9 @@ func (s *Scope) Choose(target any, choice string) {
 	e.settle()
 }
 
-// dialog returns the node of the open dialog, if there is one.
-func (e *Editor) dialog() (node, bool) {
-	nodes := e.inView()
-	at := slices.IndexFunc(nodes, func(n node) bool { return n.Modal })
-	if at < 0 {
-		return node{}, false
-	}
-	return nodes[at], true
+// isInDialog says if a dialog is open.
+func (e *Editor) isInDialog() bool {
+	return slices.ContainsFunc(e.inView(), func(n node) bool { return n.Modal })
 }
 
 // Value returns the text of a field, or "on" or "off" for a switch or a button that stays down.

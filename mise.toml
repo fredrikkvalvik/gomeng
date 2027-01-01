@@ -1,5 +1,6 @@
 [tools]
 go = "1.27.2"
+golangci-lint = "2.16.0"
 "go:github.com/wailsapp/wails/v3/cmd/wails3" = "3.2.0"
 
 # Games need no C compiler: raylib comes as a finished library. Only the editor is made
@@ -69,16 +70,22 @@ case ":$PATH:" in *":$folder:"*) ;; *) echo "$folder is not in PATH" ;; esac
 '''
 
 [tasks.lint]
-description = "Check formatting, and run go vet and our own checker in both modes"
+description = "Check formatting and look for mistakes, in both modes"
 run = [
-  'files=$(gofmt -l docs engine editor packages project protocol cmd examples); if [ -n "$files" ]; then echo "not formatted: $files"; exit 1; fi',
-  "go vet {{vars.engine}}",
-  "go vet -tags dev {{vars.engine}}",
-  "CGO_ENABLED=1 go vet {{vars.editor}}",
-  # With another tool, go vet leaves out its own checks.
+  "CGO_ENABLED=1 golangci-lint run ./...",
+  "CGO_ENABLED=1 golangci-lint run --build-tags dev ./...",
+  # Our own checker, for values without a type of their own.
   'go vet -vettool="$(go tool -n typedvalues)" {{vars.engine}}',
   'go vet -vettool="$(go tool -n typedvalues)" -tags dev {{vars.engine}}',
   'CGO_ENABLED=1 go vet -vettool="$(go tool -n typedvalues)" {{vars.editor}}',
+]
+
+[tasks.fix]
+description = "Format the code and repair what the linters can"
+env = { CGO_ENABLED = "1" }
+run = [
+  "golangci-lint run --fix ./...",
+  "golangci-lint run --fix --build-tags dev ./...",
 ]
 
 [tasks.test]

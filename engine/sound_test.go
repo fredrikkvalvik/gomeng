@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -117,7 +118,7 @@ func TestSoundsOfSystems(t *testing.T) {
 	for _, s := range []*singer{one, two} {
 		all, err := newSystems([]api.Loader{script.NewLoader(func() *singer { return s })})
 		require.NoError(t, err)
-		g.systems = append(g.systems[:len(g.systems):len(g.systems)], all...)
+		g.systems = append(slices.Clip(g.systems), all...)
 	}
 	g.step(0.1)
 	assert.Empty(t, g.sounds.voices, "previews only call step")

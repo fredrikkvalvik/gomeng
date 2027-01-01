@@ -70,6 +70,7 @@ func Lay(text string, face Face, align Align, spacing float64) (letters []Letter
 			x = -face.width(line) / 2
 		case End:
 			x = -face.width(line)
+		case Start: // as it is
 		}
 		letters = face.lay(letters, line, x, y)
 		y += spacing

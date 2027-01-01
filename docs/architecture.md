@@ -56,7 +56,7 @@ Imports only go down these layers. Everything is one Go module, so the editor an
 
 What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts, unless it calls `script.Compile`.
 
-`cmd/typedvalues` checks the rules of [plan 068](plans/068-typed-values.md) in the files and folders of its list `following`. `go vet` runs it as a tool of this module, once more after its own checks, and remembers what it said about a package until that changes. A type for text that people read or write has the comment `//gomeng:text`, and takes any text. A constructor of `T` is a function called `NewT`, `MustT` or `ParseT` that returns one.
+`cmd/typedvalues` checks the rules of [plan 068](plans/068-typed-values.md) in the files and folders of its list `following`. `go vet` runs it as a tool of this module, after `golangci-lint`, and remembers what it said about a package until that changes. A type for text that people read or write has the comment `//gomeng:text`, and takes any text. A constructor of `T` is a function called `NewT`, `MustT` or `ParseT` that returns one.
 
 `gametest` is made of `engine.Stage`, a game that only goes on when it is told to. The tests of one game share its loaded scripts, because loading them takes half a second in a dev build. Pictures need a window and the main thread, so `gametest.Main` runs the tests with `window.Beside`: it keeps a hidden window on the main thread, and `window.Do` hands it what draws.
 

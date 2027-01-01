@@ -204,6 +204,7 @@ func (v textVisual) area() scene.Rect {
 		area.Min.X, area.Max.X = 0, width
 	case letters.End:
 		area.Min.X, area.Max.X = -width, 0
+	case letters.Center: // as it is
 	}
 	return area
 }
@@ -231,6 +232,7 @@ func alignOf(align api.TextAlign) letters.Align {
 		return letters.Start
 	case api.TextRight:
 		return letters.End
+	case api.TextCenter:
 	}
 	return letters.Center
 }

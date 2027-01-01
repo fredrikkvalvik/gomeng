@@ -76,6 +76,7 @@ func Snapped(target *graphics.Target, img *graphics.Image, place scene.Matrix, t
 		blending = graphics.Mixed
 	case Pixels:
 		blending, out = graphics.Copied, api.Vec2{}
+	case Crisp: // as it is
 	}
 	quads := make([]graphics.Quad, 0, len(pieces))
 	for _, p := range pieces {

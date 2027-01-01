@@ -103,7 +103,7 @@ func (s *Scope) Choices(target any) (names []string) {
 	for _, n := range e.menuItems() {
 		names = append(names, n.Name)
 	}
-	if _, isDialog := e.dialog(); isDialog && len(names) == 0 {
+	if e.isInDialog() && len(names) == 0 {
 		names = e.Cards()
 	}
 	if len(names) == 0 {

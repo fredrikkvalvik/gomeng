@@ -236,6 +236,7 @@ func plain(v api.Value) any {
 		return v.Float
 	case api.KindString, api.KindEntity:
 		return v.String
+	default:
 	}
 	return v
 }

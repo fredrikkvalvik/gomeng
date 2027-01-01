@@ -48,6 +48,7 @@ func (k TowerKind) reach() float64 {
 		return k.Range
 	case bursts:
 		return k.Splash
+	case blocks:
 	}
 	return 0
 }

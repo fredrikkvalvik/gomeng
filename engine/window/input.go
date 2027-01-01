@@ -52,10 +52,10 @@ var buttons = map[rl.MouseButton]api.Key{
 
 func init() {
 	for i := range int32(26) {
-		keys[rl.KeyA+i] = api.Key(rune('A' + i))
+		keys[rl.KeyA+i] = api.Key('A' + i)
 	}
 	for i := range int32(10) {
-		digit := api.Key(rune('0' + i))
+		digit := api.Key('0' + i)
 		keys[rl.KeyZero+i], keys[rl.KeyKp0+i] = "Digit"+digit, "Numpad"+digit
 	}
 }

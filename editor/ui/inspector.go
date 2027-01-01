@@ -95,6 +95,7 @@ func (k rowKind) numbers() int {
 		return 2
 	case vector3Row:
 		return 3
+	default:
 	}
 	return 0
 }
@@ -167,6 +168,7 @@ func kindOf(v api.Value) rowKind {
 		if len(v.List) > 0 && !slices.ContainsFunc(v.List, func(v api.Value) bool { return !isWord(v) }) {
 			return wordsRow
 		}
+	default:
 	}
 	return readOnlyRow
 }

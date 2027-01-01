@@ -238,6 +238,7 @@ func fitsCell(shape api.Shape) bool {
 	switch kindOfShape(shape) {
 	case stringRow, wordsRow, intRow, floatRow, boolRow, choiceRow, referenceRow, colorRow:
 		return true
+	default:
 	}
 	return false
 }
@@ -287,6 +288,7 @@ func (g *entryGrid) makeEditable(column *fluidui.DataGridColumn, f api.FieldShap
 			g.m.ui.Load().Post(func() { g.pickColor(key, f.Name) })
 			return fluidui.Element{} // so no editor opens
 		}
+	default:
 	}
 }
 

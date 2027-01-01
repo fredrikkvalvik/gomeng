@@ -2,6 +2,7 @@ package soundfile
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -41,7 +42,7 @@ func (o *ogg) read(from int64, into []frame) error {
 	n := 0
 	for n < len(samples) {
 		more, err := o.reader.Read(samples[n:])
-		if n += more; err == io.EOF {
+		if n += more; errors.Is(err, io.EOF) {
 			break // a file that is shorter than it says is silent at the end
 		} else if err != nil {
 			return err

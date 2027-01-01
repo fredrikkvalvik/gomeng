@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -25,13 +26,17 @@ func TestChoose(t *testing.T) {
 
 func TestProcessorTimes(t *testing.T) {
 	const work = 30 * time.Millisecond
+	begin := time.Now()
 	before, _, err := processorTimes()
 	require.NoError(t, err)
-	for end := time.Now().Add(2 * work); time.Now().Before(end); {
+	// How much of a processor this gets depends on what else the computer does.
+	for used := time.Duration(0); used < work; {
+		require.Less(t, time.Since(begin), 10*time.Second, "work does not count")
+		after, _, err := processorTimes()
+		require.NoError(t, err)
+		used = after - before
 	}
-	after, _, err := processorTimes()
-	require.NoError(t, err)
-	assert.Greater(t, after-before, work)
+	assert.GreaterOrEqual(t, time.Since(begin)*time.Duration(runtime.NumCPU()), work, "more than there was")
 }
 
 // Nothing else builds the game.
