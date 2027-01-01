@@ -202,7 +202,7 @@ While a [window](11-menus.md#panels-and-windows) is open, only its own scripts h
 
 **The names of keys.** Letters are `A` to `Z`, digits `Digit0` to `Digit9`, and others are `Space`, `Enter`, `Escape`, `Tab`, `Shift`, `ArrowLeft` and so on. Capital letters matter. A key is named by its place on an American keyboard, so W, A, S and D are next to each other for everyone. The buttons of the mouse are keys too: `MouseLeft`, `MouseRight` and `MouseMiddle`.
 
-A script can also ask for a certain key: `input.KeyHeld(ctx, script.KeyShift)`, and `pressed.Key` in the message. If `KeyHeld` gets a name that no key has, the script stops.
+A script can also ask for a certain key: `input.KeyHeld(ctx, script.KeyShift)`, and `pressed.Key` in the message. Every key has such a name in the package `script`: `KeyC` for C, `KeyDigit1` for the digit 1, and `KeyLeft` for the left arrow. If `KeyHeld` gets a name that no key has, the script stops.
 
 ## Try it: another key to fly
 

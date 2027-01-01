@@ -25,39 +25,39 @@ var input Input
 // keys are the names of the keys that raylib knows. A key is named by its place on an
 // American keyboard.
 var keys = map[int32]api.Key{
-	rl.KeyLeft: "ArrowLeft", rl.KeyRight: "ArrowRight", rl.KeyUp: "ArrowUp", rl.KeyDown: "ArrowDown",
-	rl.KeyEnter: "Enter", rl.KeySpace: "Space", rl.KeyEscape: "Escape", rl.KeyTab: "Tab", rl.KeyBackspace: "Backspace",
-	rl.KeyInsert: "Insert", rl.KeyDelete: "Delete", rl.KeyHome: "Home", rl.KeyEnd: "End", rl.KeyPageUp: "PageUp", rl.KeyPageDown: "PageDown",
-	rl.KeyCapsLock: "CapsLock", rl.KeyScrollLock: "ScrollLock", rl.KeyNumLock: "NumLock", rl.KeyPrintScreen: "PrintScreen", rl.KeyPause: "Pause", rl.KeyKbMenu: "ContextMenu",
-	rl.KeyLeftShift: "ShiftLeft", rl.KeyRightShift: "ShiftRight", rl.KeyLeftControl: "ControlLeft", rl.KeyRightControl: "ControlRight",
-	rl.KeyLeftAlt: "AltLeft", rl.KeyRightAlt: "AltRight", rl.KeyLeftSuper: "MetaLeft", rl.KeyRightSuper: "MetaRight",
-	rl.KeyGrave: "Backquote", rl.KeyMinus: "Minus", rl.KeyEqual: "Equal", rl.KeyLeftBracket: "BracketLeft", rl.KeyRightBracket: "BracketRight", rl.KeyBackSlash: "Backslash",
-	rl.KeySemicolon: "Semicolon", rl.KeyApostrophe: "Quote", rl.KeyComma: "Comma", rl.KeyPeriod: "Period", rl.KeySlash: "Slash",
-	rl.KeyKpDecimal: "NumpadDecimal", rl.KeyKpDivide: "NumpadDivide", rl.KeyKpMultiply: "NumpadMultiply", rl.KeyKpSubtract: "NumpadSubtract",
-	rl.KeyKpAdd: "NumpadAdd", rl.KeyKpEnter: "NumpadEnter", rl.KeyKpEqual: "NumpadEqual",
-	rl.KeyF1: "F1", rl.KeyF2: "F2", rl.KeyF3: "F3", rl.KeyF4: "F4", rl.KeyF5: "F5", rl.KeyF6: "F6",
-	rl.KeyF7: "F7", rl.KeyF8: "F8", rl.KeyF9: "F9", rl.KeyF10: "F10", rl.KeyF11: "F11", rl.KeyF12: "F12",
+	rl.KeyLeft: api.KeyLeft, rl.KeyRight: api.KeyRight, rl.KeyUp: api.KeyUp, rl.KeyDown: api.KeyDown,
+	rl.KeyEnter: api.KeyEnter, rl.KeySpace: api.KeySpace, rl.KeyEscape: api.KeyEscape, rl.KeyTab: api.KeyTab, rl.KeyBackspace: api.KeyBackspace,
+	rl.KeyA: api.KeyA, rl.KeyB: api.KeyB, rl.KeyC: api.KeyC, rl.KeyD: api.KeyD, rl.KeyE: api.KeyE, rl.KeyF: api.KeyF, rl.KeyG: api.KeyG,
+	rl.KeyH: api.KeyH, rl.KeyI: api.KeyI, rl.KeyJ: api.KeyJ, rl.KeyK: api.KeyK, rl.KeyL: api.KeyL, rl.KeyM: api.KeyM, rl.KeyN: api.KeyN,
+	rl.KeyO: api.KeyO, rl.KeyP: api.KeyP, rl.KeyQ: api.KeyQ, rl.KeyR: api.KeyR, rl.KeyS: api.KeyS, rl.KeyT: api.KeyT, rl.KeyU: api.KeyU,
+	rl.KeyV: api.KeyV, rl.KeyW: api.KeyW, rl.KeyX: api.KeyX, rl.KeyY: api.KeyY, rl.KeyZ: api.KeyZ,
+	rl.KeyZero: api.KeyDigit0, rl.KeyOne: api.KeyDigit1, rl.KeyTwo: api.KeyDigit2, rl.KeyThree: api.KeyDigit3, rl.KeyFour: api.KeyDigit4,
+	rl.KeyFive: api.KeyDigit5, rl.KeySix: api.KeyDigit6, rl.KeySeven: api.KeyDigit7, rl.KeyEight: api.KeyDigit8, rl.KeyNine: api.KeyDigit9,
+	rl.KeyInsert: api.KeyInsert, rl.KeyDelete: api.KeyDelete, rl.KeyHome: api.KeyHome, rl.KeyEnd: api.KeyEnd, rl.KeyPageUp: api.KeyPageUp, rl.KeyPageDown: api.KeyPageDown,
+	rl.KeyCapsLock: api.KeyCapsLock, rl.KeyScrollLock: api.KeyScrollLock, rl.KeyNumLock: api.KeyNumLock,
+	rl.KeyPrintScreen: api.KeyPrintScreen, rl.KeyPause: api.KeyPause, rl.KeyKbMenu: api.KeyContextMenu,
+	rl.KeyLeftShift: api.KeyShiftLeft, rl.KeyRightShift: api.KeyShiftRight, rl.KeyLeftControl: api.KeyControlLeft, rl.KeyRightControl: api.KeyControlRight,
+	rl.KeyLeftAlt: api.KeyAltLeft, rl.KeyRightAlt: api.KeyAltRight, rl.KeyLeftSuper: api.KeyMetaLeft, rl.KeyRightSuper: api.KeyMetaRight,
+	rl.KeyGrave: api.KeyBackquote, rl.KeyMinus: api.KeyMinus, rl.KeyEqual: api.KeyEqual,
+	rl.KeyLeftBracket: api.KeyBracketLeft, rl.KeyRightBracket: api.KeyBracketRight, rl.KeyBackSlash: api.KeyBackslash,
+	rl.KeySemicolon: api.KeySemicolon, rl.KeyApostrophe: api.KeyQuote, rl.KeyComma: api.KeyComma, rl.KeyPeriod: api.KeyPeriod, rl.KeySlash: api.KeySlash,
+	rl.KeyKp0: api.KeyNumpad0, rl.KeyKp1: api.KeyNumpad1, rl.KeyKp2: api.KeyNumpad2, rl.KeyKp3: api.KeyNumpad3, rl.KeyKp4: api.KeyNumpad4,
+	rl.KeyKp5: api.KeyNumpad5, rl.KeyKp6: api.KeyNumpad6, rl.KeyKp7: api.KeyNumpad7, rl.KeyKp8: api.KeyNumpad8, rl.KeyKp9: api.KeyNumpad9,
+	rl.KeyKpDecimal: api.KeyNumpadDecimal, rl.KeyKpDivide: api.KeyNumpadDivide, rl.KeyKpMultiply: api.KeyNumpadMultiply, rl.KeyKpSubtract: api.KeyNumpadSubtract,
+	rl.KeyKpAdd: api.KeyNumpadAdd, rl.KeyKpEnter: api.KeyNumpadEnter, rl.KeyKpEqual: api.KeyNumpadEqual,
+	rl.KeyF1: api.KeyF1, rl.KeyF2: api.KeyF2, rl.KeyF3: api.KeyF3, rl.KeyF4: api.KeyF4, rl.KeyF5: api.KeyF5, rl.KeyF6: api.KeyF6,
+	rl.KeyF7: api.KeyF7, rl.KeyF8: api.KeyF8, rl.KeyF9: api.KeyF9, rl.KeyF10: api.KeyF10, rl.KeyF11: api.KeyF11, rl.KeyF12: api.KeyF12,
 }
 
 // either are the names for one of two keys.
 var either = map[api.Key]api.Key{
-	"ShiftLeft": "Shift", "ShiftRight": "Shift", "ControlLeft": "Control", "ControlRight": "Control",
-	"AltLeft": "Alt", "AltRight": "Alt", "MetaLeft": "Meta", "MetaRight": "Meta",
+	api.KeyShiftLeft: api.KeyShift, api.KeyShiftRight: api.KeyShift, api.KeyControlLeft: api.KeyControl, api.KeyControlRight: api.KeyControl,
+	api.KeyAltLeft: api.KeyAlt, api.KeyAltRight: api.KeyAlt, api.KeyMetaLeft: api.KeyMeta, api.KeyMetaRight: api.KeyMeta,
 }
 
 // buttons are those of the mouse. They count as keys.
 var buttons = map[rl.MouseButton]api.Key{
-	rl.MouseLeftButton: "MouseLeft", rl.MouseRightButton: "MouseRight", rl.MouseMiddleButton: "MouseMiddle",
-}
-
-func init() {
-	for i := range int32(26) {
-		keys[rl.KeyA+i] = api.Key('A' + i)
-	}
-	for i := range int32(10) {
-		digit := api.Key('0' + i)
-		keys[rl.KeyZero+i], keys[rl.KeyKp0+i] = "Digit"+digit, "Numpad"+digit
-	}
+	rl.MouseLeftButton: api.MouseLeft, rl.MouseRightButton: api.MouseRight, rl.MouseMiddleButton: api.MouseMiddle,
 }
 
 // poll reads what the user has done since the last time.
@@ -67,8 +67,8 @@ func poll() {
 	input = Input{Held: map[api.Key]bool{}}
 	down := func(name api.Key) {
 		for _, name := range []api.Key{name, either[name]} {
-			if name == "" || input.Held[name] {
-				continue
+			if !name.IsKey() || input.Held[name] {
+				continue // most keys are there only once
 			}
 			input.Held[name] = true
 			if !before[name] {

@@ -26,7 +26,7 @@ func (g *game) typed(now typing) {
 		if window.IsSet() {
 			g.focus.taken[key] = window
 		}
-		if g.steer(key, now.held["Shift"]) {
+		if g.steer(key, now.held[api.KeyShift]) {
 			continue
 		}
 		if button && key.IsMouse() {

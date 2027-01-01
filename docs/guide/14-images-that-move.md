@@ -114,7 +114,7 @@ The bird of `examples/bird` has one animation, `fly`. Here it gets another one. 
 ```go
 func (b *Bird) Update(ctx script.Context, dt float64) {
 	sprite, _ := script.Get[script.Sprite](ctx)
-	if input.KeyHeld(ctx, "C") {
+	if input.KeyHeld(ctx, script.KeyC) {
 		sprite.Play(b.Flutter)
 	} else {
 		sprite.Play(b.Fly)

@@ -462,7 +462,7 @@ func TestTurnsTheView(t *testing.T) {
 		return at
 	}
 	before := s.OnScreen(s.Find("Harbour"))
-	s.Press("E")
+	s.Press(script.KeyE)
 	s.Wait(2)
 	assert.InDelta(t, 45, camera().Rotation.Y, 1e-9)
 	assert.NotEqual(t, before, s.OnScreen(s.Find("Harbour")))
@@ -476,12 +476,12 @@ func TestPause(t *testing.T) {
 	s.Press(script.KeyEscape)
 	assert.Zero(t, s.Speed())
 	at := s.boat()
-	s.Hold("W")
+	s.Hold(script.KeyW)
 	s.Wait(1)
 	assert.Equal(t, at, s.boat())
 	s.Hold()
 	s.Click("Resume")
-	s.Hold("W")
+	s.Hold(script.KeyW)
 	s.Wait(1)
 	assert.NotEqual(t, at, s.boat())
 }

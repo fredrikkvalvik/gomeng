@@ -26,12 +26,12 @@ var (
 )
 
 var usualActions = map[ActionRef][]Key{
-	ActionLeft:    {"ArrowLeft", "A"},
-	ActionRight:   {"ArrowRight", "D"},
-	ActionUp:      {"ArrowUp", "W"},
-	ActionDown:    {"ArrowDown", "S"},
-	ActionConfirm: {"Enter", "Space"},
-	ActionBack:    {"Escape"},
+	ActionLeft:    {KeyLeft, KeyA},
+	ActionRight:   {KeyRight, KeyD},
+	ActionUp:      {KeyUp, KeyW},
+	ActionDown:    {KeyDown, KeyS},
+	ActionConfirm: {KeyEnter, KeySpace},
+	ActionBack:    {KeyEscape},
 }
 
 // Actions knows which keys the actions of a game have.

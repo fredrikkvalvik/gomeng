@@ -40,8 +40,8 @@ func (g *game) readMouse(input window.Input) pointing {
 			Y: float64(at.Y-shown.Min.Y) * float64(g.settings.Height) / float64(shown.Dy()),
 		},
 		outside: !at.In(shown),
-		pressed: slices.Contains(input.Pressed, "MouseLeft"),
-		down:    input.Held["MouseLeft"],
+		pressed: slices.Contains(input.Pressed, api.MouseLeft),
+		down:    input.Held[api.MouseLeft],
 	}
 }
 

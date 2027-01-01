@@ -177,10 +177,10 @@ var moves = []struct {
 	action api.ActionRef
 	way    api.Vec2
 }{
-	{"ArrowLeft", api.ActionLeft, api.Vec2{X: -1}},
-	{"ArrowRight", api.ActionRight, api.Vec2{X: 1}},
-	{"ArrowUp", api.ActionUp, api.Vec2{Y: -1}},
-	{"ArrowDown", api.ActionDown, api.Vec2{Y: 1}},
+	{api.KeyLeft, api.ActionLeft, api.Vec2{X: -1}},
+	{api.KeyRight, api.ActionRight, api.Vec2{X: 1}},
+	{api.KeyUp, api.ActionUp, api.Vec2{Y: -1}},
+	{api.KeyDown, api.ActionDown, api.Vec2{Y: 1}},
 }
 
 // steer lets a key do its work in the Menu. It says if it had any. The arrows, Enter and
@@ -192,7 +192,7 @@ func (g *game) steer(key api.Key, shift bool) bool {
 		return false
 	}
 	menu := g.focus.menu
-	fixed := key == "Enter" || key == "Tab"
+	fixed := key == api.KeyEnter || key == api.KeyTab
 	for _, m := range moves {
 		if key == m.arrow || !fixed && !isArrow(key) && g.actions.Has(m.action, key) {
 			g.focus.selected[menu] = g.beside(menu, button, m.way)
@@ -200,9 +200,9 @@ func (g *game) steer(key api.Key, shift bool) bool {
 		}
 	}
 	switch {
-	case key == "Tab":
+	case key == api.KeyTab:
 		g.focus.selected[menu] = g.inTurn(menu, button, shift)
-	case key == "Enter" || g.actions.Has(api.ActionConfirm, key):
+	case key == api.KeyEnter || g.actions.Has(api.ActionConfirm, key):
 		g.press(button)
 	default:
 		return false

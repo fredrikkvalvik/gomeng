@@ -180,7 +180,7 @@ func (d *defender) build() {
 // fight starts the wave and waits until it is over.
 func (d *defender) fight() {
 	d.t.Helper()
-	d.Press("Space")
+	d.Press(script.KeySpace)
 	for range 60 * 240 {
 		d.Step()
 		if d.Shown("Choice") || d.Shown("Ending") {
@@ -262,7 +262,7 @@ func (d *defender) under(parent, name string) script.Entity {
 func TestIsLost(t *testing.T) {
 	skipIfShort(t)
 	d := newDefender(t, "main", 1)
-	d.Press("F")
+	d.Press(script.KeyF)
 	for !d.Shown("Ending") {
 		d.fight()
 		if d.Shown("Choice") {
@@ -272,7 +272,7 @@ func TestIsLost(t *testing.T) {
 	}
 	assert.Zero(t, d.number("Lives"))
 	d.wait(0.5)
-	d.Press("Escape")
+	d.Press(script.KeyEscape)
 	assert.False(t, d.Shown("Pause menu"), "there is nothing to pause")
 	d.ClickAt(d.OnScreen(d.under("Ending", "Play again")))
 	d.wait(1)
@@ -337,7 +337,7 @@ func TestDeck(t *testing.T) {
 	assert.Equal(t, "Next: 8 goblins", d.words("Hint"), "it has been read")
 
 	left := d.cards()
-	d.Press("Space")
+	d.Press(script.KeySpace)
 	d.wait(0.1)
 	assert.Empty(t, d.cards())
 	assert.Equal(t, 7, d.number("Discard count"))
@@ -382,7 +382,7 @@ func TestKeepsAWayOpen(t *testing.T) {
 	assert.Equal(t, "That would close the last way to the castle", d.words("Hint"))
 	assert.Equal(t, "1 of 3", d.words("Energy"))
 
-	d.Press("Space")
+	d.Press(script.KeySpace)
 	crossed := false
 	for range 60 * 20 {
 		d.Step()
@@ -404,7 +404,7 @@ func TestTowers(t *testing.T) {
 	d.SetField(d.Find("Map"), "Coming", []string{"ogre", "wolf"})
 	require.True(t, d.drops(d.card("Archer"), 13, 5))
 	require.True(t, d.drops(d.card("Frost"), 13, 4))
-	d.Press("Space")
+	d.Press(script.KeySpace)
 	d.wait(1.5)
 	enemies := d.All("Enemy")
 	require.Len(t, enemies, 2)
@@ -431,7 +431,7 @@ func TestACannonShootsInAnArc(t *testing.T) {
 	d.SetField(d.Find("Map"), "Coming", []string{"ogre"})
 	d.SetField(d.Spawn("tower", center(8, 5)), "Kind", "cannon")
 	d.Step()
-	d.Press("Space")
+	d.Press(script.KeySpace)
 	d.WaitUntil("it shoots", 20, func() bool { return len(d.All("Shot")) > 0 })
 	shot, ogre := d.All("Shot")[0], d.Find("Enemy")
 	from, highest, last := shot.Position(), 0., shot.Position()
@@ -477,7 +477,7 @@ func TestFireball(t *testing.T) {
 	d.SetField(d.Find("Map"), "Coming", []string{"goblin", "ogre", "goblin", "goblin"})
 	require.True(t, d.drops(d.card("Fireball"), 3, 2))
 	assert.False(t, d.drops(d.card("Archer"), 10, 2), "that is water")
-	d.Press("Space")
+	d.Press(script.KeySpace)
 	for len(d.All("Trap")) > 0 {
 		d.wait(1. / 60)
 	}
@@ -508,7 +508,7 @@ func TestIsPlacedByHand(t *testing.T) {
 func TestPauseAndSpeed(t *testing.T) {
 	skipIfShort(t)
 	d := newDefender(t, "main", 1)
-	d.Press("Space")
+	d.Press(script.KeySpace)
 	d.wait(1)
 	goblin := d.Find("Enemy")
 	walks := func() float64 {
@@ -519,13 +519,13 @@ func TestPauseAndSpeed(t *testing.T) {
 	assert.InDelta(t, 1.25, walks(), 0.06)
 	d.Click("Speed")
 	assert.InDelta(t, 2.5, walks(), 0.12)
-	d.Press("Escape")
+	d.Press(script.KeyEscape)
 	assert.True(t, d.Shown("Pause menu"))
 	assert.Zero(t, walks())
-	d.Press("F")
+	d.Press(script.KeyF)
 	assert.Zero(t, walks())
 	assert.Equal(t, "Resume", d.Selected())
-	d.Press("Space")
+	d.Press(script.KeySpace)
 	assert.False(t, d.Shown("Pause menu"))
 	d.wait(0.1)
 	assert.Equal(t, 2., d.Speed(), "it is as fast as before")
@@ -551,7 +551,7 @@ func TestMovesToANewVersion(t *testing.T) {
 	skipIfShort(t)
 	d := newDefender(t, "main", 5)
 	d.build()
-	d.Press("Space")
+	d.Press(script.KeySpace)
 	d.wait(10)
 	require.NotEmpty(t, d.All("Enemy"))
 	left := d.words("Hint")
@@ -562,15 +562,15 @@ func TestMovesToANewVersion(t *testing.T) {
 
 	// The next card with the keyboard, after a pause
 	d.wait(0.5)
-	d.Press("ArrowRight")
-	d.Press("ArrowRight")
+	d.Press(script.KeyRight)
+	d.Press(script.KeyRight)
 	assert.Equal(t, "3", d.Selected())
-	d.Press("Escape")
+	d.Press(script.KeyEscape)
 	assert.True(t, d.Shown("Pause menu"))
 	assert.Equal(t, "Resume", d.Selected())
-	d.Press("Escape")
+	d.Press(script.KeyEscape)
 	assert.False(t, d.Shown("Pause menu"))
-	d.Press("Enter")
+	d.Press(script.KeyEnter)
 	assert.False(t, d.Shown("Choice"))
 	d.fine()
 }
@@ -591,7 +591,7 @@ func BenchmarkUpdate(b *testing.B) {
 		d.SetField(d.Spawn("tower", center(cell[0], cell[1])), "Kind", "archer")
 	}
 	d.Step()
-	d.Press("Space")
+	d.Press(script.KeySpace)
 	d.wait(28) // until all are there, and are all along the road
 	for len(d.All("Enemy")) > 100 {
 		d.Step()
@@ -615,7 +615,7 @@ func BenchmarkUpdate(b *testing.B) {
 func TestLeavesForTheMenu(t *testing.T) {
 	skipIfShort(t)
 	d := newDefender(t, "main", 9)
-	d.Press("Escape")
+	d.Press(script.KeyEscape)
 	d.wait(0.3)
 	d.Click("Main menu")
 	d.away()

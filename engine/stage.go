@@ -77,10 +77,10 @@ func (s *Stage) Step(dt float64, in Input) {
 	if s.g.over {
 		return
 	}
-	if slices.Contains(in.Keys, "MouseLeft") {
+	if slices.Contains(in.Keys, api.MouseLeft) {
 		in.Down = true
 	} else if in.Down {
-		in.Keys = append(slices.Clone(in.Keys), "MouseLeft")
+		in.Keys = append(slices.Clone(in.Keys), api.MouseLeft)
 	}
 	screen := s.g.screen()
 	inside := in.Pointer.X >= 0 && in.Pointer.Y >= 0 && in.Pointer.X < float64(screen.X) && in.Pointer.Y < float64(screen.Y)
@@ -98,7 +98,7 @@ func (s *Stage) Step(dt float64, in Input) {
 
 // KeyFor returns the key for an input: the key itself, or the first one of an action. It is
 // false if there is none.
-func (s *Stage) KeyFor(input api.Key) (api.Key, bool) {
+func (s *Stage) KeyFor(input api.Key) (key api.Key, ok bool) {
 	if input.IsKey() {
 		return input, true
 	}
@@ -107,7 +107,7 @@ func (s *Stage) KeyFor(input api.Key) (api.Key, bool) {
 			return keys[0], true
 		}
 	}
-	return "", false
+	return key, false
 }
 
 // Reload lets the game go on in a new copy of itself, as after a change to its
