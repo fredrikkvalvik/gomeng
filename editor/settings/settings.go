@@ -77,13 +77,6 @@ type Layout struct {
 	Preview float64 `toml:"preview"`
 }
 
-// Snapping says where things stop while the user drags them.
-type Snapping struct {
-	On     bool    `toml:"on"`
-	Step   float64 `toml:"step"`    // between two places in 2D; 0 if never chosen
-	Step3D float64 `toml:"step-3d"` // the same in the 3D world
-}
-
 // Colors says how the picker for a color looks.
 type Colors struct {
 	Numbers ColorWay `toml:"numbers"`
@@ -166,27 +159,6 @@ func (l KeptLayout) Share(now Layout) error {
 	return l.s.change(yoursInGame, l.name, nil)
 }
 
-// Snapping returns what counts for the game.
-func (s Settings) Snapping() Snapping {
-	settingsFiles.Lock()
-	defer settingsFiles.Unlock()
-	return s.snappingUpTo(yoursInGame)
-}
-
-// KeepSnapping remembers what the user has chosen, like KeptLayout.Keep.
-func (s Settings) KeepSnapping(chosen Snapping) {
-	settingsFiles.Lock()
-	defer settingsFiles.Unlock()
-	s.keep(snappingSetting, differing(asMap(chosen), asMap(s.snappingUpTo(ofGame))))
-}
-
-func (s Settings) snappingUpTo(last place) Snapping {
-	snapping := StartSnapping
-	snapping.Step = 0 // the window has to know that nobody has chosen, because of units
-	fill(&snapping, s.table(snappingSetting, last))
-	return snapping
-}
-
 // Colors returns what counts for the game.
 func (s Settings) Colors() Colors {
 	settingsFiles.Lock()
@@ -244,7 +216,7 @@ func (s Settings) KeepScene(file paths.InGame) {
 
 // valueOf returns a setting that may be in one place and starts with nothing.
 func valueOf[T string | bool](s Settings, name string, in place) (is T) {
-	values, _ := s.readPlace(in)
+	values, _ := s.readPlace(in, declared)
 	for _, v := range values {
 		if v.of.name == name {
 			return v.is.(T)

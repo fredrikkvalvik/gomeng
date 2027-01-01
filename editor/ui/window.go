@@ -66,7 +66,7 @@ func NewWindow(out Outside) *Window {
 	m := newModel()
 	m.system = out.System
 	log := session.NewLog(m.showLog)
-	projects := session.NewWorkspace(out.Folders, out.Games, session.Output{Log: log, Changed: m.show, Pictured: m.panel.pictured, PreviewPictured: m.shownEntry.takePreview, ThumbnailDrawn: m.thumbnails.take})
+	projects := session.NewWorkspace(out.Folders, out.Games, AllSettings, session.Output{Log: log, Changed: m.show, Pictured: m.panel.pictured, PreviewPictured: m.shownEntry.takePreview, ThumbnailDrawn: m.thumbnails.take})
 	m.quit, m.pickFolder, m.pickPlace, m.showFolder, m.playSound, m.openWindow = out.Quit, out.PickFolder, out.PickPlace, out.ShowFolder, out.PlaySound, out.OpenWindow
 	m.emptyLog, m.note, m.cache = log.Clear, log.Note, out.Cache
 	m.settingsOf = projects.SettingsOf

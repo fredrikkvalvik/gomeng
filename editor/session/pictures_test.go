@@ -53,7 +53,7 @@ func TestOverlaysAreShownByEveryGame(t *testing.T) {
 	want := protocol.ShowOverlays{Names: []string{"Colliders", "My own"}}
 	assert.Equal(t, want, <-p.received)
 	assert.Equal(t, chosen, s.settings.Overlays(), "it is kept")
-	assert.Empty(t, s.settings.Problems())
+	assert.Empty(t, s.settings.Problems(settings.OldLast))
 
 	s.launcher.edited <- struct{}{}
 	p = s.next("", false)

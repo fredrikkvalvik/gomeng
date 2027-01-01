@@ -70,7 +70,7 @@ func TestEditConfig(t *testing.T) {
 	_, err := EditConfig(f, get)
 	assert.ErrorContains(t, err, file, "without any editor, it says where the file is")
 	assert.FileExists(t, file)
-	assert.Empty(t, f.SettingsOf("").Problems(), "the new file is a good one")
+	assert.Empty(t, f.SettingsOf("").Problems(nil), "the new file is a good one")
 
 	require.NoError(t, f.KeepCodeCommand("ed -g {file}:{line}"))
 	command, err := EditConfig(f, get)

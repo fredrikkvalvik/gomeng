@@ -26,13 +26,31 @@ const (
 
 var places = []place{yours, ofGame, yoursInGame}
 
-// setting is something that somebody can choose. All there are is in declared.
+// setting is something that somebody can choose, as the files have it: without its type in Go.
 type setting struct {
 	name  string   // as in the files, with a dot between tables. A * stands for any text.
 	start any      // what counts until somebody chooses: a bool, a float64 or a string
 	about string   // what it is for
-	in    []place  // the files that it may be in
+	in    Files    // the files that it may be in
 	parts []string // of name
+	rule  rule     // what it can be
+}
+
+// rule says which values of the right type count, and how a message puts that.
+type rule struct {
+	fits func(is any) bool
+	text string
+}
+
+// ruleFor returns what holds for a setting without an option about its values.
+func ruleFor(start any) rule {
+	switch start.(type) {
+	case bool:
+		return rule{func(any) bool { return true }, "true or false"}
+	case string:
+		return rule{func(any) bool { return true }, `a text, written as "…"`}
+	}
+	return rule{func(is any) bool { return is.(float64) > 0 }, "a number above 0"}
 }
 
 // anyName is for settings that there is one of for each name, such as what a scene is
@@ -45,7 +63,6 @@ const (
 	unfocusedSetting = "update-unfocused"
 	layoutSetting    = "panels"
 	layoutOfSetting  = layoutSetting + " of " // and the name of a workbench
-	snappingSetting  = "snapping"
 	colorsSetting    = "colors"
 	scenesSetting    = "scenes"
 	templatesSetting = "templates"
@@ -53,53 +70,51 @@ const (
 	openSetting      = "open"
 )
 
+// StartLayout is that of the main window until somebody chooses another.
+var StartLayout = Layout{
+	Left:    Panel{View: ProjectView, Size: 17},
+	Right:   Panel{View: InspectorView, Size: 31},
+	Bottom:  Panel{View: FilesView, Size: 30},
+	Preview: 30,
+}
+
+// The settings that no feature declares yet, before and after those of snapping. They go away
+// with plan 070.
 var (
-	// StartLayout is that of the main window until somebody chooses another.
-	StartLayout = Layout{
-		Left:    Panel{View: ProjectView, Size: 17},
-		Right:   Panel{View: InspectorView, Size: 31},
-		Bottom:  Panel{View: FilesView, Size: 30},
-		Preview: 30,
-	}
-	// StartSnapping is where things stop until somebody chooses something else: in 2D at the
-	// size of many tiles.
-	StartSnapping = Snapping{Step: 16, Step3D: 0.5}
+	OldFirst, OldLast = declare()
+	declared          = slices.Concat(OldFirst, OldLast).settings()
 )
 
-// declared are all settings, in the order that they are shown in.
-var declared = declare()
-
-func declare() (all []setting) {
-	add := func(name string, start any, about string, in ...place) {
-		all = append(all, setting{name: name, start: start, about: about, in: in, parts: strings.Split(name, ".")})
+func declare() (first, last List) {
+	to := &first
+	add := func(name string, start any, about string, in Files) {
+		*to = append(*to, setting{name, start, about, in, strings.Split(name, "."), ruleFor(start)})
 	}
 	// Both files of a game can come from somebody else, who must not choose what runs here.
-	add(codeSetting, "", "The command that opens code", yours)
-	add(unfocusedSetting, false, "If the scene and the previews go on while another program has the focus", yours)
+	add(codeSetting, "", "The command that opens code", UserOnly)
+	add(unfocusedSetting, false, "If the scene and the previews go on while another program has the focus", UserOnly)
 	layout := func(table, of string, start Layout) {
 		for _, p := range []struct {
 			name  string
 			start Panel
 		}{{"left", start.Left}, {"right", start.Right}, {"bottom", start.Bottom}} {
-			add(table+"."+p.name+".view", string(p.start.View), "What the "+p.name+" panel"+of+" shows", places...)
-			add(table+"."+p.name+".size", p.start.Size, "How large it is, in percent", places...)
-			add(table+"."+p.name+".hidden", p.start.Hidden, "If it is hidden", places...)
+			add(table+"."+p.name+".view", string(p.start.View), "What the "+p.name+" panel"+of+" shows", AnyFile)
+			add(table+"."+p.name+".size", p.start.Size, "How large it is, in percent", AnyFile)
+			add(table+"."+p.name+".hidden", p.start.Hidden, "If it is hidden", AnyFile)
 		}
-		add(table+".preview", start.Preview, "How high the preview in the inspector"+of+" is, in percent", places...)
+		add(table+".preview", start.Preview, "How high the preview in the inspector"+of+" is, in percent", AnyFile)
 	}
 	layout(layoutSetting, "", StartLayout)
 	layout(layoutOfSetting+anyName, " of a workbench", Layout{})
-	add(snappingSetting+".on", StartSnapping.On, "If places stop at steps", places...)
-	add(snappingSetting+".step", StartSnapping.Step, "The step in 2D. Until somebody chooses one, a game with units has 1.", places...)
-	add(snappingSetting+".step-3d", StartSnapping.Step3D, "The step in 3D", places...)
-	add(colorsSetting+".numbers", string(RGBA), fmt.Sprintf("How a color is written in numbers: %s or %s", RGBA, HSLA), places...)
-	add(scenesSetting+"."+anyName, "", "What a scene is listed under", ofGame)
-	add(templatesSetting+"."+anyName, "", "What a template is listed under", ofGame)
-	add(overlaysSetting+".on", false, "If the chosen overlays show over the game", yoursInGame)
-	add(overlaysSetting+".hide-pictures", false, "If nothing but those shows then", yoursInGame)
-	add(overlaysSetting+".chosen."+anyName, false, "If an overlay is chosen", yoursInGame)
-	add(openSetting, "", "The scene that was open last", yoursInGame)
-	return all
+	to = &last
+	add(colorsSetting+".numbers", string(RGBA), fmt.Sprintf("How a color is written in numbers: %s or %s", RGBA, HSLA), AnyFile)
+	add(scenesSetting+"."+anyName, "", "What a scene is listed under", ProjectOnly)
+	add(templatesSetting+"."+anyName, "", "What a template is listed under", ProjectOnly)
+	add(overlaysSetting+".on", false, "If the chosen overlays show over the game", LocalOnly)
+	add(overlaysSetting+".hide-pictures", false, "If nothing but those shows then", LocalOnly)
+	add(overlaysSetting+".chosen."+anyName, false, "If an overlay is chosen", LocalOnly)
+	add(openSetting, "", "The scene that was open last", LocalOnly)
+	return first, last
 }
 
 // isFamily says if there is one of these for each name.
@@ -137,9 +152,9 @@ type said struct {
 	is   any
 }
 
-// readPlace returns what one of the files says, in the order of the settings. What is
-// wrong with one value never changes another.
-func (s Settings) readPlace(from place) (values []said, problems []Problem) {
+// readPlace returns what one of the files says about the known settings, in the order of those.
+// What is wrong with one value never changes another.
+func (s Settings) readPlace(from place, known []setting) (values []said, problems []Problem) {
 	file := s.file(from)
 	keys, err := load(file)
 	if err != nil {
@@ -156,22 +171,22 @@ func (s Settings) readPlace(from place) (values []said, problems []Problem) {
 				look(path, inside)
 				continue
 			}
-			i := slices.IndexFunc(declared, func(d setting) bool { return d.is(path) })
+			i := slices.IndexFunc(known, func(d setting) bool { return d.is(path) })
 			if i < 0 {
-				if slices.ContainsFunc(declared, func(d setting) bool { return d.begins(path) }) {
+				if slices.ContainsFunc(known, func(d setting) bool { return d.begins(path) }) {
 					wrong(path, "must be a table, written as [%s]", nameOf(path))
 				} else {
 					wrong(path, "is no setting")
 				}
 				continue
 			}
-			d := declared[i]
-			is, fits := fitting(found, d.start)
+			d := known[i]
+			is, fits := d.fitting(found)
 			switch {
-			case !slices.Contains(d.in, from):
-				wrong(path, "may only be in %s", s.filesOf(d))
+			case !d.in.has(from):
+				wrong(path, "may only be in %s", d.in)
 			case !fits:
-				wrong(path, "must be %s", kindOf(d.start))
+				wrong(path, "must be %s", d.rule.text)
 			default:
 				values = append(values, said{d, path, is})
 			}
@@ -179,13 +194,14 @@ func (s Settings) readPlace(from place) (values []said, problems []Problem) {
 	}
 	look(nil, keys)
 	slices.SortStableFunc(values, func(a, b said) int {
-		return slices.IndexFunc(declared, func(d setting) bool { return d.name == a.of.name }) -
-			slices.IndexFunc(declared, func(d setting) bool { return d.name == b.of.name })
+		return slices.IndexFunc(known, func(d setting) bool { return d.name == a.of.name }) -
+			slices.IndexFunc(known, func(d setting) bool { return d.name == b.of.name })
 	})
 	return values, problems
 }
 
-// load reads a file with settings. Without one, there are no keys.
+// load reads a file with settings, with the names that they have now. Without one, there are no
+// keys.
 func load(file paths.OnDisk) (map[string]any, error) {
 	text, err := os.ReadFile(string(file))
 	if !file.IsSet() || errors.Is(err, fs.ErrNotExist) {
@@ -198,12 +214,13 @@ func load(file paths.OnDisk) (map[string]any, error) {
 	if keys == nil {
 		keys = map[string]any{} // the file is empty
 	}
+	rename(keys)
 	return keys, err
 }
 
-// fitting returns a value of a file as a setting with a start value has it.
-func fitting(found, start any) (is any, ok bool) {
-	switch start.(type) {
+// fitting returns a value of a file as the setting has it, and if that can count.
+func (s setting) fitting(found any) (is any, ok bool) {
+	switch s.start.(type) {
 	case bool:
 		is, ok = found.(bool)
 	case string:
@@ -213,28 +230,9 @@ func fitting(found, start any) (is any, ok bool) {
 		if whole, isWhole := found.(int64); isWhole {
 			number, isNumber = float64(whole), true // people write 8, not 8.0
 		}
-		is, ok = number, isNumber && number > 0 && !math.IsInf(number, 0)
+		is, ok = number, isNumber && !math.IsInf(number, 0)
 	}
-	return is, ok
-}
-
-func kindOf(start any) string {
-	switch start.(type) {
-	case bool:
-		return "true or false"
-	case string:
-		return `a text, written as "…"`
-	}
-	return "a number above 0"
-}
-
-// filesOf names the files that a setting may be in.
-func (s Settings) filesOf(d setting) string {
-	var names []string
-	for _, p := range d.in {
-		names = append(names, map[place]string{yours: "your own " + string(configFile), ofGame: string(editorFile), yoursInGame: string(editorLocalFile)}[p])
-	}
-	return strings.Join(names, " or ")
+	return is, ok && s.rule.fits(is)
 }
 
 // nameOf writes the name of a setting as a file has it.
@@ -255,7 +253,7 @@ func nameOf(path []string) string {
 func (s Settings) table(name string, last place) map[string]any {
 	table := map[string]any{}
 	for _, p := range places[:last+1] {
-		values, _ := s.readPlace(p)
+		values, _ := s.readPlace(p, declared)
 		for _, v := range values {
 			if v.path[0] != name || len(v.path) == 1 {
 				continue
@@ -273,12 +271,12 @@ func (s Settings) table(name string, last place) map[string]any {
 	return table
 }
 
-// Problems returns what in the files does not count, and why.
-func (s Settings) Problems() (all []Problem) {
+// Problems returns what in the files does not count, and why. known has all settings there are.
+func (s Settings) Problems(known List) (all []Problem) {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	for _, p := range places {
-		_, problems := s.readPlace(p)
+		_, problems := s.readPlace(p, known.settings())
 		all = append(all, problems...)
 	}
 	return all
@@ -292,25 +290,25 @@ type Chosen struct {
 	About string
 }
 
-// All returns every setting with its value. Outside of a game, these are the ones that a
+// All returns every setting of a list with its value. Outside of a game, these are the ones that a
 // user can choose for every game.
-func (s Settings) All() (all []Chosen) {
+func (s Settings) All(known List) (all []Chosen) {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	chosen := map[string][]Chosen{} // by the name of the declaration
 	for _, p := range places {
-		values, _ := s.readPlace(p)
+		values, _ := s.readPlace(p, known.settings())
 		for _, v := range values {
 			now := Chosen{nameOf(v.path), textOfValue(v.is), s.file(p), v.of.about}
 			same := func(c Chosen) bool { return c.Name == now.Name }
 			chosen[v.of.name] = append(slices.DeleteFunc(chosen[v.of.name], same), now)
 		}
 	}
-	for _, d := range declared {
+	for _, d := range known.settings() {
 		switch {
 		case len(chosen[d.name]) > 0:
 			all = append(all, chosen[d.name]...)
-		case !d.isFamily() && (s.dir.IsSet() || slices.Contains(d.in, yours)):
+		case !d.isFamily() && (s.dir.IsSet() || d.in.has(yours)):
 			all = append(all, Chosen{d.name, textOfValue(d.start), paths.Nowhere, d.about})
 		}
 	}

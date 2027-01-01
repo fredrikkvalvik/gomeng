@@ -78,12 +78,13 @@ func TestHowAColorIsWritten(t *testing.T) {
 func TestSettingsKeepWhatTheyDoNotKnow(t *testing.T) {
 	dir := paths.OnDisk(t.TempDir())
 	s := Of("", dir)
-	s.KeepSnapping(Snapping{On: true, Step: 8, Step3D: 0.5})
+	s.Keep(on.To(true), step.To(8))
 	path := editorLocalFile.OnDisk(dir)
 	writeFile(t, path, "later = [1, 2]\n"+readFile(t, path))
 	s.KeepScene("scenes/boss.toml")
 	assert.Contains(t, readFile(t, editorLocalFile.OnDisk(dir)), "later = [1, 2]")
-	assert.Equal(t, Snapping{On: true, Step: 8, Step3D: 0.5}, s.Snapping())
+	assert.True(t, on.Get(s))
+	assert.Equal(t, 8., step.Get(s))
 	assert.EqualValues(t, "scenes/boss.toml", s.LastScene())
 	assert.Contains(t, readFile(t, editorLocalFile.OnDisk(dir)), "open = \"boss.toml\"")
 

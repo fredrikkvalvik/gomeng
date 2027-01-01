@@ -14,36 +14,48 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
+var (
+	snapOn     = settings.New("snapping.on", false, "If places stop at steps", settings.AnyFile)
+	snapStep   = settings.New("snapping.step", 16, "The step in 2D. Until somebody chooses one, a game with units has 1.", settings.AnyFile, settings.Between(0.01, 1024))
+	snapStep3D = settings.New("snapping.step_3d", 0.5, "The step in 3D", settings.AnyFile)
+
+	// chosenStep is snapStep, but 0 if nobody has chosen: the start depends on the game.
+	chosenStep = snapStep.Starting(0)
+)
+
 // snapping is where things stop while the user drags them: at every step, if it is on.
 type snapping struct {
 	on           *fluidui.Property[bool]
-	step, step3D *snapStep
+	step, step3D *typedStep
 	unit         *fluidui.Property[float64] // of the game, in pixels; what is fixed counts in those
 	chosen       bool                       // the step in 2D is what the user wants
-	keep         func(settings.Snapping)
-	mu           sync.Mutex // held while using chosen
+	settings     settings.Settings          // of the game, where the choices are kept
+	mu           sync.Mutex                 // held while using chosen
 }
 
-// snapStep is one of the steps, with the text that the user types it as.
-type snapStep struct {
+// typedStep is one of the steps, with the text that the user types it as.
+type typedStep struct {
+	of   settings.Setting[float64]
 	size *fluidui.Property[float64]
 	text *fluidui.Property[string]
 }
 
 func newSnapping() *snapping {
-	step := func() *snapStep { return &snapStep{size: fluidui.NewProperty(1.), text: fluidui.NewProperty("1")} }
-	return &snapping{on: fluidui.NewProperty(false), step: step(), step3D: step(), unit: fluidui.NewProperty(1.), chosen: true, keep: func(settings.Snapping) {}}
+	step := func(of settings.Setting[float64]) *typedStep {
+		return &typedStep{of: of, size: fluidui.NewProperty(1.), text: fluidui.NewProperty("1")}
+	}
+	return &snapping{on: fluidui.NewProperty(false), step: step(snapStep), step3D: step(snapStep3D), unit: fluidui.NewProperty(1.), chosen: true}
 }
 
-func (s *snapStep) set(size float64) {
+func (s *typedStep) set(size float64) {
 	s.size.Set(size)
 	s.text.Set(formatFloat(size))
 }
 
 // typed takes over what the user has typed, if that can be a step.
-func (s *snapStep) typed() {
+func (s *typedStep) typed() {
 	size, err := strconv.ParseFloat(strings.TrimSpace(strings.ReplaceAll(s.text.Get(), ",", ".")), 64)
-	if err != nil || !(size > 0) || math.IsInf(size, 0) {
+	if err != nil || !s.of.Fits(size) {
 		size = s.size.Get()
 	}
 	s.set(size)
@@ -51,13 +63,15 @@ func (s *snapStep) typed() {
 
 // load takes over what the user has chosen for a game before. Without a choice, the step in 2D
 // is the unit of the game, see measure, or if it counts in pixels, the start value.
-func (s *snapping) load(chosen settings.Snapping) {
-	s.on.Set(chosen.On)
-	s.step.set(cmp.Or(chosen.Step, settings.StartSnapping.Step))
-	s.step3D.set(cmp.Or(chosen.Step3D, settings.StartSnapping.Step3D))
+func (s *snapping) load(from settings.Settings) {
+	step := chosenStep.Get(from)
+	s.settings = from
+	s.on.Set(snapOn.Get(from))
+	s.step.set(cmp.Or(step, snapStep.Start()))
+	s.step3D.set(snapStep3D.Get(from))
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.chosen = chosen.Step != 0
+	s.chosen = step != 0
 }
 
 // measure takes over the unit of the game, which comes with its first picture.
@@ -76,7 +90,7 @@ func (s *snapping) measure(unit float64) {
 }
 
 func (s *snapping) save() {
-	s.keep(settings.Snapping{On: s.on.Get(), Step: s.step.size.Get(), Step3D: s.step3D.size.Get()})
+	s.settings.Keep(snapOn.To(s.on.Get()), chosenStep.To(s.step.size.Get()), snapStep3D.To(s.step3D.size.Get()))
 }
 
 // in returns the step that counts, or 0 if nothing snaps.
@@ -129,7 +143,7 @@ const snapID elementID = "snap"
 func snapControls(p *scenePanel) []fluidui.Element {
 	s := p.snapping
 	in3D := fluidui.Computed2(p.has3D, p.ownEye, func(some, own bool) bool { return some && own })
-	field := func(id elementID, name string, step *snapStep, shown fluidui.Ref[bool]) fluidui.Element {
+	field := func(id elementID, name string, step *typedStep, shown fluidui.Ref[bool]) fluidui.Element {
 		input := fluidui.Input().ID(string(id)).AccessibleName(name).WithTooltip(name).WithTooltipOptions(tips).BindValue(step.text).Width(fluidui.Px(52)).Height(fluidui.Px(rowHeight))
 		return bind(input, step.text, fluidui.Target[string]{
 			Name:  "commit",

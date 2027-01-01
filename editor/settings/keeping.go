@@ -1,0 +1,148 @@
+package settings
+
+import (
+	"fmt"
+	"log/slog"
+	"reflect"
+	"slices"
+	"strings"
+
+	"github.com/fredrikkvalvik/gomeng/engine/toml"
+)
+
+// Choice is what a setting becomes, see Setting.To.
+type Choice func(Settings) []said
+
+// Keep remembers what the user has chosen for this game on this computer: only what differs from
+// what counts without that, so that the rest goes on following it. Outside of a game, it does
+// nothing.
+func (s Settings) Keep(choices ...Choice) {
+	settingsFiles.Lock()
+	defer settingsFiles.Unlock()
+	if !s.dir.IsSet() {
+		return
+	}
+	if err := s.keepIn(yoursInGame, choices); err != nil {
+		slog.Warn("settings not saved", "error", err) // they count until the editor closes
+	}
+}
+
+// keepIn writes all of the choices in one of the game's files, or none of them. What no setting is
+// for stays in it, and a file that cannot be read stays as it is.
+func (s Settings) keepIn(in place, choices []Choice) error {
+	file := s.file(in)
+	keys, err := load(file)
+	if err != nil {
+		return Problem{file, err.Error()}
+	}
+	changed := false
+	for _, choice := range choices {
+		for _, to := range choice(s) {
+			if !to.of.in.has(in) {
+				return Problem{file, fmt.Sprintf("%s may only be in %s", nameOf(to.path), to.of.in)}
+			}
+			before, was := find(keys, to.path)
+			if to.is == s.upTo(to.of, in-1) {
+				drop(keys, to.path)
+				changed = changed || was
+				continue
+			}
+			if _, fits := to.of.fitting(to.is); !fits {
+				return Problem{file, fmt.Sprintf("%s must be %s", nameOf(to.path), to.of.rule.text)}
+			}
+			put(keys, to.path, to.is)
+			changed = changed || !reflect.DeepEqual(before, to.is)
+		}
+	}
+	if !changed {
+		return nil
+	}
+	data, err := toml.Write(keys)
+	if err != nil {
+		return err
+	}
+	if err := s.ignoreLocal(); err != nil {
+		return err
+	}
+	return file.Replace(data)
+}
+
+// upTo returns what a setting is by the files up to a place. Call it with settingsFiles held.
+func (s Settings) upTo(of setting, last place) any {
+	is := of.start
+	for _, p := range places[:last+1] {
+		values, _ := s.readPlace(p, []setting{of})
+		for _, v := range values {
+			if slices.Equal(v.path, of.parts) {
+				is = v.is
+			}
+		}
+	}
+	return is
+}
+
+// namesOf returns the names that the files have a setting of a family for.
+func (s Settings) namesOf(family setting) (names []string) {
+	at := slices.Index(family.parts, anyName)
+	for _, p := range places {
+		values, _ := s.readPlace(p, []setting{family})
+		for _, v := range values {
+			names = append(names, v.path[at])
+		}
+	}
+	return names
+}
+
+// oldNames are what settings were called before, and what they are called now. Files can have
+// both, and a file gets the new ones when the editor writes it.
+var oldNames = map[Name]Name{
+	"snapping.step-3d": "snapping.step_3d",
+}
+
+// rename gives the settings of a file the names that they have now. One that has its new name
+// already counts.
+func rename(keys map[string]any) {
+	for old, now := range oldNames {
+		before, after := strings.Split(string(old), "."), strings.Split(string(now), ".")
+		is, ok := find(keys, before)
+		if !ok {
+			continue
+		}
+		if _, ok := find(keys, after); !ok {
+			put(keys, after, is)
+		}
+		drop(keys, before)
+	}
+}
+
+// find returns what is at a path in the tables of a file.
+func find(table map[string]any, path []string) (is any, ok bool) {
+	for _, name := range path[:len(path)-1] {
+		table, _ = table[name].(map[string]any) // without one, nothing is in it
+	}
+	is, ok = table[path[len(path)-1]]
+	return is, ok
+}
+
+func put(table map[string]any, path []string, is any) {
+	for _, name := range path[:len(path)-1] {
+		inside, ok := table[name].(map[string]any)
+		if !ok {
+			inside = map[string]any{}
+			table[name] = inside
+		}
+		table = inside
+	}
+	table[path[len(path)-1]] = is
+}
+
+// drop also takes away the tables that have nothing else.
+func drop(table map[string]any, path []string) {
+	if len(path) == 1 {
+		delete(table, path[0])
+	} else if inside, ok := table[path[0]].(map[string]any); ok {
+		if drop(inside, path[1:]); len(inside) == 0 {
+			delete(table, path[0])
+		}
+	}
+}

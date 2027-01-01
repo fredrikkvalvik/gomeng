@@ -27,6 +27,7 @@ type Games func(dir paths.OnDisk, log *Log) (Launcher, error)
 type Workspace struct {
 	settings.Folders
 	games Games
+	known settings.List
 	out   Output
 
 	mu      sync.Mutex     // held while opening and closing
@@ -39,9 +40,10 @@ type Workspace struct {
 type NewGame func(ctx context.Context, dir paths.OnDisk, title string) (note string, err error)
 
 // NewWorkspace returns a workspace without an open project, for the user with these folders.
+// known has all settings of the editor: what else is in a file is a mistake, which the log says.
 // Every session it opens uses out.
-func NewWorkspace(of settings.Folders, games Games, out Output) *Workspace {
-	return &Workspace{Folders: of, games: games, out: out, recent: of.RecentGames()}
+func NewWorkspace(of settings.Folders, games Games, known settings.List, out Output) *Workspace {
+	return &Workspace{Folders: of, games: games, known: known, out: out, recent: of.RecentGames()}
 }
 
 // LastGame returns the directory of the last project that is still there, or nothing.
@@ -110,7 +112,7 @@ func (w *Workspace) Open(dir paths.OnDisk) (*Session, error) {
 		}
 	}
 	w.out.Log.Clear()
-	for _, problem := range w.SettingsOf(dir).Problems() {
+	for _, problem := range w.SettingsOf(dir).Problems(w.known) {
 		problem.File = problem.File.From(dir) // the log has little room
 		w.out.Log.warn(problem.Error())
 	}

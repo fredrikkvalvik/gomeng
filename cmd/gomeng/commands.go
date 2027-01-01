@@ -224,7 +224,7 @@ func configCommand() *cobra.Command {
 			}
 			table := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 2, ' ', 0)
 			fmt.Fprintln(table, "SETTING\tVALUE\tFROM\tWHAT IT IS")
-			for _, s := range settings.All() {
+			for _, s := range settings.All(ui.AllSettings) {
 				from := cmp.Or(string(s.From.From(dir)), "start value")
 				value := []rune(s.Value)
 				if len(value) > 40 { // it would push the other columns out of sight, and its file has it all
@@ -235,7 +235,7 @@ func configCommand() *cobra.Command {
 			if err := table.Flush(); err != nil {
 				return err
 			}
-			for _, problem := range settings.Problems() {
+			for _, problem := range settings.Problems(ui.AllSettings) {
 				cmd.PrintErrln("\n" + problem.Error())
 			}
 			return nil
