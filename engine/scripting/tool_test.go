@@ -245,5 +245,5 @@ func TestToolChangesWhatIsUnderIt(t *testing.T) {
 	done, err = h.RunTool(call)
 	require.NoError(t, err)
 	assert.Equal(t, []api.ToolChild{{ID: "a", Place: api.Vec3{X: 1}}}, done.Move)
-	assert.Equal(t, []string{"b"}, done.Remove)
+	assert.Equal(t, []api.EntityID{"b"}, done.Remove)
 }

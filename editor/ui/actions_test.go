@@ -7,17 +7,18 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 func TestWhereADropLands(t *testing.T) {
 	// a has b and c; d is after it.
 	entities := []session.Entity{{ID: "a"}, {ID: "b", Parent: "a"}, {ID: "c", Parent: "a"}, {ID: "d"}}
 	type place struct {
-		parent, before string
+		parent, before api.EntityID
 		ok             bool
 	}
 	for name, test := range map[string]struct {
-		dragged string
+		dragged api.EntityID
 		over    string
 		at      fluidui.TreeDropPosition
 		closed  bool

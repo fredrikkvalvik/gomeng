@@ -22,6 +22,9 @@ func FacingPlane(middle Vec3) Plane {
 // ToolChild is an entity under the one that a tool works on.
 type ToolChild = api.ToolChild
 
+// EntityID says which of its Children a tool means.
+type EntityID = api.EntityID
+
 // Grip is a handle of a tool, and what the user has done with it.
 type Grip struct {
 	At       Vec2 // where it is now
@@ -280,9 +283,9 @@ func (t *Tool) Spawn3D(template TemplateRef, at Vec3) {
 }
 
 // Move gives one of the Children another place. Its Z counts only in the 3D world.
-func (t *Tool) Move(child string, to Vec3) {
+func (t *Tool) Move(child EntityID, to Vec3) {
 	t.move = append(t.move, ToolChild{ID: child, Place: to})
 }
 
 // Remove takes one of the Children away, with all that is under it.
-func (t *Tool) Remove(child string) { t.remove = append(t.remove, child) }
+func (t *Tool) Remove(child EntityID) { t.remove = append(t.remove, child) }

@@ -84,7 +84,7 @@ type game struct {
 	current   *world
 	editing   string // the file of the scene that is open in the editor
 	wishes    wishes
-	promised  map[string]bool // IDs of entities that wait to be made
+	promised  map[api.EntityID]bool // entities that wait to be made
 	pointer   pointer
 	focus     focus
 	keys      map[api.Key]bool // those that are down

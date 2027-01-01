@@ -31,7 +31,7 @@ func TestEveryMessageArrives(t *testing.T) {
 		Document: scene.Document{Format: 1},
 		Scripts:  []scene.ScriptState{{Entity: "a", Snapshot: api.Snapshot{Script: "Mover", Fields: fields, State: []byte{1}}}},
 	}
-	game := scene.GameState{Editing: "scenes/main.toml", Current: state, Global: &scene.State{Made: []string{"b"}, Strayed: true}}
+	game := scene.GameState{Editing: "scenes/main.toml", Current: state, Global: &scene.State{Made: []api.EntityID{"b"}, Strayed: true}}
 
 	tables := []api.DataTable{{Name: "enemies", Entries: []api.DataEntry{{Key: "ogre", Fields: fields}, {Key: "bat"}}}}
 	levels := api.Shape{Kind: api.KindList, Item: &api.Shape{Kind: api.KindStruct, Struct: 0}} // it holds itself

@@ -126,7 +126,7 @@ func TestTheRealGame(t *testing.T) {
 
 	// A slow script on a small circle, so that starting over would show.
 	for field, number := range map[scene.FieldName]float64{"Speed": 0.01, "Radius": 50} {
-		require.NoError(t, session.Edit(scene.SetField{Entity: scene.EntityID(id), Component: moverIndex(t, v), Field: field, Value: float(number)}))
+		require.NoError(t, session.Edit(scene.SetField{Entity: id, Component: moverIndex(t, v), Field: field, Value: float(number)}))
 	}
 	session.SetPlaying(true)
 	// It may circle either way, so only how far it has come counts.
@@ -198,9 +198,9 @@ func TestTheRealGame(t *testing.T) {
 	}
 
 	// A scene built in the editor runs, and is the same after saving and loading.
-	added, err := session.Add(New{Parent: scene.EntityID(id)})
+	added, err := session.Add(New{Parent: id})
 	require.NoError(t, err)
-	session.Select(string(added))
+	session.Select(added)
 	text := func(name, s string) []api.Field {
 		return []api.Field{{Name: name, Value: api.Value{Kind: api.KindString, String: s}}}
 	}
@@ -219,7 +219,7 @@ func TestTheRealGame(t *testing.T) {
 	saved, warnings, err := scene.EngineTypes().Load(os.DirFS(dir), "scenes/main.toml")
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
-	entity := saved.Entity(string(added))
+	entity := saved.Entity(added)
 	require.NotNil(t, entity)
 	assert.Equal(t, id, entity.Parent().ID())
 	assert.Len(t, entity.Components, 2)
@@ -374,7 +374,7 @@ func TestARealTemplate(t *testing.T) {
 	}
 	view := wait("running", func(v View) bool { return v.Phase == Running || v.Phase == Stopped })
 	require.Empty(t, view.Problem)
-	find := func(v View, name string) string {
+	find := func(v View, name string) api.EntityID {
 		for _, e := range v.Entities {
 			if e.Name == name {
 				return e.ID
@@ -385,7 +385,7 @@ func TestARealTemplate(t *testing.T) {
 	text := func(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
 
 	require.NoError(t, session.NewTemplate("boss"))
-	boss := scene.EntityID(find(v.view(), "boss"))
+	boss := find(v.view(), "boss")
 	for _, edit := range []scene.Edit{
 		scene.AddComponent{Entity: boss, Index: 0, Component: scene.ComponentData{Type: "Sprite", Fields: []api.Field{{Name: "Image", Value: text("assets/square.png")}}}},
 		scene.AddComponent{Entity: boss, Index: 1, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: text("Mover")}}}},
@@ -396,11 +396,11 @@ func TestARealTemplate(t *testing.T) {
 	require.NoError(t, session.Save(false))
 	require.NoError(t, session.OpenScene("main.toml"))
 	gate := find(v.view(), "Gate")
-	require.NoError(t, session.Edit(scene.SetField{Entity: scene.EntityID(gate), Component: 0, Field: "Template", Value: text("boss")}))
+	require.NoError(t, session.Edit(scene.SetField{Entity: gate, Component: 0, Field: "Template", Value: text("boss")}))
 	edited := v.view().Entities
 
 	session.SetPlaying(true)
-	view = wait("the boss", func(v View) bool { return find(v, "boss") != "" })
+	view = wait("the boss", func(v View) bool { return find(v, "boss").IsSet() })
 	session.Select(find(view, "boss"))
 	wait("its values", func(v View) bool {
 		return v.Selected != nil && slices.ContainsFunc(v.Selected.Components, func(c protocol.ComponentState) bool {

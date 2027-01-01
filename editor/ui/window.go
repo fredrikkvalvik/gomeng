@@ -540,7 +540,7 @@ func componentHeader(m *model, r row) fluidui.Element {
 			WithTabStop(func() bool { return false }))
 	}
 	header := headerElement(m.workbench, r, more...)
-	if r.entity == "" {
+	if !r.entity.IsSet() {
 		return header
 	}
 	return tinted(header, m.handledHeader, r.key)

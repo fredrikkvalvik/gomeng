@@ -113,7 +113,7 @@ func drawnOn(pixels []byte, size image.Point) (seen image.Rectangle) {
 // withoutScripts returns the entities to draw for a file, without scripts, so that nothing happens.
 func (g *game) withoutScripts(file string) ([]scene.EntityData, error) {
 	if path.Dir(file) != scene.TemplateDir {
-		return []scene.EntityData{{ID: scene.EntityID(scene.NewID()), Name: "Model", Transform: scene.NewTransform(), Components: []scene.ComponentData{
+		return []scene.EntityData{{ID: scene.NewID(), Name: "Model", Transform: scene.NewTransform(), Components: []scene.ComponentData{
 			{Type: "Transform3D"},
 			{Type: "Model", Fields: []api.Field{{Name: "File", Value: api.Value{Kind: api.KindString, String: file}}}},
 		}}}, nil

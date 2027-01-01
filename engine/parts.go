@@ -37,7 +37,7 @@ var (
 type running struct{ game *game }
 
 func (r running) Speed(of api.EntityRef) float64 {
-	if e := r.game.Entity(of.String()); e != nil && e.IsRealtime() {
+	if e := r.game.Entity(of.ID()); e != nil && e.IsRealtime() {
 		return 1
 	}
 	return r.game.speed
@@ -47,14 +47,14 @@ func (r running) Run(of api.EntityRef) string {
 	if !of.IsSet() && r.game.current != nil {
 		return r.game.current.run
 	}
-	if w := r.game.worldOf(of.String()); w != nil {
+	if w := r.game.worldOf(of.ID()); w != nil {
 		return w.run
 	}
 	return ""
 }
 
 func (r running) IsGlobal(entity api.EntityRef) bool {
-	w := r.game.worldOf(entity.String())
+	w := r.game.worldOf(entity.ID())
 	return w != nil && w == r.game.global
 }
 
@@ -62,7 +62,7 @@ func (r running) IsGlobal(entity api.EntityRef) bool {
 type inputPart struct{ game *game }
 
 func (p inputPart) Held(on api.EntityRef, action api.ActionRef) bool {
-	e := p.game.Entity(on.String())
+	e := p.game.Entity(on.ID())
 	return e != nil && p.game.does(action, e)
 }
 
@@ -70,12 +70,12 @@ func (p inputPart) KeyHeld(on api.EntityRef, key api.Key) bool {
 	if !key.IsKey() {
 		panic(fmt.Sprintf("there is no key %q", key))
 	}
-	e := p.game.Entity(on.String())
+	e := p.game.Entity(on.ID())
 	return e != nil && p.game.holds(key, e)
 }
 
 func (p inputPart) Pointer(on api.EntityRef) api.Pointer {
-	e := p.game.Entity(on.String())
+	e := p.game.Entity(on.ID())
 	if e == nil {
 		return api.Pointer{}
 	}
@@ -87,7 +87,7 @@ type screenPart struct{ game *game }
 
 func (p screenPart) At(on api.EntityRef, position api.Vec2) []api.Entity {
 	p.game.arrange()
-	e := p.game.Entity(on.String())
+	e := p.game.Entity(on.ID())
 	if e == nil {
 		return nil
 	}
@@ -134,15 +134,15 @@ func (p screenPart) Hits(ray api.Ray) []api.Hit {
 func (p screenPart) View() api.View { return p.game.view() }
 
 func (p screenPart) Convert(position api.Vec2, from, to api.EntityRef) (api.Vec2, bool) {
-	return p.game.convert(position, from.String(), to.String())
+	return p.game.convert(position, from.ID(), to.ID())
 }
 
 func (p screenPart) Convert3D(place api.Vec3, from, to api.EntityRef) (api.Vec3, bool) {
-	return p.game.convert3D(place, from.String(), to.String())
+	return p.game.convert3D(place, from.ID(), to.ID())
 }
 
 func (p screenPart) Inside(on api.EntityRef, position api.Vec2) (api.Vec2, bool) {
-	e := p.game.Entity(on.String())
+	e := p.game.Entity(on.ID())
 	if e == nil {
 		return api.Vec2{}, false
 	}

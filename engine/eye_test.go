@@ -36,8 +36,8 @@ func TestTheEditorsEye(t *testing.T) {
 	eye := &scene.Eye{Middle: api.Vec3{X: 20, Y: 1}, Distance: 10}
 	middle := api.Vec2{X: 100, Y: 50}
 	assert.Equal(t, red, h.from(eye, api.Vec2{}).RGBAAt(100, 50), "the camera of the game does not see it, and 2D is not shown")
-	assert.Equal(t, "box", h.g.At(middle, eye).ID())
-	assert.Equal(t, "hud", h.g.At(middle, nil).ID())
+	isEntity(t, "box", h.g.At(middle, eye).ID())
+	isEntity(t, "hud", h.g.At(middle, nil).ID())
 	assert.Nil(t, h.g.At(api.Vec2{X: 5, Y: 5}, eye))
 
 	o := h.g.Outline(h.g.Entity("box"), eye)
@@ -73,12 +73,12 @@ func TestTheEditorsEye(t *testing.T) {
 // What can be dragged in the editor goes by these.
 func TestWhatAnEntityIn3DCovers(t *testing.T) {
 	picture := func(turn api.Turn) scene.EntityData {
-		return part(t, string(turn), "", in3D(0, 0, 0), &scene.Facing{Turn: turn}, &scene.Panel{Size: api.Vec2{X: 4, Y: 2}, Color: "#ff0000"})
+		return part(t, api.EntityID(turn), "", in3D(0, 0, 0), &scene.Facing{Turn: turn}, &scene.Panel{Size: api.Vec2{X: 4, Y: 2}, Color: "#ff0000"})
 	}
 	child := placed(part(t, "child", "entity", &scene.Panel{Size: api.Vec2{X: 2, Y: 2}, Color: "#ff0000"}), 3, 1)
 	h := newRoom(t, part(t, "box", "", in3D(20, 1, 0), boxOfSize(2, "#ff0000")), picture(api.TurnEntity), picture(api.TurnGround), picture(api.TurnUpright), child)
 	eye := &scene.Eye{Turn: 90, Tilt: 30, Distance: 10}
-	outline := func(id string) *scene.Outline {
+	outline := func(id api.EntityID) *scene.Outline {
 		o := h.g.Outline(h.g.Entity(id), eye)
 		require.NotNil(t, o)
 		return o

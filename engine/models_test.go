@@ -39,7 +39,7 @@ func writeModel(t *testing.T, path string, size float32) {
 	require.NoError(t, os.WriteFile(path, file.Bytes(), 0o644))
 }
 
-func (h *hand) top(id string) float64 {
+func (h *hand) top(id api.EntityID) float64 {
 	h.t.Helper()
 	solids := h.g.solidsOf(h.g.Entity(id), h.g.Entity(id).Components[1])
 	require.Len(h.t, solids, 1)

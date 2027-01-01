@@ -1,33 +1,5 @@
 package scene
 
-import "errors"
-
-// EntityID says which entity is meant. It never changes.
-//
-// An api.EntityRef is the same for scripts. Edits and documents cannot have those: gob, which
-// sends them to the game, would write them in another way.
-type EntityID string
-
-// NewEntityID returns the ID in a text from elsewhere.
-func NewEntityID(text string) (EntityID, error) {
-	if text == "" {
-		return EntityID(text), errors.New("an entity needs an ID")
-	}
-	return EntityID(text), nil
-}
-
-// MustEntityID is NewEntityID for a text that is an ID for sure.
-func MustEntityID(text string) EntityID {
-	id, err := NewEntityID(text)
-	if err != nil {
-		panic(err)
-	}
-	return id
-}
-
-// IsSet says if it is the ID of any entity.
-func (id EntityID) IsSet() bool { return len(id) > 0 }
-
 // EntityName is what people call an entity.
 //
 //gomeng:text

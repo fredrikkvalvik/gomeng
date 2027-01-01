@@ -113,7 +113,7 @@ func (g *game) change(w *world, edit scene.Edit) (back []func() error, err error
 // scripts have made or removed entities. It reports false if what the edit is
 // about is gone.
 func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
-	there := func(id scene.EntityID) bool { return w.scene.Entity(string(id)) != nil }
+	there := func(id api.EntityID) bool { return w.scene.Entity(id) != nil }
 	switch edit := edit.(type) {
 	case scene.SetField:
 		return edit, there(edit.Entity)
@@ -133,18 +133,18 @@ func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
 	case scene.RemoveEntity:
 		return edit, there(edit.Entity)
 	case scene.AddEntities:
-		added := map[scene.EntityID]bool{}
+		added := map[api.EntityID]bool{}
 		for _, data := range edit.Entities {
 			added[data.ID] = true
 		}
 		for _, data := range edit.Entities {
-			if data.Parent != "" && !added[data.Parent] && !there(data.Parent) {
+			if data.Parent.IsSet() && !added[data.Parent] && !there(data.Parent) {
 				return nil, false
 			}
 		}
 		return atTheEnd(w.scene, edit.Entities), true
 	case scene.MoveEntity:
-		if !there(edit.Entity) || edit.Parent != "" && !there(edit.Parent) {
+		if !there(edit.Entity) || edit.Parent.IsSet() && !there(edit.Parent) {
 			return nil, false
 		}
 		move, err := w.scene.Move(edit.Entity, scene.Destination{Parent: edit.Parent})
@@ -157,7 +157,7 @@ func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
 // setScriptField passes an edit on if it is about a running script. Then it returns what
 // undoes that.
 func (g *game) setScriptField(w *world, edit scene.SetField) (undo func() error, err error) {
-	e, field := w.scene.Entity(string(edit.Entity)), string(edit.Field)
+	e, field := w.scene.Entity(edit.Entity), string(edit.Field)
 	if e == nil || edit.Component < 0 || edit.Component >= len(e.Components) {
 		return nil, nil // it is not, or the scene says what is wrong
 	}
@@ -278,7 +278,7 @@ func (g *game) ScriptFields(c *scene.Component) ([]api.Field, error) {
 // Surface returns the places at some points on the game's screen, as the children of an entity
 // count them. In the 3D world that is on what is seen there apart from those children, or
 // else on the ground of the entity. It leaves out points where nothing is.
-func (g *game) Surface(entity string, at []api.Vec2, eye *scene.Eye) (places []api.Vec3) {
+func (g *game) Surface(entity api.EntityID, at []api.Vec2, eye *scene.Eye) (places []api.Vec3) {
 	e := g.Entity(entity)
 	if e == nil {
 		return nil

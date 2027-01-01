@@ -13,7 +13,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-func (h *hand) placement(id string) *protocol.Placement {
+func (h *hand) placement(id api.EntityID) *protocol.Placement {
 	e := h.g.Entity(id)
 	return protocol.PlacementOf(e, h.g.View(e), h.g.Look(e), h.g.Areas(e))
 }

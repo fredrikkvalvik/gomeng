@@ -14,7 +14,7 @@ type SetLinks struct{ Links []Link }
 
 // Link is what the Placed of an entity becomes.
 type Link struct {
-	Entity EntityID
+	Entity api.EntityID
 	Placed *Placed // nil for an ordinary entity
 }
 
@@ -69,10 +69,10 @@ func (s *Scene) withoutLink(e *Entity) error {
 // they have. A file has only a link for each placed template, so its parts are together and
 // nothing else is under them.
 func checkLinks(entities, some []*Entity) error {
-	seen := map[EntityID]bool{}
-	var last EntityID
+	seen := map[api.EntityID]bool{}
+	var last api.EntityID
 	for _, e := range entities {
-		var top EntityID
+		var top api.EntityID
 		if e.placed != nil {
 			top = e.placed.Top
 		}
@@ -99,7 +99,7 @@ func checkLinks(entities, some []*Entity) error {
 
 // Place returns the edit that places a template at the end, linked to it, and the ID that
 // its top entity will have. The parent can be empty.
-func (s *Scene) Place(t *Template, from api.TemplateRef, parent EntityID) (add AddEntities, id EntityID) {
+func (s *Scene) Place(t *Template, from api.TemplateRef, parent api.EntityID) (add AddEntities, id api.EntityID) {
 	id = s.unusedID()
 	add.Entities = t.placed(id)
 	top := &add.Entities[t.root]
@@ -113,7 +113,7 @@ func (s *Scene) Place(t *Template, from api.TemplateRef, parent EntityID) (add A
 // MakeTemplate returns what belongs in the file of a new template, made from an entity and
 // everything that moves with it. What points to something else in the scene is empty there:
 // Swap keeps it in the scene.
-func (s *Scene) MakeTemplate(entity EntityID) (*Scene, error) {
+func (s *Scene) MakeTemplate(entity api.EntityID) (*Scene, error) {
 	e, err := s.find(entity)
 	if err != nil {
 		return nil, err
@@ -124,7 +124,7 @@ func (s *Scene) MakeTemplate(entity EntityID) (*Scene, error) {
 	if e.placed != nil {
 		return nil, fmt.Errorf("%q comes from the template %s already: unlink it first", e.Name, e.placed.Template)
 	}
-	var none EntityID
+	var none api.EntityID
 	doc := Document{Format: Format}
 	family, _ := s.family(e)
 	for _, member := range family {
@@ -138,7 +138,7 @@ func (s *Scene) MakeTemplate(entity EntityID) (*Scene, error) {
 				data.SetPosition3D(api.Vec3{})
 			}
 		}
-		data.Components = redirected(data.Components, func(id EntityID) EntityID {
+		data.Components = redirected(data.Components, func(id api.EntityID) api.EntityID {
 			if inFamily(family, id) {
 				return id
 			}
@@ -150,7 +150,7 @@ func (s *Scene) MakeTemplate(entity EntityID) (*Scene, error) {
 	return made, err
 }
 
-func inFamily(family []*Entity, id EntityID) bool {
+func inFamily(family []*Entity, id api.EntityID) bool {
 	return slices.ContainsFunc(family, func(e *Entity) bool { return e.id == id })
 }
 
@@ -158,7 +158,7 @@ func inFamily(family []*Entity, id EntityID) bool {
 // linked and with the same ID. Everything keeps pointing to what it did: the rest of the scene
 // to the parts, which have other IDs now, and the parts to the rest of the scene, with values
 // of their own.
-func (s *Scene) Swap(entity EntityID, t *Template, from api.TemplateRef) ([]Edit, error) {
+func (s *Scene) Swap(entity api.EntityID, t *Template, from api.TemplateRef) ([]Edit, error) {
 	e, err := s.find(entity)
 	if err != nil {
 		return nil, err
@@ -196,13 +196,13 @@ func (s *Scene) Swap(entity EntityID, t *Template, from api.TemplateRef) ([]Edit
 		add.At = append(add.At, at+i)
 	}
 	edits := []Edit{RemoveEntity{entity}, add}
-	partOf := func(id EntityID) EntityID {
+	partOf := func(id api.EntityID) api.EntityID {
 		if id == e.id || !inFamily(family, id) {
 			return id
 		}
 		return partID(e.id, id)
 	}
-	outside := func(id EntityID) bool { return !inFamily(family, id) }
+	outside := func(id api.EntityID) bool { return !inFamily(family, id) }
 	for _, other := range s.entities {
 		data, err := other.data()
 		if err != nil {
@@ -229,7 +229,7 @@ func (s *Scene) Swap(entity EntityID, t *Template, from api.TemplateRef) ([]Edit
 
 // linked returns the entity at the top of the placed template that e belongs to, and all
 // that come from it.
-func (s *Scene) linked(id EntityID) (top *Entity, parts []*Entity, err error) {
+func (s *Scene) linked(id api.EntityID) (top *Entity, parts []*Entity, err error) {
 	e, err := s.find(id)
 	if err != nil {
 		return nil, nil, err
@@ -250,7 +250,7 @@ func (s *Scene) linked(id EntityID) (top *Entity, parts []*Entity, err error) {
 
 // Unlink returns the edit that makes ordinary entities of a placed template, which keep
 // all their values.
-func (s *Scene) Unlink(entity EntityID) (Edit, error) {
+func (s *Scene) Unlink(entity api.EntityID) (Edit, error) {
 	top, parts, err := s.linked(entity)
 	if err != nil {
 		return nil, err
@@ -267,7 +267,7 @@ func (s *Scene) Unlink(entity EntityID) (Edit, error) {
 
 // Follow returns the edit that makes a field follow the template again. t is the template
 // of the entity.
-func (s *Scene) Follow(t *Template, entity EntityID, component int, field FieldName) (Edit, error) {
+func (s *Scene) Follow(t *Template, entity api.EntityID, component int, field FieldName) (Edit, error) {
 	e, err := s.find(entity)
 	if err != nil {
 		return nil, err
@@ -296,7 +296,7 @@ func (s *Scene) Follow(t *Template, entity EntityID, component int, field FieldN
 
 // FollowAll returns the edits that make everything about a placed template follow it again,
 // except for its place. It forgets the values that no longer fit too.
-func (s *Scene) FollowAll(t *Template, entity EntityID) (edits []Edit, err error) {
+func (s *Scene) FollowAll(t *Template, entity api.EntityID) (edits []Edit, err error) {
 	top, parts, err := s.linked(entity)
 	if err != nil {
 		return nil, err

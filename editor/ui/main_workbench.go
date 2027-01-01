@@ -87,7 +87,7 @@ func (m *model) register() {
 		return all
 	}
 	m.visit, m.workbench.rename, m.others, m.try = m.goAndRemember, m.renameEntry, m.showEntity, m.tryOnEntity
-	m.onHeader = func(header row) bool { return header.entity != "" && m.handle(header.component) }
+	m.onHeader = func(header row) bool { return header.entity.IsSet() && m.handle(header.component) }
 	m.focused = m.handleFocused
 	m.drawn = map[rowKind]func(row) fluidui.Element{
 		headerRow:   func(r row) fluidui.Element { return componentHeader(m, r) },

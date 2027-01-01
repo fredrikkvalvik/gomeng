@@ -47,8 +47,8 @@ func TargetAt(at Place) data.Target {
 	switch {
 	case at.Table != "":
 		return entryTarget(at.Table, at.Key)
-	case at.Entity != "":
-		return data.Target{Kind: api.EntityRef{}.RefersTo(), Name: at.Entity, In: at.Scene}
+	case at.Entity.IsSet():
+		return data.Target{Kind: api.EntityRef{}.RefersTo(), Name: at.Entity.Ref().String(), In: at.Scene}
 	}
 	kind := api.RefScene
 	if filepath.Dir(at.Scene) == scene.TemplateDir {
@@ -68,7 +68,7 @@ func PlaceOf(t data.Target) (Place, bool) {
 	case api.RefTemplate:
 		return Place{Scene: filepath.Join(scene.TemplateDir, t.Name+sceneExt)}, true
 	case api.RefEntity:
-		return Place{Scene: t.In, Entity: t.Name}, true
+		return Place{Scene: t.In, Entity: api.RefTo[api.EntityRef](t.Name).ID()}, true
 	}
 	if kind, owner, ok := t.Kind.Owner(t.Name); ok {
 		return PlaceOf(data.Target{Kind: kind, Name: owner})
@@ -162,7 +162,7 @@ func (s *Session) usesIn(name string, files gameFiles) ([]Use, error) {
 func (s *Session) usesOf(name string, of *scene.Scene) (uses []Use, err error) {
 	for _, e := range of.Entities() {
 		at, in := Place{Scene: name, Entity: e.ID()}, SceneTitle(name)+", "+e.Name
-		if p := e.Placed(); p != nil && string(p.Top) == e.ID() {
+		if p := e.Placed(); p != nil && p.Top == e.ID() {
 			uses = append(uses, Use{To: data.Target{Kind: api.TemplateRef{}.RefersTo(), Name: p.Template}, At: at, In: in})
 		}
 		for i, c := range e.Components {
@@ -173,7 +173,7 @@ func (s *Session) usesOf(name string, of *scene.Scene) (uses []Use, err error) {
 			for _, r := range data.References(*s.data.types, known, e.OwnFields(i, fields)) {
 				lost := false
 				if r.To.Kind.What == api.RefEntity {
-					r.To.In, lost = name, of.Entity(r.To.Name) == nil
+					r.To.In, lost = name, of.Entity(api.RefTo[api.EntityRef](r.To.Name).ID()) == nil
 				}
 				uses = append(uses, Use{r, at, in + ", " + lacks.NameOf(c), lost})
 			}
@@ -313,7 +313,7 @@ func (s *Session) redirecting(from data.Target, to string) (changes []data.Edit,
 					return nil, nil, err
 				}
 				for _, f := range data.Redirect(types, known, e.OwnFields(i, fields), from.Kind, names) {
-					edits = append(edits, sceneEdit{doc, scene.SetField{Entity: scene.EntityID(e.ID()), Component: i, Field: scene.FieldName(f.Name), Value: f.Value}})
+					edits = append(edits, sceneEdit{doc, scene.SetField{Entity: e.ID(), Component: i, Field: scene.FieldName(f.Name), Value: f.Value}})
 				}
 			}
 		}

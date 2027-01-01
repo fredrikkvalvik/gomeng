@@ -7,7 +7,7 @@ import (
 
 // Placement is where an entity is, for showing and dragging it.
 type Placement struct {
-	Entity    string // an ID
+	Entity    api.EntityID
 	Transform scene.Transform
 	Look      scene.Matrix // from pixels relative to the entity to the game's screen
 	Grid      scene.Matrix // from the cells of its map to what Look begins with

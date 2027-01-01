@@ -25,25 +25,26 @@ type beside struct {
 func (e *Editor) Make(name string, at api.Vec2, parts ...string) *Entity {
 	e.t.Helper()
 	e.step("a script makes %s", name)
-	var id string
+	var id api.EntityID
 	e.Game.now(func(r *run) {
 		i := slices.IndexFunc(r.others, func(b beside) bool { return b.made })
 		if i < 0 {
 			i, r.others = len(r.others), append(r.others, beside{Scene: scene.New(), file: startScene, made: true})
 		}
 		in, count := r.others[i], len(r.others[i].Entities())
-		id = fmt.Sprintf("made%d", count)
+		made := func(n int) api.EntityID { return api.MustEntityID(fmt.Sprintf("made%d", count+n)) }
+		id = made(0)
 		size := api.Vec2{X: 32, Y: 32}
 		add := scene.AddEntities{}
 		for n, name := range append([]string{name}, parts...) {
-			made := scene.EntityData{ID: scene.EntityID(fmt.Sprintf("made%d", count+n)), Name: name, Transform: scene.NewTransform()}
+			part := scene.EntityData{ID: made(n), Name: name, Transform: scene.NewTransform()}
 			if n == 0 {
-				made.Transform.Position = at
-				made.Components = []scene.ComponentData{{Type: "Panel", Fields: []api.Field{{Name: "Size", Value: vector(size)}}}}
+				part.Transform.Position = at
+				part.Components = []scene.ComponentData{{Type: "Panel", Fields: []api.Field{{Name: "Size", Value: vector(size)}}}}
 			} else {
-				made.Parent = scene.EntityID(id)
+				part.Parent = id
 			}
-			add.Entities, add.At = append(add.Entities, made), append(add.At, count+n)
+			add.Entities, add.At = append(add.Entities, part), append(add.At, count+n)
 		}
 		if _, err := in.Apply(add); err != nil {
 			e.t.Fatal("make: ", err)
@@ -83,7 +84,7 @@ func (r *run) runBeside(dir, file string) error {
 }
 
 // entity finds what runs by its ID, or returns nil.
-func (r *run) entity(id string) *scene.Entity {
+func (r *run) entity(id api.EntityID) *scene.Entity {
 	if e := r.scene.Entity(id); e != nil {
 		return e
 	}

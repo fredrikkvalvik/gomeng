@@ -18,8 +18,8 @@ import (
 
 // kite is an entity that the wind carries by 20 in a second, as its strength is 2. If it
 // pulls something, that is carried instead.
-func kite(id, pulls string) scene.EntityData {
-	return scene.EntityData{ID: scene.EntityID(id), Name: id, Transform: scene.NewTransform(), Components: []scene.ComponentData{{
+func kite(id, pulls api.EntityID) scene.EntityData {
+	return scene.EntityData{ID: id, Name: string(id), Transform: scene.NewTransform(), Components: []scene.ComponentData{{
 		Type: "Script", Fields: []api.Field{
 			{Name: "Name", Value: textValue("Kite")},
 			{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
@@ -30,7 +30,7 @@ func kite(id, pulls string) scene.EntityData {
 	}}}
 }
 
-func placeOf(g *game, id string) float64 { return g.Entity(id).Transform.Position.X }
+func placeOf(g *game, id api.EntityID) float64 { return g.Entity(id).Transform.Position.X }
 
 func TestSystem(t *testing.T) {
 	g := newSmall(t, "")
@@ -67,7 +67,7 @@ func TestMessagesOfASystemGoWithTheScene(t *testing.T) {
 		require.NoError(t, g.add(g.global, []scene.EntityData{kite("stays", "")}))
 		return g
 	}
-	moves := func(t *testing.T, g *game, id string) int64 { return field(t, g, g.Entity(id), "Moves").Int }
+	moves := func(t *testing.T, g *game, id api.EntityID) int64 { return field(t, g, g.Entity(id), "Moves").Int }
 
 	t.Run("it starts over", func(t *testing.T) {
 		g := newGale(t)
@@ -158,7 +158,7 @@ func TestSystemsOfTwoGames(t *testing.T) {
 }
 
 // sailing is a kite with a sail.
-func sailing(id string, load float64, sail ...api.Field) scene.EntityData {
+func sailing(id api.EntityID, load float64, sail ...api.Field) scene.EntityData {
 	data := kite(id, "first1")
 	fields := data.Components[0].Fields[1].Value
 	fields.Fields = append(fields.Fields, api.Field{Name: "Load", Value: number(load)})
@@ -167,7 +167,7 @@ func sailing(id string, load float64, sail ...api.Field) scene.EntityData {
 	return data
 }
 
-func sailOf(g *game, id string) *breeze.Sail {
+func sailOf(g *game, id api.EntityID) *breeze.Sail {
 	return g.Entity(id).Components[1].Data.(*breeze.Sail)
 }
 
@@ -208,11 +208,11 @@ func TestAllForSystems(t *testing.T) {
 	add(t, g, sailing("two", 0))
 	add(t, g, part(t, "camera", "", &scene.Camera{Zoom: 2}))
 	all := systemGame{g}
-	var ids []string
+	var ids []api.EntityID
 	for e := range script.All[breeze.Sail](all) {
-		ids = append(ids, e.Ref().String())
+		ids = append(ids, e.Ref().ID())
 	}
-	assert.Equal(t, []string{"one", "two"}, ids)
+	assert.Equal(t, []api.EntityID{"one", "two"}, ids)
 	for range script.All[breeze.Sail](all) {
 		ids = ids[:1]
 		break
@@ -220,7 +220,7 @@ func TestAllForSystems(t *testing.T) {
 	assert.Len(t, ids, 1)
 
 	for e, camera := range script.All[script.Camera](all) {
-		if e.Ref().String() == "camera" {
+		if e.Ref().ID() == "camera" {
 			camera.Zoom = 5
 		}
 	}

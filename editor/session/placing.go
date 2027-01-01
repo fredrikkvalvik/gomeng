@@ -7,13 +7,14 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // Link is what ties the selected entity to a template.
 type Link struct {
 	Template string           // its name
-	Top      string           // the ID of the entity at the top of the placed template
+	Top      api.EntityID     // of the entity at the top of the placed template
 	Own      []scene.OwnField // the fields of the selected entity that do not follow the template
 	Problem  string           // why the template is not shown, if it is not
 	Kept     int              // how many values were set for what the template no longer has
@@ -162,9 +163,8 @@ func linkOf(current *scene.Scene, e *scene.Entity) *Link {
 	if placed == nil {
 		return nil
 	}
-	id := string(placed.Top)
-	top := current.Entity(id).Placed()
-	return &Link{Template: top.Template, Top: id, Own: placed.Own, Problem: top.Problem, Kept: len(top.Kept)}
+	top := current.Entity(placed.Top).Placed()
+	return &Link{Template: top.Template, Top: placed.Top, Own: placed.Own, Problem: top.Problem, Kept: len(top.Kept)}
 }
 
 // IsOwn says if a field of the selected entity does not follow the template.

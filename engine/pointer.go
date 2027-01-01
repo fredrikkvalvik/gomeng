@@ -48,10 +48,10 @@ func (g *game) readMouse(input window.Input) pointing {
 // pointer is what is remembered from one update to the next. Entities are IDs,
 // and empty if there is none.
 type pointer struct {
-	over     string   // the entity under the pointer
-	held     string   // the one the button was pressed on, until it is released
-	from     api.Vec2 // where that was, on the game's screen
-	last     api.Vec2 // where the pointer was
+	over     api.EntityID // the entity under the pointer
+	held     api.EntityID // the one the button was pressed on, until it is released
+	from     api.Vec2     // where that was, on the game's screen
+	last     api.Vec2     // where the pointer was
 	dragging bool
 	known    bool // there is a last place
 	inside   bool // that was on the screen
@@ -81,7 +81,7 @@ func (g *game) pointerFor(e *scene.Entity) api.Pointer {
 	}
 	p.Position = position
 	if g.reaches(e) {
-		p.Over = entityRef(g.pointer.over)
+		p.Over = g.pointer.over.Ref()
 	}
 	return p
 }
@@ -109,7 +109,7 @@ func (g *game) target(at api.Vec2, skip *scene.Entity) hit {
 }
 
 // id returns the ID of the entity, or nothing.
-func (h hit) id() string {
+func (h hit) id() api.EntityID {
 	if h.entity == nil {
 		return ""
 	}
@@ -154,7 +154,7 @@ func (g *game) point(now pointing) {
 		g.tell(target, now.at, func(at spot) any { return api.PointerEntered{Position: at.position, Place: at.place} })
 		p.over = id
 	}
-	if now.pressed && id != "" {
+	if now.pressed && id.IsSet() {
 		p.held, p.from, p.grab = id, now.at, target
 	}
 	// A pointer that lies still does not take the selection from the keys.
@@ -164,7 +164,7 @@ func (g *game) point(now pointing) {
 	if now.down {
 		return
 	}
-	if p.held != "" && id == p.held {
+	if p.held.IsSet() && id == p.held {
 		g.tell(target, now.at, func(at spot) any { return api.Clicked{Position: at.position, Place: at.place} })
 		g.press(target.entity)
 	}
@@ -177,7 +177,7 @@ func (g *game) press(e *scene.Entity) {
 	if len(buttons) == 0 || buttons[0].Disabled {
 		return
 	}
-	if !g.tellAbove(e, api.Pressed{Entity: entityRef(e.ID())}) {
+	if !g.tellAbove(e, api.Pressed{Entity: e.ID().Ref()}) {
 		g.warnOnce("a button was pressed, but no script on it or its parents handles Pressed", e)
 	}
 }
@@ -225,22 +225,22 @@ func (g *game) drag(held *scene.Entity, now pointing) {
 	if now.at != p.last {
 		from, to := g.dragSpot(held, p.last), g.dragSpot(held, now.at)
 		move := api.Vec2{X: to.position.X - from.position.X, Y: to.position.Y - from.position.Y}
-		g.post(p.held, api.Dragged{Position: to.position, Place: to.place, Move: move, Over: entityRef(over.id())})
+		g.post(p.held, api.Dragged{Position: to.position, Place: to.place, Move: move, Over: over.id().Ref()})
 	}
 	if now.down {
 		return
 	}
 	at := g.dragSpot(held, now.at)
-	g.post(p.held, api.DragEnded{Position: at.position, Place: at.place, Over: entityRef(over.id())})
+	g.post(p.held, api.DragEnded{Position: at.position, Place: at.place, Over: over.id().Ref()})
 	g.tell(over, now.at, func(at spot) any {
-		return api.Dropped{Entity: entityRef(p.held), Position: at.position, Place: at.place}
+		return api.Dropped{Entity: p.held.Ref(), Position: at.position, Place: at.place}
 	})
 	p.held, p.dragging = "", false
 }
 
 // draggable says if a script on an entity wants to know about drags. For others,
 // a shaky click is a click.
-func (g *game) draggable(entity string) bool {
+func (g *game) draggable(entity api.EntityID) bool {
 	for _, message := range []any{api.DragStarted{}, api.Dragged{}, api.DragEnded{}} {
 		if g.scripts.Handles(entity, message) {
 			return true

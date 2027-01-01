@@ -18,7 +18,7 @@ import (
 type controls interface {
 	Run()
 	Stop()
-	Select(id string)
+	Select(id api.EntityID)
 	SetPlaying(playing bool)
 	ShowPictures(show protocol.Show)
 	StandStill(on bool)
@@ -28,17 +28,17 @@ type controls interface {
 	Pick(at api.Vec2, picked func(*protocol.Placement))
 	Measure(measured func(scene.Extent))
 	UseTool(at session.ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string))
-	Touch(entity string, at []api.Vec2, touched func(places []api.Vec3))
+	Touch(entity api.EntityID, at []api.Vec2, touched func(places []api.Vec3))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
-	Follow(entity scene.EntityID, component int, field scene.FieldName) error
-	FollowAll(entity scene.EntityID) error
-	Unlink(entity scene.EntityID) error
-	MakeTemplate(entity scene.EntityID, as api.TemplateRef) error
+	Follow(entity api.EntityID, component int, field scene.FieldName) error
+	FollowAll(entity api.EntityID) error
+	Unlink(entity api.EntityID) error
+	MakeTemplate(entity api.EntityID, as api.TemplateRef) error
 	TemplateIs3D(name string) (bool, error)
-	Add(what session.New) (id scene.EntityID, err error)
-	Duplicate(entity scene.EntityID) (id scene.EntityID, err error)
-	Move(entity scene.EntityID, to scene.Destination) error
+	Add(what session.New) (id api.EntityID, err error)
+	Duplicate(entity api.EntityID) (id api.EntityID, err error)
+	Move(entity api.EntityID, to scene.Destination) error
 	Undo() (at session.Place, ok bool)
 	Redo() (at session.Place, ok bool)
 	Save(replace bool) error
@@ -58,7 +58,7 @@ type controls interface {
 	RenameEntry(table, key, to string) error
 	Uses() ([]session.Use, error)
 	ScriptCode(name string) (session.CodeLine, error)
-	NewScript(typed, entity string) (project.Script, error)
+	NewScript(typed string, entity api.EntityID) (project.Script, error)
 	OpenCode(command string, at session.CodeLine) error
 	OpenEntry(table, key string, out session.Output) (*session.Workbench, error)
 	OwnerOf(table, key string) *session.Workbench
@@ -69,7 +69,7 @@ type controls interface {
 type model struct {
 	*workbench
 
-	selected  *fluidui.Property[string]
+	selected  *fluidui.Property[api.EntityID]
 	has3D     fluidui.Ref[bool]       // something of the scene is in the 3D world
 	ownEye    *fluidui.Property[bool] // the user looks at that with an eye of their own
 	lentFocus bool                    // the scene has the focus of the list while F is held
@@ -135,7 +135,7 @@ type model struct {
 func newModel() *model {
 	m := &model{
 		workbench:    newWorkbench(newShared(), session.Place{}),
-		selected:     fluidui.NewProperty(""),
+		selected:     fluidui.NewProperty(api.NoEntity),
 		hasEntity:    fluidui.NewProperty(false),
 		brushText:    fluidui.NewProperty(""),
 		middle:       fluidui.NewProperty(""),
@@ -168,7 +168,7 @@ func newModel() *model {
 	m.browser.drags, m.browser.about = true, m.cardThing
 	m.panel = newScenePanel(m)
 	m.surfaces = append(m.surfaces, &m.panel.gripped)
-	m.tree = &entityTree{model: m, unfolded: map[string]bool{}, renaming: fluidui.NewProperty(""), name: fluidui.NewProperty("")}
+	m.tree = &entityTree{model: m, unfolded: map[string]bool{}, renaming: fluidui.NewProperty(api.NoEntity), name: fluidui.NewProperty("")}
 	m.list = newProjectList(m)
 	m.newScript = newNewScript(m)
 	m.adding = newComponentPicker(m)
@@ -181,10 +181,10 @@ func newModel() *model {
 	m.sheet = fluidui.Computed2(m.data.opened, m.data.entry, sheetIn)
 	m.sheets = newSheetEditor(m)
 	m.elsewhere = func(table, field string) bool { return table == api.SheetTable && field == "Animations" }
-	m.selected.Watch(func(id string) {
+	m.selected.Watch(func(id api.EntityID) {
 		m.session().Select(id)
-		m.newScript.entity.Set("") // it was for the one before
-		if id != "" {
+		m.newScript.entity.Set(api.NoEntity) // it was for the one before
+		if id.IsSet() {
 			m.closeTable()
 		}
 	})
@@ -253,7 +253,7 @@ func (m *model) showEntity() []row {
 	if state == nil {
 		return nil
 	}
-	entity := scene.EntityID(state.ID)
+	entity := state.ID
 	form := &form{m: m.workbench, readOnly: m.readOnly, linked: m.link != nil}
 	show := func(key string, of scene.OwnField, kind rowKind, v api.Value, known api.FieldShape, edit func(api.Value) scene.Edit) {
 		if known.Hidden {
@@ -289,7 +289,7 @@ func (m *model) showEntity() []row {
 		form.header(row{label: label, comment: comment, script: script, entity: state.ID, component: component, overlays: overlays, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
-	show(state.ID+"/name", scene.OwnField{Component: scene.TransformIndex, Field: scene.NameField}, stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
+	show(string(entity)+"/name", scene.OwnField{Component: scene.TransformIndex, Field: scene.NameField}, stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
 		return scene.Rename{Entity: entity, Name: scene.EntityName(v.String)}
 	})
 	form.rows = append(form.rows, m.templateRows(state.ID)...)
@@ -355,7 +355,7 @@ func (m *model) showEntity() []row {
 	if m.readOnly || m.link != nil {
 		return form.rows
 	}
-	return append(form.rows, row{kind: addRow, label: "Add component", key: state.ID + "/add"})
+	return append(form.rows, row{kind: addRow, label: "Add component", key: string(entity) + "/add"})
 }
 
 // scriptTarget returns the target for a component of the selected entity, whose fields known
@@ -366,7 +366,7 @@ func (m *model) scriptTarget(i int, known []api.FieldShape, in3D bool) target {
 		at: session.ToolPlace{Place: session.Place{Entity: id}, Component: i}, in3D: in3D, place: fmt.Sprintf("%s/%d", id, i),
 		all: data.SpotOf(known, c.Fields, nil), types: m.types,
 		set: func(field string, v api.Value) error {
-			return m.edit(scene.SetField{Entity: scene.EntityID(id), Component: i, Field: scene.FieldName(field), Value: v})
+			return m.edit(scene.SetField{Entity: id, Component: i, Field: scene.FieldName(field), Value: v})
 		},
 		now: func() (target, bool) {
 			if m.state == nil || m.state.ID != id || i >= len(m.state.Components) || m.state.Components[i].Script != c.Script {
@@ -388,7 +388,7 @@ func (m *model) scriptFields(name string) []api.FieldShape {
 
 // removeComponent takes the component under a header off the selected entity.
 func (m *model) removeComponent(header row) {
-	_ = m.edit(scene.RemoveComponent{Entity: scene.EntityID(header.entity), Index: header.component}) // edit shows the error
+	_ = m.edit(scene.RemoveComponent{Entity: header.entity, Index: header.component}) // edit shows the error
 }
 
 // edit makes an edit, or says why it could not be made.

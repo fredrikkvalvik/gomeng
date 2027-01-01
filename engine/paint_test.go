@@ -58,7 +58,7 @@ func TestPictureUnderAnEntity(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tall.png")
 	paintFile(t, path, image.Pt(4, 10))
 	sprite := scene.Sprite{Image: api.RefTo[api.ImageRef](path)}
-	child := func(id, under string) scene.EntityData {
+	child := func(id, under api.EntityID) scene.EntityData {
 		data := placed(part(t, id, under, &scene.Sprite{Image: sprite.Image}), 7, 3)
 		data.Transform.Rotation = 30
 		return data
@@ -74,7 +74,7 @@ func TestPictureUnderAnEntity(t *testing.T) {
 	t.Cleanup(func() { h.g.settings = before })
 	h.g.settings.UnitPixels = 4
 	e := h.easel()
-	for under, id := range map[string]string{"turned": "on turned", "grid": "on grid", "hud": "on hud", "": "free"} {
+	for under, id := range map[api.EntityID]api.EntityID{"turned": "on turned", "grid": "on grid", "hud": "on hud", "": "free"} {
 		e.flat = []script.Picture{{Under: entityRef(under), Position: api.Vec2{X: 7, Y: 3}, Rotation: 30, Sprite: sprite, Tint: script.White()}}
 		h.g.step(0.1)
 		seen, lens := h.g.drawnPictures(), h.g.lens()
@@ -95,7 +95,7 @@ func TestPictureUnderAnEntity(t *testing.T) {
 	assert.Len(t, h.g.drawnPictures(), 1)
 	h.g.destroy("turned")
 	assert.Empty(t, h.g.drawnPictures(), "the entity is gone")
-	assert.Equal(t, "free", h.g.At(h.g.Look(h.g.Entity("free")).Apply(api.Vec2{}), nil).ID(), "the mouse knows no pictures")
+	isEntity(t, "free", h.g.At(h.g.Look(h.g.Entity("free")).Apply(api.Vec2{}), nil).ID(), "the mouse knows no pictures")
 }
 
 func TestOrderOfPictures(t *testing.T) {
@@ -107,7 +107,7 @@ func TestOrderOfPictures(t *testing.T) {
 		high, part(t, "last", ""),
 	)
 	e := h.easel()
-	add := func(name, under string, y float64, layer int) {
+	add := func(name string, under api.EntityID, y float64, layer int) {
 		p := redSquare()
 		p.Sprite.Frame = len(e.flat) // to know them apart
 		p.Under, p.Position.Y, p.Layer = entityRef(under), y, layer
@@ -126,8 +126,8 @@ func TestOrderOfPictures(t *testing.T) {
 	for _, p := range h.g.order(h.g.lens(), h.g.drawnPictures()...) {
 		if p.picture != nil {
 			all = append(all, names[p.picture.Sprite.Frame])
-		} else if slices.Contains([]string{"ground", "near", "far", "high", "last"}, p.entity.ID()) {
-			all = append(all, p.entity.ID())
+		} else if slices.Contains([]string{"ground", "near", "far", "high", "last"}, p.entity.Name) {
+			all = append(all, p.entity.Name)
 		}
 	}
 	assert.Equal(t, []string{"below", "ground", "far", "between", "near", "on near", "last", "free", "behind", "high", "above"}, all)

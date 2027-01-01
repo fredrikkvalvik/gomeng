@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -86,6 +87,6 @@ func TestALargeGame(t *testing.T) {
 		require.NoError(t, s.Edit(scene.Rename{Entity: "e1", Name: scene.EntityName(fmt.Sprintf("Boss %d", try))}))
 	})
 	within(500*time.Millisecond, "deleting an entity", func(try int) {
-		require.NoError(t, s.Edit(scene.RemoveEntity{Entity: scene.EntityID(fmt.Sprintf("e%d", 2+try))}))
+		require.NoError(t, s.Edit(scene.RemoveEntity{Entity: api.EntityID(fmt.Sprintf("e%d", 2+try))}))
 	})
 }

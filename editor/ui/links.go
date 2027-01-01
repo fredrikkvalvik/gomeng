@@ -8,6 +8,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -31,7 +32,7 @@ func (m *model) linkRow(state *protocol.EntityState, of scene.OwnField) fieldLin
 	if m.link.Top == state.ID && scene.IsPlace(typ, of.Field) || typ == "Tilemap" && of.Field == "Size" {
 		return fieldLink{}
 	}
-	entity := scene.EntityID(state.ID)
+	entity := state.ID
 	return fieldLink{
 		template: m.link.Template,
 		own:      m.link.IsOwn(of.Component, of.Field),
@@ -48,13 +49,14 @@ func followButton(r row, f *field) fluidui.Element {
 
 // templateRows says which template the selected entity comes from, and what is wrong with
 // that. Call it with mu held.
-func (m *model) templateRows(entity string) []row {
+func (m *model) templateRows(entity api.EntityID) []row {
 	if m.link == nil {
 		return nil
 	}
-	rows := []row{{kind: templateRow, key: entity + "/template", label: "Template", template: m.link.Template, entity: m.link.Top}}
+	key := string(entity) + "/template"
+	rows := []row{{kind: templateRow, key: key, label: "Template", template: m.link.Template, entity: m.link.Top}}
 	note := func(text string) {
-		rows = append(rows, row{kind: noteRow, key: entity + "/template/note", label: text})
+		rows = append(rows, row{kind: noteRow, key: key + "/note", label: text})
 	}
 	switch {
 	case m.link.Problem != "":
@@ -69,12 +71,11 @@ func templateElement(m *model, r row) fluidui.Element {
 	button := func(id, icon, name string, onClick func()) fluidui.Element {
 		return iconButton(r.key+"/"+id, icon, name, onClick).WithTabStop(func() bool { return false })
 	}
-	entity := scene.EntityID(r.entity)
 	return lineOf(r,
 		fluidui.Text(r.label).Muted().Width(fluidui.Px(labelWidth)).NoShrink(),
 		fluidui.Text(r.template).Truncate().Grow(1),
-		button("follow-all", "undo-2", "Reset all: follow the template in everything but the place", func() { m.report(m.session().FollowAll(entity)) }),
-		button("unlink", "unlink", "Unlink: make ordinary entities of it", func() { m.report(m.session().Unlink(entity)) }),
+		button("follow-all", "undo-2", "Reset all: follow the template in everything but the place", func() { m.report(m.session().FollowAll(r.entity)) }),
+		button("unlink", "unlink", "Unlink: make ordinary entities of it", func() { m.report(m.session().Unlink(r.entity)) }),
 		button("open", "arrow-right", "Open the template", func() { m.visit(session.Place{Scene: templateFile(r.template)}) }),
 	)
 }

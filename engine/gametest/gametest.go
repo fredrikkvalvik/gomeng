@@ -269,7 +269,7 @@ func (g *Game) All(name string) []script.Entity {
 // test fails.
 func (g *Game) Child(of script.Entity, name string) script.Entity {
 	g.t.Helper()
-	child, ok := g.stage.Child(of.Ref().String(), name)
+	child, ok := g.stage.Child(of.Ref().ID(), name)
 	if !ok {
 		g.t.Fatalf("there is no %q in %s\n%s", name, g.Name(of), g.Logs())
 	}
@@ -277,7 +277,7 @@ func (g *Game) Child(of script.Entity, name string) script.Entity {
 }
 
 // Name returns the name of an entity, as the editor shows it, or nothing if it is gone.
-func (g *Game) Name(e script.Entity) string { return g.stage.Name(e.Ref().String()) }
+func (g *Game) Name(e script.Entity) string { return g.stage.Name(e.Ref().ID()) }
 
 // Game lets a test use script.Find and script.All, with the types of the game's scripts:
 //
@@ -287,13 +287,13 @@ func (g *Game) Game() script.Game { return g.stage.Game() }
 // Shown says if an entity with this name can be seen: neither it nor what it
 // moves with is hidden.
 func (g *Game) Shown(name string) bool {
-	return slices.ContainsFunc(g.All(name), func(e script.Entity) bool { return g.stage.Shown(e.Ref().String()) })
+	return slices.ContainsFunc(g.All(name), func(e script.Entity) bool { return g.stage.Shown(e.Ref().ID()) })
 }
 
 // OnScreen returns where an entity is on the game's screen, in pixels.
 func (g *Game) OnScreen(e script.Entity) script.Vec2 {
 	g.t.Helper()
-	at, ok := g.stage.OnScreen(e.Ref().String())
+	at, ok := g.stage.OnScreen(e.Ref().ID())
 	if !ok {
 		g.t.Fatalf("%s is gone, or not where the 3D camera looks", g.Name(e))
 	}
@@ -305,7 +305,7 @@ func (g *Game) OnScreen(e script.Entity) script.Vec2 {
 // is nothing to see, such as an empty text.
 func (g *Game) Covers(e script.Entity) (first, last script.Vec2) {
 	g.t.Helper()
-	first, last, ok := g.stage.Covers(e.Ref().String())
+	first, last, ok := g.stage.Covers(e.Ref().ID())
 	if !ok {
 		g.t.Fatalf("the entity %s is gone", e.Ref())
 	}
@@ -325,13 +325,13 @@ func (g *Game) Selected() string {
 // to.
 func (g *Game) Field(e script.Entity, field string, target any) {
 	g.t.Helper()
-	check(g.t, g.stage.Field(e.Ref().String(), field, target))
+	check(g.t, g.stage.Field(e.Ref().ID(), field, target))
 }
 
 // SetField changes an exported field of a script on an entity.
 func (g *Game) SetField(e script.Entity, field string, to any) {
 	g.t.Helper()
-	check(g.t, g.stage.SetField(e.Ref().String(), field, to))
+	check(g.t, g.stage.SetField(e.Ref().ID(), field, to))
 }
 
 // Speed is that of the game's time, as a script sets it with SetSpeed. It is 0 in

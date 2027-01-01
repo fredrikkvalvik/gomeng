@@ -128,9 +128,9 @@ func (g *game) inside(position api.Vec2, e *scene.Entity) (api.Vec2, bool) {
 
 // convert returns the position that to would have at a position of from. An empty ID stands
 // for something without a parent. It is false if one of them is gone or flat.
-func (g *game) convert(position api.Vec2, fromID, toID string) (api.Vec2, bool) {
+func (g *game) convert(position api.Vec2, fromID, toID api.EntityID) (api.Vec2, bool) {
 	from, to := g.Entity(fromID), g.Entity(toID)
-	if from == nil && fromID != "" || to == nil && toID != "" {
+	if from == nil && fromID.IsSet() || to == nil && toID.IsSet() {
 		return api.Vec2{}, false
 	}
 	g.arrange()
@@ -151,9 +151,9 @@ func (g *game) convert(position api.Vec2, fromID, toID string) (api.Vec2, bool) 
 
 // convert3D returns the place that to would have at a place of from. An empty ID stands for
 // something without a parent. It is false if one of them is gone or flat.
-func (g *game) convert3D(place api.Vec3, from, to string) (api.Vec3, bool) {
-	outside := func(id string) (scene.Matrix3D, bool) {
-		if id == "" {
+func (g *game) convert3D(place api.Vec3, from, to api.EntityID) (api.Vec3, bool) {
+	outside := func(id api.EntityID) (scene.Matrix3D, bool) {
+		if !id.IsSet() {
 			return scene.Unmoved(), true
 		}
 		e := g.Entity(id)

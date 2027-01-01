@@ -23,7 +23,7 @@ func encodeTOML(doc Document) []byte {
 			continue
 		}
 		w.Field("name", toml.String(e.Name))
-		if e.Parent != "" {
+		if e.Parent.IsSet() {
 			w.Field("parent", toml.String(string(e.Parent)))
 		}
 		w.Field("position", toml.Vec2(e.Transform.Position))
@@ -56,14 +56,14 @@ func encodeTOML(doc Document) []byte {
 // the rest is in tables of their own, one for each value.
 func writeLink(w *toml.Writer, e EntityData) {
 	w.Field("template", toml.String(e.Placed.Template))
-	if e.Parent != "" {
+	if e.Parent.IsSet() {
 		w.Field("parent", toml.String(string(e.Parent)))
 	}
 	w.Field("position", toml.Vec2(e.Transform.Position))
 	if e.Transform.Rotation != 0 {
 		w.Field("rotation", toml.Float(e.Transform.Rotation))
 	}
-	isDirect := func(k KeptValue) bool { return k.Part == "" && k.Component == "" && k.Script == "" }
+	isDirect := func(k KeptValue) bool { return !k.Part.IsSet() && k.Component == "" && k.Script == "" }
 	for _, k := range e.Placed.Kept {
 		if isDirect(k) {
 			w.Fields(toml.FileNames([]api.Field{{Name: string(k.Field), Value: k.Value}}))
@@ -75,7 +75,7 @@ func writeLink(w *toml.Writer, e EntityData) {
 			continue
 		}
 		w.Header("entity.own")
-		if k.Part != "" {
+		if k.Part.IsSet() {
 			w.Field("part", toml.String(string(k.Part)))
 		}
 		field := toml.LowerFirst(string(k.Field))

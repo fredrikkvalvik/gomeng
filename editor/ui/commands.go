@@ -413,10 +413,10 @@ func (m *workbench) act(id string, of thing) {
 
 // buttonsFor returns what makes the buttons above a list. They are about the row that is
 // selected there, and grey while their command cannot be done.
-func buttonsFor[T any](m *workbench, list fluidui.Ref[T], selected fluidui.Ref[string], about func(key string) thing) func(id, icon, name, command string) fluidui.Element {
+func buttonsFor[T, K any](m *workbench, list fluidui.Ref[T], selected fluidui.Ref[K], about func(key K) thing) func(id, icon, name, command string) fluidui.Element {
 	return func(id, icon, name, command string) fluidui.Element {
 		return iconButton(id, icon, name, func() { m.act(command, about(selected.Get())) }).
-			BindEnabled(fluidui.Computed2(list, selected, func(_ T, key string) bool {
+			BindEnabled(fluidui.Computed2(list, selected, func(_ T, key K) bool {
 				of := about(key)
 				c, ok := m.find(command, of)
 				return ok && c.check(of) == nil
@@ -491,30 +491,30 @@ func (m *model) addEntity(thing) {
 }
 
 func (m *model) addChild(of thing) {
-	m.selectNew(m.session().Add(session.New{Parent: scene.EntityID(of.at.Entity)}))
+	m.selectNew(m.session().Add(session.New{Parent: of.at.Entity}))
 }
 
 func (m *model) duplicateEntity(of thing) {
-	m.selectNew(m.session().Duplicate(scene.EntityID(of.at.Entity)))
+	m.selectNew(m.session().Duplicate(of.at.Entity))
 }
 
-func (m *model) selectNew(id scene.EntityID, err error) {
+func (m *model) selectNew(id api.EntityID, err error) {
 	m.report(err)
 	if err == nil {
 		m.clearSearch() // it could leave the new entity out
-		m.selected.Set(string(id))
+		m.selected.Set(id)
 	}
 }
 
 func (m *model) removeEntity(of thing) {
-	_ = m.edit(scene.RemoveEntity{Entity: scene.EntityID(of.at.Entity)}) // edit shows the error
+	_ = m.edit(scene.RemoveEntity{Entity: of.at.Entity}) // edit shows the error
 }
 
 func (m *model) renameEntity(of thing, name string) error {
-	return m.edit(scene.Rename{Entity: scene.EntityID(of.at.Entity), Name: scene.EntityName(name)})
+	return m.edit(scene.Rename{Entity: of.at.Entity, Name: scene.EntityName(name)})
 }
 
-func (m *model) move(entity scene.EntityID, to scene.Destination) {
+func (m *model) move(entity api.EntityID, to scene.Destination) {
 	m.report(m.session().Move(entity, to))
 }
 
@@ -640,7 +640,7 @@ func enumerate(names []string) string {
 // user, and the answer closes it.
 func (m *model) mayLeave() bool {
 	typing := slices.ContainsFunc(m.workbenches(), func(w *workbench) bool { return w.inField.Load() || w.typingInCell() })
-	if m.left.Load() || !m.unsaved.Get() && !typing && m.tree.renaming.Get() == "" {
+	if m.left.Load() || !m.unsaved.Get() && !typing && !m.tree.renaming.Get().IsSet() {
 		m.closeWindows()
 		return true
 	}

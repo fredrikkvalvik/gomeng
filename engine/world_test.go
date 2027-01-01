@@ -54,7 +54,7 @@ func newSmall(t testing.TB, do string) *game {
 		setFirst(t, g, "Made", textValue(what))
 		setFirst(t, g, "Whom", entityValue("second"))
 	case "destroy", "dress":
-		setFirst(t, g, "Whom", entityValue(what))
+		setFirst(t, g, "Whom", entityValue(api.EntityID(what)))
 	case "switch":
 		setFirst(t, g, "Next", textValue(what))
 	}
@@ -69,7 +69,16 @@ func setFirst(t testing.TB, g *game, field scene.FieldName, to api.Value) {
 
 func textValue(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
 
-func entityValue(id string) api.Value { return entityRef(id).Value() }
+func entityValue(id api.EntityID) api.Value { return id.Ref().Value() }
+
+// entityRef makes a text in a test point to an entity.
+func entityRef(id api.EntityID) api.EntityRef { return id.Ref() }
+
+// isEntity is assert.Equal for IDs, with types that the compiler checks.
+func isEntity(t *testing.T, want, got api.EntityID, why ...any) {
+	t.Helper()
+	assert.Equal(t, want, got, why...)
+}
 
 // field returns a field of the first script on an entity, as it is now.
 func field(t *testing.T, g *game, e *scene.Entity, name string) api.Value {
@@ -217,21 +226,23 @@ func TestDestroySeveralAtOnce(t *testing.T) {
 	logs := logged(t)
 	g := newSmall(t, "")
 	require.NotNil(t, g.Entity("child1"))
-	g.wishes.destroy = []string{"second", "child1", "second", "missing", "first1"}
+	g.wishes.destroy = []api.EntityID{"second", "child1", "second", "missing", "first1"}
 	g.step(1)
-	for _, id := range []string{"second", "child1", "first1"} {
+	for _, id := range []api.EntityID{"second", "child1", "first1"} {
 		assert.Nil(t, g.Entity(id), id)
 	}
 	assert.Empty(t, g.current.scripts, "their scripts are gone too")
 	assert.Empty(t, logs.String(), "one that is gone already is no problem")
 }
 
+func oneOfMany(i int) api.EntityID { return api.EntityID(fmt.Sprintf("many%d", i)) }
+
 // BenchmarkDestroy40 measures the end of an update in which 40 of 300 entities go.
 func BenchmarkDestroy40(b *testing.B) {
 	g := newSmall(b, "")
 	grow := func(from, to int) {
 		for i := from; i < to; i++ {
-			require.NoError(b, g.add(g.current, []scene.EntityData{touchable(fmt.Sprintf("many%d", i), "Feeler", 0, 0)}))
+			require.NoError(b, g.add(g.current, []scene.EntityData{touchable(oneOfMany(i), "Feeler", 0, 0)}))
 		}
 	}
 	grow(40, 300)
@@ -239,7 +250,7 @@ func BenchmarkDestroy40(b *testing.B) {
 		b.StopTimer()
 		grow(0, 40)
 		for i := range 40 {
-			g.wishes.destroy = append(g.wishes.destroy, fmt.Sprintf("many%d", i))
+			g.wishes.destroy = append(g.wishes.destroy, oneOfMany(i))
 		}
 		b.StartTimer()
 		g.carryOut()
@@ -250,7 +261,7 @@ func BenchmarkDestroy40(b *testing.B) {
 func BenchmarkScripts1000(b *testing.B) {
 	g := newSmall(b, "")
 	for i := range 1000 {
-		square := part(b, fmt.Sprintf("many%d", i), "", &scene.Panel{Size: api.Vec2{X: 8, Y: 8}, Color: "#ffffff"})
+		square := part(b, oneOfMany(i), "", &scene.Panel{Size: api.Vec2{X: 8, Y: 8}, Color: "#ffffff"})
 		require.NoError(b, g.add(g.current, []scene.EntityData{withScript(placed(square, float64(i%40)*5, float64(i/40)*4), "Feeler")}))
 	}
 	for b.Loop() {
@@ -341,7 +352,7 @@ func TestAPreviewCannotQuit(t *testing.T) {
 func TestBeginLeavesTheNextSceneForLater(t *testing.T) {
 	g := newSmall(t, "")
 	g.wishes.scene = api.RefTo[api.SceneRef]("other")
-	g.wishes.destroy = []string{"first1"}
+	g.wishes.destroy = []api.EntityID{"first1"}
 	g.begin()
 	assert.Nil(t, g.Entity("first1"))
 	assert.Nil(t, named(g, "Other"))
@@ -447,18 +458,18 @@ func TestEditsAfterScriptsChangedTheScene(t *testing.T) {
 	}
 	add, id := inEditor.NewEntity("New", "")
 	edit(add)
-	assert.NotNil(t, g.Entity(string(id)))
+	assert.NotNil(t, g.Entity(id))
 	under, lost := inEditor.NewEntity("Under Second", "second")
 	edit(under)
-	assert.Nil(t, g.Entity(string(lost)))
+	assert.Nil(t, g.Entity(lost))
 	move, err := inEditor.Move(id, scene.Destination{Parent: "first1"})
 	require.NoError(t, err)
 	edit(move)
-	assert.Same(t, g.Entity("first1"), g.Entity(string(id)).Parent())
+	assert.Same(t, g.Entity("first1"), g.Entity(id).Parent())
 	edit(scene.Rename{Entity: "second", Name: "Gone"})
 	edit(scene.RemoveEntity{Entity: "second"})
 	edit(scene.RemoveEntity{Entity: "first1"})
-	assert.Nil(t, g.Entity(string(id)))
+	assert.Nil(t, g.Entity(id))
 }
 
 func TestEditingTheGlobalScene(t *testing.T) {
@@ -495,7 +506,7 @@ func TestTemplateHasOneRoot(t *testing.T) {
 
 func TestEntitiesMadeTogetherHaveTheirOwnIDs(t *testing.T) {
 	g := newSmall(t, "")
-	seen := map[string]bool{}
+	seen := map[api.EntityID]bool{}
 	for range 200_000 { // so many that about 20 would be the same by chance
 		id := g.newID()
 		require.False(t, seen[id], "two entities get the ID %s", id)

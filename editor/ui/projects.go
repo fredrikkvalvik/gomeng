@@ -21,7 +21,7 @@ var errNoProject = errors.New("open a project first")
 
 func (noProject) Run()                                                                        {}
 func (noProject) Stop()                                                                       {}
-func (noProject) Select(string)                                                               {}
+func (noProject) Select(api.EntityID)                                                         {}
 func (noProject) SetPlaying(bool)                                                             {}
 func (noProject) StandStill(bool)                                                             {}
 func (noProject) ShowPictures(protocol.Show)                                                  {}
@@ -29,19 +29,19 @@ func (noProject) ShowOverlays(session.Overlays)                                 
 func (noProject) ShowPreview(protocol.ShowPreview)                                            {}
 func (noProject) DrawThumbnail(string, int)                                                   {}
 func (noProject) Preview(scene.Edit)                                                          {}
-func (noProject) Follow(scene.EntityID, int, scene.FieldName) error                           { return errNoProject }
-func (noProject) FollowAll(scene.EntityID) error                                              { return errNoProject }
-func (noProject) MakeTemplate(scene.EntityID, api.TemplateRef) error                          { return errNoProject }
-func (noProject) Unlink(scene.EntityID) error                                                 { return errNoProject }
+func (noProject) Follow(api.EntityID, int, scene.FieldName) error                             { return errNoProject }
+func (noProject) FollowAll(api.EntityID) error                                                { return errNoProject }
+func (noProject) MakeTemplate(api.EntityID, api.TemplateRef) error                            { return errNoProject }
+func (noProject) Unlink(api.EntityID) error                                                   { return errNoProject }
 func (noProject) TemplateIs3D(string) (bool, error)                                           { return false, errNoProject }
 func (noProject) Edit(scene.Edit) error                                                       { return errNoProject }
 func (noProject) Pick(api.Vec2, func(*protocol.Placement))                                    {}
 func (noProject) Measure(func(scene.Extent))                                                  {}
 func (noProject) UseTool(session.ToolPlace, api.ToolCall, bool, func(api.ToolAnswer, string)) {}
-func (noProject) Touch(string, []api.Vec2, func([]api.Vec3))                                  {}
-func (noProject) Add(session.New) (scene.EntityID, error)                                     { return "", errNoProject }
-func (noProject) Duplicate(scene.EntityID) (scene.EntityID, error)                            { return "", errNoProject }
-func (noProject) Move(scene.EntityID, scene.Destination) error                                { return errNoProject }
+func (noProject) Touch(api.EntityID, []api.Vec2, func([]api.Vec3))                            {}
+func (noProject) Add(session.New) (api.EntityID, error)                                       { return api.NoEntity, errNoProject }
+func (noProject) Duplicate(api.EntityID) (api.EntityID, error)                                { return api.NoEntity, errNoProject }
+func (noProject) Move(api.EntityID, scene.Destination) error                                  { return errNoProject }
 func (noProject) Undo() (session.Place, bool)                                                 { return session.Place{}, false }
 func (noProject) Redo() (session.Place, bool)                                                 { return session.Place{}, false }
 func (noProject) Save(bool) error                                                             { return errNoProject }
@@ -56,7 +56,7 @@ func (noProject) Uses() ([]session.Use, error)                                  
 func (noProject) ScriptCode(string) (session.CodeLine, error) {
 	return session.CodeLine{}, errNoProject
 }
-func (noProject) NewScript(string, string) (project.Script, error) {
+func (noProject) NewScript(string, api.EntityID) (project.Script, error) {
 	return project.Script{}, errNoProject
 }
 func (noProject) OpenCode(string, session.CodeLine) error { return errNoProject }
@@ -103,7 +103,7 @@ func (m *model) switchTo(dir string) {
 	m.connect(opened)
 	m.panel.clear()
 	m.shownEntry.clear()
-	m.selected.Set("")
+	m.selected.Set(api.NoEntity)
 	m.clearSearch()
 	m.closeTable()
 	m.trail.clear()

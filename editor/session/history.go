@@ -160,8 +160,9 @@ func (w *Workbench) do(st *step) error {
 // Place is where something is: an entry of a table, or an entity in a scene. Without
 // any of them, it is the scene that is shown.
 type Place struct {
-	Table, Key    string
-	Scene, Entity string // the name of the scene, and an ID
+	Table, Key string
+	Scene      string // its name
+	Entity     api.EntityID
 }
 
 // Undo takes back the last edit about something that the workbench owns, if there is one,
@@ -503,7 +504,7 @@ func withEdit(state *protocol.EntityState, edit scene.Edit) *protocol.EntityStat
 }
 
 func withField(state *protocol.EntityState, edit scene.SetField) *protocol.EntityState {
-	if state == nil || state.ID != string(edit.Entity) {
+	if state == nil || state.ID != edit.Entity {
 		return state
 	}
 	field := string(edit.Field)

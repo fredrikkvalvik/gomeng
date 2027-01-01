@@ -121,7 +121,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	entity := at.Entity
 	gizmoOf := func(component int, field, kind string, v api.Value) gizmo {
 		edit := func(v api.Value) scene.Edit {
-			return scene.SetField{Entity: scene.EntityID(entity), Component: component, Field: scene.FieldName(field), Value: v}
+			return scene.SetField{Entity: entity, Component: component, Field: scene.FieldName(field), Value: v}
 		}
 		return gizmo{
 			id: fmt.Sprintf("%s/%d/%s", entity, component, field), field: field, kind: kind, value: inFloats(v), echoes: true,

@@ -37,17 +37,17 @@ func (s *Session) whatIsThere() func(data.Target) bool {
 // nothing.
 type lackingIn struct {
 	scene    *scene.Scene
-	entities map[string]bool // by ID
+	entities map[api.EntityID]bool
 }
 
 // lacks says if an entity of the scene that is shown lacks something. It only looks again when
 // the scene is another one or after forgetLacks. Call it with mu held.
-func (s *Session) lacks(id string) bool {
+func (s *Session) lacks(id api.EntityID) bool {
 	if s.data.types == nil {
 		return false
 	}
 	if s.lacking.scene != s.scene.Scene {
-		s.lacking = lackingIn{s.scene.Scene, map[string]bool{}}
+		s.lacking = lackingIn{s.scene.Scene, map[api.EntityID]bool{}}
 		for _, lack := range lacks.In(s.scene.Scene, *s.data.types, s.whatIsThere()) {
 			s.lacking.entities[lack.Entity.ID()] = true
 		}
@@ -65,7 +65,7 @@ func leaving(edits []documentEdit) string {
 	in = func(doc *sceneDocument, edit scene.Edit) string {
 		switch edit := edit.(type) {
 		case scene.RemoveEntity:
-			if e := doc.Entity(string(edit.Entity)); e != nil {
+			if e := doc.Entity(edit.Entity); e != nil {
 				return e.Name
 			}
 		case scene.Together:

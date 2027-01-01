@@ -37,16 +37,16 @@ func TestScriptMovesIn3D(t *testing.T) {
 }
 
 // tell lets an Explorer do something and returns what it heard.
-func (h *hand) asks(id scene.EntityID, what string) []string {
+func (h *hand) asks(id api.EntityID, what string) []string {
 	h.t.Helper()
 	h.sets(id, "Ask", textValue(what))
 	h.sets(id, "Crate", textValue("crate"))
 	h.sets(id, "Enemy", textValue("enemy"))
 	h.g.step(1. / 60)
-	return h.heard(string(id))
+	return h.heard(id)
 }
 
-func explorer(t *testing.T, id string, place *scene.Transform3D, more ...any) scene.EntityData {
+func explorer(t *testing.T, id api.EntityID, place *scene.Transform3D, more ...any) scene.EntityData {
 	return withScript(part(t, id, "", append([]any{place}, more...)...), "Explorer")
 }
 
@@ -87,7 +87,7 @@ func TestMouseIn3D(t *testing.T) {
 	h.moves(106, 45)
 	h.moves(106, 45)
 	assert.Equal(t, []string{"entered {0.6 -0.5} {0.6 0.5 0}"}, h.heard("back"), "a higher layer is drawn over the others")
-	assert.Equal(t, "back", h.g.At(api.Vec2{X: 105, Y: 45}, nil).ID())
+	isEntity(t, "back", h.g.At(api.Vec2{X: 105, Y: 45}, nil).ID())
 }
 
 func TestDragIn3D(t *testing.T) {
@@ -185,7 +185,7 @@ func TestConvertIn3D(t *testing.T) {
 		part(t, "hud", "", &scene.Fixed{}),
 		part(t, "inner", "card", in3D(1, 0, 0)),
 	)
-	same := func(want api.Vec2, position api.Vec2, from, to string) {
+	same := func(want api.Vec2, position api.Vec2, from, to api.EntityID) {
 		t.Helper()
 		got, ok := h.g.convert(position, from, to)
 		assert.True(t, ok)

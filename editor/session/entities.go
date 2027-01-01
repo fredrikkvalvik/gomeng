@@ -36,7 +36,7 @@ type New struct {
 	Name scene.EntityName // empty for one that says nothing
 	// Parent is what it moves with. Without one in a template, that is the one that all others
 	// move with.
-	Parent     scene.EntityID
+	Parent     api.EntityID
 	Components []scene.ComponentData // but no Transform3D, which it gets by itself
 	// Template is placed instead, if it is set. Then Name and Components do not count.
 	Template api.TemplateRef
@@ -65,17 +65,17 @@ func (InWorld) isSpot()  {}
 func (Under) isSpot()    {}
 
 // Add makes an entity and returns its ID.
-func (s *Session) Add(what New) (id scene.EntityID, err error) {
+func (s *Session) Add(what New) (id api.EntityID, err error) {
 	err = s.edit(func(current *scene.Scene) (edit scene.Edit, err error) {
 		if all := current.Entities(); !what.Parent.IsSet() && len(all) > 0 && s.isTemplate(s.scene.path) {
-			what.Parent = scene.MustEntityID(rootOf(all[0]).ID())
+			what.Parent = rootOf(all[0]).ID()
 		}
 		if what.Template.IsSet() {
 			edit, id, err = s.place(what)
 			return edit, err
 		}
 		add, made := current.NewEntity(cmp.Or(what.Name, "Entity"), what.Parent)
-		made3D, err := put(&add.Entities[0], current.Entity(string(what.Parent)), what.Place)
+		made3D, err := put(&add.Entities[0], current.Entity(what.Parent), what.Place)
 		if err != nil {
 			return nil, err
 		}
@@ -88,12 +88,11 @@ func (s *Session) Add(what New) (id scene.EntityID, err error) {
 
 // place returns the edit that places a template, and the ID of its top entity. Call it with
 // mu held.
-func (s *Session) place(what New) (scene.Edit, scene.EntityID, error) {
-	var none scene.EntityID
-	name, parent := what.Template.String(), s.scene.Entity(string(what.Parent))
+func (s *Session) place(what New) (scene.Edit, api.EntityID, error) {
+	name, parent := what.Template.String(), s.scene.Entity(what.Parent)
 	t, err := s.components.LoadToPlace(s.filesOf(s.scene), name, s.inGame(s.scene.path))
 	if err != nil {
-		return nil, none, err
+		return nil, api.NoEntity, err
 	}
 	add, id := s.scene.Place(t, what.Template, what.Parent)
 	for i := range add.Entities {
@@ -104,12 +103,12 @@ func (s *Session) place(what New) (scene.Edit, scene.EntityID, error) {
 		switch at := what.Place.(type) {
 		case InWorld:
 			if !t.Is3D() {
-				return nil, none, fmt.Errorf("%s is 2D, and this view is of the 3D world. Look through the camera of the game to place it, or give the template a Transform3D", name)
+				return nil, api.NoEntity, fmt.Errorf("%s is 2D, and this view is of the 3D world. Look through the camera of the game to place it, or give the template a Transform3D", name)
 			}
 			top.SetPosition3D(inWorld(at, parent))
 		case Under:
 			if parent != nil && t.Is3D() != parent.Is3D() {
-				return nil, none, fmt.Errorf("%s and %s are not both in 3D", name, parent.Name)
+				return nil, api.NoEntity, fmt.Errorf("%s and %s are not both in 3D", name, parent.Name)
 			}
 			top.Transform.Position = rounded(api.Vec2{X: at.At.X, Y: at.At.Y})
 			if t.Is3D() {
@@ -118,7 +117,7 @@ func (s *Session) place(what New) (scene.Edit, scene.EntityID, error) {
 			}
 		case OnScreen:
 			if t.Is3D() {
-				return nil, none, fmt.Errorf("%s is 3D, and this view is 2D. A new scene can be in 3D", name)
+				return nil, api.NoEntity, fmt.Errorf("%s is 3D, and this view is 2D. A new scene can be in 3D", name)
 			}
 			onScreen(top, at, parent)
 		}
@@ -193,7 +192,7 @@ func rootOf(e *scene.Entity) *scene.Entity {
 
 // Duplicate copies an entity and everything that moves with it. It returns the
 // ID of the copy.
-func (s *Session) Duplicate(entity scene.EntityID) (id scene.EntityID, err error) {
+func (s *Session) Duplicate(entity api.EntityID) (id api.EntityID, err error) {
 	err = s.edit(func(current *scene.Scene) (edit scene.Edit, err error) {
 		edit, id, err = current.Duplicate(entity)
 		return edit, err
@@ -202,23 +201,23 @@ func (s *Session) Duplicate(entity scene.EntityID) (id scene.EntityID, err error
 }
 
 // Move puts an entity, with everything that moves with it, somewhere else in the tree.
-func (s *Session) Move(entity scene.EntityID, to scene.Destination) error {
+func (s *Session) Move(entity api.EntityID, to scene.Destination) error {
 	return s.edit(func(current *scene.Scene) (scene.Edit, error) { return current.Move(entity, to) })
 }
 
 // templateOf returns the template that an entity of the open scene comes from.
-func (s *Session) templateOf(current *scene.Scene, entity scene.EntityID) (*scene.Template, error) {
-	e := current.Entity(string(entity))
+func (s *Session) templateOf(current *scene.Scene, entity api.EntityID) (*scene.Template, error) {
+	e := current.Entity(entity)
 	if e == nil || e.Placed() == nil {
 		return nil, errors.New("this does not come from a template")
 	}
-	top := current.Entity(string(e.Placed().Top))
+	top := current.Entity(e.Placed().Top)
 	return s.components.LoadToPlace(s.gameFiles(), top.Placed().Template, "")
 }
 
 // Follow makes a field of an entity follow its template again. The component is an index,
 // or scene.TransformIndex, also for scene.NameField.
-func (s *Session) Follow(entity scene.EntityID, component int, field scene.FieldName) error {
+func (s *Session) Follow(entity api.EntityID, component int, field scene.FieldName) error {
 	return s.edit(func(current *scene.Scene) (scene.Edit, error) {
 		t, err := s.templateOf(current, entity)
 		if err != nil {
@@ -229,7 +228,7 @@ func (s *Session) Follow(entity scene.EntityID, component int, field scene.Field
 }
 
 // FollowAll makes everything about a placed template follow it again, but not its place.
-func (s *Session) FollowAll(entity scene.EntityID) error {
+func (s *Session) FollowAll(entity api.EntityID) error {
 	return s.editAll(func(current *scene.Scene) ([]scene.Edit, error) {
 		t, err := s.templateOf(current, entity)
 		if err != nil {
@@ -240,7 +239,7 @@ func (s *Session) FollowAll(entity scene.EntityID) error {
 }
 
 // Unlink makes ordinary entities of a placed template.
-func (s *Session) Unlink(entity scene.EntityID) error {
+func (s *Session) Unlink(entity api.EntityID) error {
 	return s.edit(func(current *scene.Scene) (scene.Edit, error) { return current.Unlink(entity) })
 }
 
@@ -253,10 +252,10 @@ func NewTemplateRef(text string) (api.TemplateRef, error) {
 
 // MakeTemplate makes a template of an entity and everything that moves with it, and puts
 // that in its place, linked. Undo brings the entity back, but leaves the file.
-func (s *Session) MakeTemplate(entity scene.EntityID, as api.TemplateRef) error {
+func (s *Session) MakeTemplate(entity api.EntityID, as api.TemplateRef) error {
 	made := ""
 	err := s.editAll(func(current *scene.Scene) ([]scene.Edit, error) {
-		if e := current.Entity(string(entity)); e != nil && e.Parent() == nil && s.isTemplate(s.scene.path) {
+		if e := current.Entity(entity); e != nil && e.Parent() == nil && s.isTemplate(s.scene.path) {
 			return nil, fmt.Errorf("%q is at the top of a template already", e.Name)
 		}
 		contents, err := current.MakeTemplate(entity)

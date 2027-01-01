@@ -20,7 +20,7 @@ type world struct {
 	run     string // tells this run of the scene from others
 	scene   *scene.Scene
 	scripts map[*scene.Component]int // what the script manager calls them
-	made    map[string]bool          // the IDs of the entities that scripts made
+	made    map[api.EntityID]bool    // the entities that scripts made
 	strayed bool                     // scripts have made or removed entities
 }
 
@@ -32,7 +32,7 @@ func (g *game) newWorld(state scene.State) (*world, error) {
 		return nil, err
 	}
 	g.logUnused(warnings)
-	w := &world{file: state.File, run: cmp.Or(state.Run, scene.NewID()), scene: s, scripts: map[*scene.Component]int{}, made: map[string]bool{}, strayed: state.Strayed}
+	w := &world{file: state.File, run: cmp.Or(state.Run, string(scene.NewID())), scene: s, scripts: map[*scene.Component]int{}, made: map[api.EntityID]bool{}, strayed: state.Strayed}
 	for _, id := range state.Made {
 		w.made[id] = true
 	}
@@ -295,14 +295,14 @@ func (g *game) check(c *scene.Component) error {
 // the update, so that no script sees the scene change halfway through.
 type wishes struct {
 	spawn   []newborn
-	destroy []string     // IDs
+	destroy []api.EntityID
 	scene   api.SceneRef // the name of the one to switch to, if any
 	quit    bool
 }
 
 // newborn is a copy of a template that is not in a scene yet.
 type newborn struct {
-	parent   string // an ID, or empty
+	parent   api.EntityID // or empty
 	entities []scene.EntityData
 }
 
@@ -380,7 +380,7 @@ func (g *game) carryOut() {
 
 // spawn plans a copy of a template and returns the ID it will have. The parent
 // can be empty.
-func (g *game) spawn(parent string, template api.TemplateRef, position api.Vec2) (id string, err error) {
+func (g *game) spawn(parent api.EntityID, template api.TemplateRef, position api.Vec2) (id api.EntityID, err error) {
 	t, err := g.template(template)
 	if err != nil {
 		return "", err
@@ -395,7 +395,7 @@ func (g *game) spawn(parent string, template api.TemplateRef, position api.Vec2)
 }
 
 // spawn3D is spawn for a template that is 3D.
-func (g *game) spawn3D(parent string, template api.TemplateRef, place api.Vec3) (id string, err error) {
+func (g *game) spawn3D(parent api.EntityID, template api.TemplateRef, place api.Vec3) (id api.EntityID, err error) {
 	t, err := g.template(template)
 	if err != nil {
 		return "", err
@@ -424,13 +424,13 @@ func (g *game) template(name api.TemplateRef) (*scene.Template, error) {
 }
 
 // newID returns one that nothing has yet, and nothing that waits to be made.
-func (g *game) newID() string {
+func (g *game) newID() api.EntityID {
 	id := scene.NewID()
 	for g.promised[id] || g.Entity(id) != nil {
 		id = scene.NewID()
 	}
 	if g.promised == nil {
-		g.promised = map[string]bool{}
+		g.promised = map[api.EntityID]bool{}
 	}
 	g.promised[id] = true
 	return id
@@ -443,7 +443,7 @@ func (g *game) spawnWished() bool {
 	g.wishes.spawn = nil
 	for _, n := range wished {
 		w := g.current
-		if n.parent != "" {
+		if n.parent.IsSet() {
 			if w = g.worldOf(n.parent); w == nil {
 				continue // the parent is gone
 			}
@@ -466,13 +466,13 @@ func (g *game) add(w *world, entities []scene.EntityData) error {
 		return err
 	}
 	for _, data := range entities {
-		if err := g.prepare(w, w.scene.Entity(string(data.ID))); err != nil {
+		if err := g.prepare(w, w.scene.Entity(data.ID)); err != nil {
 			_, undoErr := w.scene.Apply(undo)
 			return errors.Join(err, undoErr, g.follow(w))
 		}
 	}
 	for _, data := range entities {
-		w.made[string(data.ID)] = true
+		w.made[data.ID] = true
 	}
 	w.strayed = true
 	return nil
@@ -490,14 +490,14 @@ func atTheEnd(s *scene.Scene, entities []scene.EntityData) scene.AddEntities {
 // destroy removes entities. Some may be gone already, for example with their
 // parent. What belonged to them is cleaned up once for all of them, because that
 // goes through the whole scene.
-func (g *game) destroy(ids ...string) {
+func (g *game) destroy(ids ...api.EntityID) {
 	changed := map[*world]bool{}
 	for _, id := range ids {
 		w := g.worldOf(id)
 		if w == nil {
 			continue
 		}
-		if _, err := w.scene.Apply(scene.RemoveEntity{Entity: scene.EntityID(id)}); err != nil {
+		if _, err := w.scene.Apply(scene.RemoveEntity{Entity: id}); err != nil {
 			g.logger().Error("entity not removed", "error", err)
 			continue
 		}
@@ -508,11 +508,11 @@ func (g *game) destroy(ids ...string) {
 		if err := g.follow(w); err != nil {
 			g.logger().Error("scripts of a removed entity not removed", "error", err)
 		}
-		there := map[string]bool{}
+		there := map[api.EntityID]bool{}
 		for _, e := range w.scene.Entities() {
 			there[e.ID()] = true
 		}
-		maps.DeleteFunc(w.made, func(id string, _ bool) bool { return !there[id] })
+		maps.DeleteFunc(w.made, func(id api.EntityID, _ bool) bool { return !there[id] })
 	}
 }
 
@@ -550,7 +550,7 @@ func (g *game) worlds() []*world {
 }
 
 // worldOf returns the world that an entity is in, or nil.
-func (g *game) worldOf(id string) *world {
+func (g *game) worldOf(id api.EntityID) *world {
 	for _, w := range g.worlds() {
 		if w.scene.Entity(id) != nil {
 			return w
@@ -560,7 +560,7 @@ func (g *game) worldOf(id string) *world {
 }
 
 // Entity returns the entity with the given ID, or nil.
-func (g *game) Entity(id string) *scene.Entity {
+func (g *game) Entity(id api.EntityID) *scene.Entity {
 	for _, w := range g.searched() {
 		if e := w.scene.Entity(id); e != nil {
 			return e

@@ -8,7 +8,7 @@ Most values in the code are a plain `string`: about 880 parameters and 420 field
 
 ## The rules
 
-1. **No literals for typed values.** Not as an argument, in a field, in a comparison, in an assignment or as a result. A conversion such as `TextAlign("centre")` counts too, outside the package of the type.
+1. **No literals for typed values.** Not as an argument, in a field, in a comparison, in an assignment or as a result. An empty text is a literal too: ask `IsSet`. A conversion such as `TextAlign("centre")` counts too, outside the package of the type.
 2. **No plain `string` in our own parameters and fields.** Each kind of value has its own type.
 3. **Only a constructor turns text into a type.** `NewX` returns an error, and is for files, messages and what the user types. `MustX` panics, and is for values in the code.
 4. **A type with a fixed set of values is an enum:** a type with a constant for each value. Its constructor refuses everything else.
@@ -16,12 +16,13 @@ Most values in the code are a plain `string`: about 880 parameters and 420 field
 Exceptions:
 
 - Text for people, such as the label of a button, has a type that takes literals.
-- The functions of other modules are not checked.
+- The functions of other modules are not checked, nor is one of ours whose shape another module decides: a method of its interface, or a function literal that it gets.
 - Tests are not checked for now.
 
 ## How
 
-- A checker of our own runs in `go vet`, as a part of `mise run check`. It has a list of the packages that follow the rules. The list only grows.
+- A checker of our own runs in `go vet`, as a part of `mise run check`. It has a list of what follows the rules, whole packages where possible. The list only grows.
+- One kind of value at a time is converted, from top to bottom, so that conversions disappear instead of moving. The editor's window goes along with what it gets from the session.
 - Numbers come later, for units that can be mixed up.
 - What is in data files can only be checked when it is read. That happens once, where it comes in.
 - A type cannot tell two values of the same kind apart, such as the entity and the parent in `Move(entity, parent, before)`. There, the parameters become a struct, so that each value is named where it is given.
@@ -37,10 +38,14 @@ Exceptions:
 
 ## Outcome
 
-**Steps 1 and 2, 2027-01-01.** The checker is `cmd/typedvalues`. Five files follow the rules: the edits in `engine/scene`, and `editor/session/entities.go`. The owner has not seen the trial yet.
+**Steps 1 and 2, 2027-01-01.** The checker is `cmd/typedvalues`. Five files follow the rules: the edits in `engine/scene`, and `editor/session/entities.go`. The owner approved the trial.
 
-- An empty text counts as a literal too. A type has a method `IsSet` instead.
 - `api.EntityRef` cannot be in an edit, because it would change what goes to the game. So an entity has a `scene.EntityID` there. Templates are an `api.TemplateRef`.
 - Files and messages have not changed: gob and TOML give the same bytes as before.
 - What has not been converted yet needs about 115 conversions around the trial. Most are for `Entity.ID` and `api.Field.Name`, so those should come first in step 3.
 - A tool that places a template under an entity that is gone now gets an error. Before, the template went to the top of the scene.
+
+**The ID of an entity, 2027-01-01.** It is an `api.EntityID` everywhere, also for scripts: `ToolChild.ID`, `Tool.Move` and `Tool.Remove`.
+
+- The protocol has version 53: gob describes a list of IDs in another way. Both versions can read each other's messages.
+- Found on the way: the window kept the ID of an entity and the key of an entry in one text; the arrow keys selected a group in the list of entities as if it were an entity; the stand-in for a game in the tests gave scripts their own name as the ID of their entity.

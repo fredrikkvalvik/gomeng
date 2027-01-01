@@ -18,12 +18,12 @@ type typing struct {
 // scripts.
 func (g *game) typed(now typing) {
 	g.keys = now.held
-	maps.DeleteFunc(g.focus.taken, func(key api.Key, _ string) bool { return !now.held[key] })
+	maps.DeleteFunc(g.focus.taken, func(key api.Key, _ api.EntityID) bool { return !now.held[key] })
 	maps.DeleteFunc(g.focus.clicked, func(key api.Key, _ bool) bool { return !now.held[key] })
 	button := g.isOnButton()
 	window := g.focus.window // also for what is pressed after the key that closes it
 	for _, key := range now.pressed {
-		if window != "" {
+		if window.IsSet() {
 			g.focus.taken[key] = window
 		}
 		if g.steer(key, now.held["Shift"]) {
@@ -50,9 +50,9 @@ func (g *game) isOnButton() bool {
 
 // tellIn sends a message to all scripts that handle it, or only to those in a
 // Window if there is one. For the systems it is about that Window.
-func (g *game) tellIn(window string, message any) {
-	if window == "" {
-		g.post("", message)
+func (g *game) tellIn(window api.EntityID, message any) {
+	if !window.IsSet() {
+		g.post(window, message)
 		return
 	}
 	g.tellSystems(window, message)
@@ -66,5 +66,5 @@ func (g *game) tellIn(window string, message any) {
 // holds says if a key is down as far as an entity can know.
 func (g *game) holds(key api.Key, e *scene.Entity) bool {
 	taken := g.focus.taken[key]
-	return g.keys[key] && g.reaches(e) && (taken == "" || isIn(e, taken))
+	return g.keys[key] && g.reaches(e) && (!taken.IsSet() || isIn(e, taken))
 }

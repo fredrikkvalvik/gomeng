@@ -67,7 +67,7 @@ func logList(m *model) fluidui.Element {
 	list := fluidui.List(rows, logRow).
 		Key(func(line session.LogLine) string { return strconv.Itoa(line.Number) }).
 		OnRow(func(line session.LogLine) error {
-			if line.Entity != "" {
+			if line.Entity.IsSet() {
 				m.selected.Set(line.Entity)
 				m.toFront() // the log can be in the workbench of an entry
 			}

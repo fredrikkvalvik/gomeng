@@ -76,7 +76,8 @@ type View struct {
 
 // Entity is a line in the entity tree.
 type Entity struct {
-	ID, Parent, Name string
+	ID, Parent api.EntityID
+	Name       string
 	// Running means that it is not in the scene being edited: a script has made
 	// it, or it is in another scene that runs. It cannot be edited.
 	Running bool
@@ -136,7 +137,7 @@ type Session struct {
 	lastStep    int                  // see step.made
 	game        *game                // nil unless a game is running
 	moving      bool                 // a new game is taking over from game
-	selected    string               // an entity ID
+	selected    api.EntityID
 	live        *protocol.EntityState
 	reload      bool           // the game that takes over must load the scene again
 	behind      bool           // game could not load the scene, so it still has the one before
@@ -257,7 +258,7 @@ func (s *Session) startOf(edited *sceneDocument) (state scene.GameState, err err
 }
 
 // Select chooses the entity to show. An empty ID selects nothing.
-func (s *Session) Select(id string) {
+func (s *Session) Select(id api.EntityID) {
 	s.update(func() {
 		s.selected, s.live = id, nil
 		s.send(protocol.Select{Entity: id})
@@ -646,7 +647,7 @@ func (s *Session) fits(state protocol.EntityState) bool {
 
 // isRunning says if an entity runs that is not in the editor's scene. Call it
 // with mu held.
-func (s *Session) isRunning(id string) bool {
+func (s *Session) isRunning(id api.EntityID) bool {
 	return slices.ContainsFunc(s.others.Entities, func(e protocol.EntityName) bool { return e.ID == id })
 }
 
@@ -713,7 +714,7 @@ func (s *Session) view() View {
 	for _, e := range s.scene.Entities() {
 		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden(), Is3D: e.Is3D(), Main: mainOf(e), Lacks: s.lacks(e.ID())}
 		if placed := e.Placed(); placed != nil {
-			line.Template, line.Part, line.Broken = placed.Template, string(placed.Top) != e.ID(), placed.Problem != ""
+			line.Template, line.Part, line.Broken = placed.Template, placed.Top != e.ID(), placed.Problem != ""
 		}
 		if e.Parent() != nil {
 			line.Parent = e.Parent().ID()

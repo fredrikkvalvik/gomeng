@@ -98,7 +98,7 @@ func TestPick(t *testing.T) {
 	old, last := pick(1), pick(2)
 	require.NoError(t, p.conn.Send(protocol.Picked{ID: old.ID}))
 	require.NoError(t, p.conn.Send(protocol.Picked{ID: last.ID, Hit: &protocol.Placement{Entity: "a"}}))
-	assert.Equal(t, "a", (<-answers).Entity, "only the last one counts")
+	assert.Equal(t, api.EntityID("a"), (<-answers).Entity, "only the last one counts")
 
 	require.NoError(t, p.conn.Send(protocol.Picked{ID: pick(3).ID}))
 	assert.Nil(t, <-answers)
@@ -123,7 +123,7 @@ func TestPreviewIsNotAnEdit(t *testing.T) {
 	s.Select(s.id)
 	<-p.received
 	at := func(x float64) scene.Edit {
-		return scene.SetField{Entity: scene.EntityID(s.id), Component: scene.TransformIndex, Field: "Rotation", Value: float(x)}
+		return scene.SetField{Entity: s.id, Component: scene.TransformIndex, Field: "Rotation", Value: float(x)}
 	}
 	s.Preview(at(5))
 	s.Preview(at(6))

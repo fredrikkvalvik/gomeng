@@ -7,6 +7,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -17,7 +18,7 @@ import (
 // handled is that component. For a new selection it is the transform, and for an entity in the
 // 3D world that stands for its Transform3D.
 type handled struct {
-	entity    string
+	entity    api.EntityID
 	component int // its index, or scene.TransformIndex
 	kind      string
 }
@@ -54,7 +55,9 @@ func (m *model) followHandled() {
 	m.handledHeader.Set(headerKey(m.state.ID, header))
 }
 
-func headerKey(entity string, component int) string { return fmt.Sprintf("%s/%d", entity, component) }
+func headerKey(entity api.EntityID, component int) string {
+	return fmt.Sprintf("%s/%d", entity, component)
+}
 
 // handle gives the gizmos to a component of the selected entity. It returns false if that had
 // them already.
@@ -88,7 +91,7 @@ func (m *model) handleFocused(id string) {
 		switch {
 		case r.kind == headerRow:
 			header = r
-		case header.entity != "" && (id == r.key || strings.HasPrefix(id, r.key+"/")):
+		case header.entity.IsSet() && (id == r.key || strings.HasPrefix(id, r.key+"/")):
 			m.handle(header.component)
 			return
 		}

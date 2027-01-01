@@ -17,9 +17,9 @@ import (
 // linked to it. The file of the scene has only the link and what was set there. The rest
 // is filled in when the file is read, so everything else sees ordinary entities.
 type Placed struct {
-	Template string   // the name of the template, for the entity at its top; empty for the others
-	Top      EntityID // that of the entity at the top, also for that one itself
-	Part     EntityID // the one that the entity has in the template
+	Template string       // the name of the template, for the entity at its top; empty for the others
+	Top      api.EntityID // that of the entity at the top, also for that one itself
+	Part     api.EntityID // the one that the entity has in the template
 	Own      []OwnField
 	Kept     []KeptValue // for the one at the top
 	Problem  string      // why nothing is filled in, for the one at the top
@@ -35,7 +35,7 @@ type OwnField struct {
 // KeptValue is a value for something that the template does not have. It stays in the
 // file, because the template may get it back.
 type KeptValue struct {
-	Part      EntityID      // the one in the template, or empty for the one at the top
+	Part      api.EntityID  // the one in the template, or empty for the one at the top
 	Component ComponentName // or empty for the entity itself and for a script
 	Script    string        // its name, for the field of a script
 	Nth       int           // which one it is if the entity has several, from 1; 0 is the first too
@@ -206,14 +206,14 @@ func (f filler) template(name string) (*Template, []string, error) {
 	return t, warnings, err
 }
 
-func partID(top, part EntityID) EntityID { return top + "." + part }
+func partID(top, part api.EntityID) api.EntityID { return top + "." + part }
 
 // placed returns the entities of the template as they are with the given ID for the one
 // at the top. The IDs of the others follow from it, so they are always the same, and so does
 // what points from one to another.
-func (t *Template) placed(top EntityID) []EntityData {
+func (t *Template) placed(top api.EntityID) []EntityData {
 	root := t.entities[t.root].ID
-	id := func(part EntityID) EntityID {
+	id := func(part api.EntityID) api.EntityID {
 		if part == root {
 			return top
 		}
@@ -223,7 +223,7 @@ func (t *Template) placed(top EntityID) []EntityData {
 	for i, e := range t.entities {
 		e.Placed = &Placed{Top: top, Part: e.ID}
 		e.ID, e.Unknown = id(e.ID), nil
-		if e.Parent != "" {
+		if e.Parent.IsSet() {
 			e.Parent = id(e.Parent)
 		}
 		e.Components = slices.Clone(e.Components)
@@ -244,7 +244,7 @@ func (t *Template) fillIn(link EntityData, types *Catalogue) []EntityData {
 	top.Placed.Template = link.Placed.Template
 	for _, k := range link.Placed.Kept {
 		e := top
-		if k.Part != "" {
+		if k.Part.IsSet() {
 			at := slices.IndexFunc(entities, func(e EntityData) bool { return e.Placed.Part == k.Part })
 			if at < 0 {
 				k.Why = "the template has no such part"
@@ -350,7 +350,7 @@ func (e EntityData) transformValue(field FieldName) api.Value {
 // links returns the entities that a file has: those of the scene itself, and one for each
 // placed template, where the first of its entities is.
 func links(entities []EntityData) (stored []EntityData) {
-	parts := map[EntityID][]EntityData{}
+	parts := map[api.EntityID][]EntityData{}
 	for _, e := range entities {
 		if e.Placed != nil {
 			parts[e.Placed.Top] = append(parts[e.Placed.Top], e)

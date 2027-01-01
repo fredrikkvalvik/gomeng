@@ -75,9 +75,9 @@ type Picture struct {
 
 // Overlays is what the user wants to see over the game. See protocol.ShowOverlays.
 type Overlays struct {
-	On           []string // the names of those that are on
-	HidePictures bool     // nothing else is seen
-	Selected     string   // the ID of the selected entity, or empty
+	On           []string     // the names of those that are on
+	HidePictures bool         // nothing else is seen
+	Selected     api.EntityID // or empty
 }
 
 // Preview is an entry of data to show by itself. See protocol.ShowPreview.
@@ -125,7 +125,7 @@ type Other struct {
 // Game is what the link needs from the game.
 type Game interface {
 	// Entity returns the running entity with an ID, or nil.
-	Entity(id string) *scene.Entity
+	Entity(id api.EntityID) *scene.Entity
 	// Running returns the entities that the editor does not know: those that
 	// scripts have made, and those of other scenes. If the game has gone to
 	// another scene than the one that is being edited, file is where that is
@@ -145,7 +145,7 @@ type Game interface {
 	At(p api.Vec2, eye *scene.Eye) *scene.Entity
 	// Surface returns the places at some points on the game's screen, as the children of an
 	// entity count them. It leaves out points where nothing is.
-	Surface(entity string, at []api.Vec2, eye *scene.Eye) []api.Vec3
+	Surface(entity api.EntityID, at []api.Vec2, eye *scene.Eye) []api.Vec3
 	// Outline returns where an entity in the 3D world is seen, also from an eye. It is nil
 	// for others.
 	Outline(e *scene.Entity, eye *scene.Eye) *scene.Outline

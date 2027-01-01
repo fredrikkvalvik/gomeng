@@ -13,7 +13,7 @@ import (
 type awaitedScript struct {
 	name   string
 	scene  string // the path of the file
-	entity string
+	entity api.EntityID
 	until  time.Time
 }
 
@@ -25,7 +25,7 @@ const scriptComesWithin = 30 * time.Second
 // scene once the running game has loaded it, which is one step. If the scripts do not load,
 // or the user has gone to another scene by then, no entity gets it. The file stays in any
 // case.
-func (s *Session) NewScript(typed, entity string) (made project.Script, err error) {
+func (s *Session) NewScript(typed string, entity api.EntityID) (made project.Script, err error) {
 	s.mu.Lock()
 	known := slices.Clone(s.scripts)
 	s.mu.Unlock()
@@ -76,7 +76,7 @@ func (s *Session) give(script *awaitedScript) {
 	if e == nil {
 		return
 	}
-	edit := scene.AddComponent{Entity: scene.EntityID(script.entity), Index: len(e.Components), Component: ScriptComponent(script.name)}
+	edit := scene.AddComponent{Entity: script.entity, Index: len(e.Components), Component: ScriptComponent(script.name)}
 	if err := s.do(&step{do: []documentEdit{sceneEdit{s.scene, edit}}}); err != nil {
 		s.refused = err.Error()
 	}

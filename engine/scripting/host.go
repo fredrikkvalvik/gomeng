@@ -16,8 +16,8 @@ type Host interface {
 	Update(id int, dt float64) error
 	Overlay(id int, lines api.Lines) error
 	Settle(id int) error
-	Post(entity string, message any) error
-	Handles(entity string, message any) (bool, error)
+	Post(entity api.EntityID, message any) error
+	Handles(entity api.EntityID, message any) (bool, error)
 	Assign() error
 	Waiting() (int, error)
 	Deliver() (warnings []string, err error)

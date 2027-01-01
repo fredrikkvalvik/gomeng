@@ -17,7 +17,7 @@ func answerTool(t *testing.T, s *studio, p *player, at ToolPlace, call api.ToolC
 	t.Helper()
 	problems := make(chan string, 1)
 	s.UseTool(at, call, false, func(_ api.ToolAnswer, problem string) { problems <- problem })
-	if at.Entity != "" {
+	if at.Entity.IsSet() {
 		call.Children = childrenOf(s.scene.Scene, at.Entity)
 	}
 	var asked protocol.UseTool
@@ -74,7 +74,7 @@ func TestAToolChangesAFieldOfAScript(t *testing.T) {
 	change, ok := (<-p.received).(protocol.Change)
 	require.True(t, ok)
 	want := api.Value{Kind: api.KindStruct, Fields: []api.Field{{Name: "Low", Value: whole(1)}, {Name: "High", Value: whole(9)}}}
-	assert.Equal(t, scene.SetField{Entity: scene.EntityID(s.id), Component: 0, Field: "Reach", Value: want}, change.Edit)
+	assert.Equal(t, scene.SetField{Entity: s.id, Component: 0, Field: "Reach", Value: want}, change.Edit)
 }
 
 func TestAToolPlacesTemplatesInOneStep(t *testing.T) {
@@ -110,11 +110,11 @@ func TestAToolPlacesTemplatesInOneStep(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, before, names(), "a stroke is one step")
 
-	problem := answerTool(t, s, p, at, call, api.ToolAnswer{Spawn: stroke.Spawn, Remove: []string{"gone"}})
+	problem := answerTool(t, s, p, at, call, api.ToolAnswer{Spawn: stroke.Spawn, Remove: []api.EntityID{"gone"}})
 	assert.Equal(t, `"gone" is not right under the entity of the tool`, problem)
 	assert.Equal(t, before, names())
 
-	require.Empty(t, answerTool(t, s, p, at, call, api.ToolAnswer{Remove: []string{child.ID}}))
+	require.Empty(t, answerTool(t, s, p, at, call, api.ToolAnswer{Remove: []api.EntityID{child.ID}}))
 	assert.Empty(t, childrenOf(s.scene.Scene, s.id))
 }
 

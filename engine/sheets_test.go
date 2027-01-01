@@ -75,13 +75,13 @@ func paintFile(t *testing.T, path string, size image.Point) {
 	require.NoError(t, png.Encode(file, image.NewRGBA(image.Rectangle{Max: size})))
 }
 
-func (h *hand) sprite(id string) *scene.Sprite {
+func (h *hand) sprite(id api.EntityID) *scene.Sprite {
 	h.t.Helper()
 	return scene.ComponentsOf[scene.Sprite](h.g.Entity(id))[0]
 }
 
 // shows returns the part of its image that a sprite draws.
-func (h *hand) shows(id string) image.Rectangle {
+func (h *hand) shows(id api.EntityID) image.Rectangle {
 	h.t.Helper()
 	img := h.g.imageOf(h.sprite(id))
 	require.NotNil(h.t, img)
@@ -173,7 +173,7 @@ animations = [{ name = "walk", first = 0, frames = 2, rate = 5.0 }]
 func TestWhatIsNotThere(t *testing.T) {
 	h := newPainter(t)
 	logs := logged(t)
-	lacking := map[string]*scene.Sprite{
+	lacking := map[api.EntityID]*scene.Sprite{ // by what is said about each
 		`there is no sheet \"nobody\"`:        {Sheet: api.RefTo[api.SheetRef]("nobody")},
 		`there is no animation \"hero/fly\"`:  {Animation: api.RefTo[api.AnimationRef]("hero/fly")},
 		`there is no animation \"villain/a\"`: {Animation: api.RefTo[api.AnimationRef]("villain/a")},
@@ -194,7 +194,7 @@ func TestWhatIsNotThere(t *testing.T) {
 	h.g.arrange()
 	for problem := range lacking {
 		require.NotNil(t, h.g.Entity(problem))
-		assert.Contains(t, logs.String(), problem)
+		assert.Contains(t, logs.String(), string(problem))
 	}
 	assert.Equal(t, len(lacking), strings.Count(logs.String(), "something cannot be shown"), "once for all that need it")
 

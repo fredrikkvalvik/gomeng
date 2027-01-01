@@ -14,16 +14,17 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/editor/ui"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // situation is something that a person does with the editor.
 type situation struct {
 	name    string
-	target  float64 // the most that the editor may take, in percent of a processor core
-	still   bool    // it may draw no frames either
-	playing bool    // and then the game has the focus
-	entity  string  // that is selected
-	effect  string  // that is open in its workbench
+	target  float64      // the most that the editor may take, in percent of a processor core
+	still   bool         // it may draw no frames either
+	playing bool         // and then the game has the focus
+	entity  api.EntityID // that is selected
+	effect  string       // that is open in its workbench
 }
 
 // They are in this order because a workbench stays open.

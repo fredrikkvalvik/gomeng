@@ -7,6 +7,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // Driver is a program that uses the editor in place of a person, such as cmd/profile. The
@@ -60,8 +61,8 @@ func (w *Window) Status() (status, problem string) {
 // SetPlaying does what the buttons Play and Pause do.
 func (w *Window) SetPlaying(playing bool) { w.m.session().SetPlaying(playing) }
 
-// Select selects the entity with an ID, or none. The main window has to be on the screen.
-func (w *Window) Select(entity string) { w.m.ui.Load().Post(func() { w.m.selected.Set(entity) }) }
+// Select selects an entity, or none. The main window has to be on the screen.
+func (w *Window) Select(entity api.EntityID) { w.m.ui.Load().Post(func() { w.m.selected.Set(entity) }) }
 
 // OpenWorkbench opens that of an entry. The main window has to be on the screen.
 func (w *Window) OpenWorkbench(at session.Place) {

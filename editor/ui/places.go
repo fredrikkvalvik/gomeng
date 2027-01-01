@@ -12,14 +12,14 @@ import (
 // trail is where the user has been. It is for the UI thread only.
 type trail struct {
 	past, future []session.Place // the closest one is last
-	// chosen is what was selected in each scene, template and table when the user left it.
-	chosen map[session.Place]string
+	// chosen is where the user was in each scene, template and table when they left it.
+	chosen map[session.Place]session.Place
 
 	canGoBack, canGoForward *fluidui.Property[bool]
 }
 
 func newTrail() *trail {
-	return &trail{chosen: map[session.Place]string{}, canGoBack: fluidui.NewProperty(false), canGoForward: fluidui.NewProperty(false)}
+	return &trail{chosen: map[session.Place]session.Place{}, canGoBack: fluidui.NewProperty(false), canGoForward: fluidui.NewProperty(false)}
 }
 
 func (t *trail) update() {
@@ -107,7 +107,7 @@ func (m *model) bring(at session.Place) bool {
 	from := m.here()
 	if at.Table != "" {
 		if at.Key == "" {
-			at.Key = m.trail.chosen[documentOf(at)]
+			at.Key = m.trail.chosen[documentOf(at)].Key
 		}
 		if at.Key == "" {
 			m.openTable(at.Table)
@@ -119,18 +119,18 @@ func (m *model) bring(at session.Place) bool {
 			if !m.openScene(at.Scene) {
 				return false
 			}
-			m.trail.chosen[session.Place{Scene: from.Scene}] = from.Entity
-			if last := m.trail.chosen[documentOf(at)]; at.Entity == "" && slices.ContainsFunc(m.entities.Get(), func(e session.Entity) bool { return e.ID == last }) {
+			m.trail.chosen[session.Place{Scene: from.Scene}] = from
+			if last := m.trail.chosen[documentOf(at)].Entity; !at.Entity.IsSet() && m.entityIndex(last) >= 0 {
 				at.Entity = last
 			}
 			m.selected.Set(at.Entity)
-		} else if at.Entity != "" {
+		} else if at.Entity.IsSet() {
 			m.selected.Set(at.Entity)
 		}
 		m.closeTable()
 	}
 	if documentOf(from) != documentOf(m.here()) {
-		m.trail.chosen[documentOf(from)] = from.Entity + from.Key // one of them is empty
+		m.trail.chosen[documentOf(from)] = from
 	}
 	return true
 }

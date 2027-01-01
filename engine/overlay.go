@@ -45,9 +45,9 @@ type overlay struct {
 
 // overlayLine is a path, or a circle.
 type overlayLine struct {
-	of          string // the name of the overlay
-	quiet       bool   // it is off, but about the selected entity
-	about       string // an ID, or empty
+	of          string       // the name of the overlay
+	quiet       bool         // it is off, but about the selected entity
+	about       api.EntityID // or empty
 	in          onto
 	first, last int // its places; for a circle its middle, and two ways from there to its edge
 	closed      bool
@@ -266,7 +266,7 @@ func (l *lines) clear() {
 }
 
 func (l *lines) About(on api.Subject) bool {
-	e := l.game.Entity(on.Ref().String())
+	e := l.game.Entity(on.Ref().ID())
 	l.beside = e == nil
 	return e != nil && l.about(e)
 }
@@ -524,10 +524,7 @@ func (s *Stage) Overlay(name string) (all []OverlayLine, ok bool) {
 	g.overlays.wanted, g.overlays.fresh = before, false
 	for _, l := range g.overlays.lines {
 		places := g.overlays.places[l.first:l.last]
-		made := OverlayLine{Closed: l.closed || l.circle, Color: l.color}
-		if l.about != "" {
-			made.About = entityRef(l.about)
-		}
+		made := OverlayLine{About: l.about.Ref(), Closed: l.closed || l.circle, Color: l.color}
 		if l.circle {
 			made.Radius, places = places[1].Length(), places[:1]
 		}

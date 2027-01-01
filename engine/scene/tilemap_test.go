@@ -10,7 +10,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-func withMap(t *testing.T, rows ...[]int) (*Scene, *Tilemap, EntityID) {
+func withMap(t *testing.T, rows ...[]int) (*Scene, *Tilemap, api.EntityID) {
 	s := New()
 	e := s.Add("Map")
 	c, err := EngineTypes().New("Tilemap")

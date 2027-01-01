@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -27,8 +28,8 @@ type LogLine struct {
 	Time   time.Time
 	Level  slog.Level
 	Text   string
-	Script string // the name of the script it is from, if it is from one
-	Entity string // the ID of the entity it is about, if it is about one
+	Script string       // the name of the script it is from, if it is from one
+	Entity api.EntityID // the one it is about, if it is about one
 }
 
 // Log has the latest lines that games have logged or printed. It lives longer
@@ -96,7 +97,7 @@ func (l *Log) take(m protocol.Log) {
 	if m.Script != "" {
 		from = append(from, "script", m.Script)
 	}
-	if m.Entity != "" {
+	if m.Entity.IsSet() {
 		from = append(from, "entity", m.Entity)
 	}
 	slog.Log(context.Background(), m.Level, m.Text, from...)

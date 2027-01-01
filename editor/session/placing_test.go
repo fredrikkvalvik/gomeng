@@ -28,9 +28,9 @@ func (s *studio) writeTemplate(name, text string) {
 }
 
 // entity returns what the view says of an entity.
-func (s *studio) entity(id scene.EntityID) (found Entity) {
+func (s *studio) entity(id api.EntityID) (found Entity) {
 	for _, e := range s.viewer.view().Entities {
-		if e.ID == string(id) {
+		if e.ID == id {
 			found = e
 		}
 	}
@@ -38,7 +38,7 @@ func (s *studio) entity(id scene.EntityID) (found Entity) {
 }
 
 // inScene returns an entity as it is in the scene.
-func (s *studio) inScene(id scene.EntityID) *scene.Entity { return s.Session.scene.Entity(string(id)) }
+func (s *studio) inScene(id api.EntityID) *scene.Entity { return s.Session.scene.Entity(id) }
 
 func templateNamed(name string) api.TemplateRef { return api.RefTo[api.TemplateRef](name) }
 
@@ -49,11 +49,11 @@ func TestPlaceATemplate(t *testing.T) {
 	require.NoError(t, err)
 	change := (<-p.received).(protocol.Change)
 	assert.Len(t, change.Edit.(scene.AddEntities).Entities, 2)
-	assert.Equal(t, Entity{ID: string(id), Name: "Rock", Template: "rock"}, s.entity(id))
-	assert.Equal(t, Entity{ID: string(id) + ".f", Name: "Flag", Parent: string(id), Part: true}, s.entity(id+".f"))
+	assert.Equal(t, Entity{ID: id, Name: "Rock", Template: "rock"}, s.entity(id))
+	assert.Equal(t, Entity{ID: id + ".f", Name: "Flag", Parent: id, Part: true}, s.entity(id+".f"))
 	assert.Equal(t, api.Vec2{X: 10, Y: 10}, s.inScene(id).Transform.Position)
 
-	s.Select(string(id))
+	s.Select(id)
 	require.NoError(t, s.Edit(scene.SetField{Entity: id, Component: scene.TransformIndex, Field: "Layer", Value: api.Value{Kind: api.KindInt, Int: 1}}))
 	link := s.viewer.view().Link
 	require.NotNil(t, link)
@@ -72,7 +72,7 @@ func TestPlaceATemplate(t *testing.T) {
 	assert.Equal(t, "Mine too", s.entity(id+".f").Name)
 
 	require.NoError(t, s.Unlink(id+".f"))
-	assert.Equal(t, Entity{ID: string(id), Name: "Mine"}, s.entity(id))
+	assert.Equal(t, Entity{ID: id, Name: "Mine"}, s.entity(id))
 	assert.Nil(t, s.viewer.view().Link)
 	for range 6 {
 		s.Undo()
@@ -110,7 +110,7 @@ func TestATemplateCannotBePlacedInItself(t *testing.T) {
 	assert.ErrorContains(t, err, "hold each other")
 	id, err := s.Add(New{Template: templateNamed("rock")})
 	require.NoError(t, err)
-	assert.Equal(t, "r", s.entity(id).Parent, "a template has one entity at the top")
+	assert.Equal(t, api.EntityID("r"), s.entity(id).Parent, "a template has one entity at the top")
 	require.NoError(t, s.Save(false))
 	require.NoError(t, s.OpenScene(stone))
 	_, err = s.Add(New{Template: templateNamed("pile")})
@@ -130,7 +130,7 @@ func TestMakeATemplate(t *testing.T) {
 	require.NoError(t, err)
 	last, err := s.Add(New{Name: "Last", Parent: parent})
 	require.NoError(t, err)
-	s.Select(string(id))
+	s.Select(id)
 	before := s.viewer.view().Entities
 	for range 6 { // five edits and the selection
 		<-p.received
@@ -150,7 +150,7 @@ func TestMakeATemplate(t *testing.T) {
 	require.Len(t, together, 2)
 	assert.Equal(t, scene.RemoveEntity{Entity: id}, together[0])
 	assert.IsType(t, scene.AddEntities{}, together[1])
-	assert.Equal(t, Entity{ID: string(id), Name: "Tower", Parent: string(parent), Template: "tower"}, s.entity(id))
+	assert.Equal(t, Entity{ID: id, Name: "Tower", Parent: parent, Template: "tower"}, s.entity(id))
 	assert.True(t, s.entity(id+"."+flag).Part)
 	assert.True(t, s.entity(id+"."+inside+".f").Part)
 	assert.Equal(t, api.Vec2{X: 7, Y: 8}, s.inScene(id).Transform.Position)
@@ -161,7 +161,7 @@ func TestMakeATemplate(t *testing.T) {
 	assert.Empty(t, view.Link.Own)
 	made, _, err := scene.EngineTypes().LoadTemplate(os.DirFS(s.dir), "templates/tower.toml")
 	require.NoError(t, err)
-	copied, _ := made.Copy("", api.Vec2{}, func() string { return scene.NewID() })
+	copied, _ := made.Copy("", api.Vec2{}, scene.NewID)
 	assert.Len(t, copied, 4)
 
 	s.Undo()

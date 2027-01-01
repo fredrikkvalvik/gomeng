@@ -89,7 +89,7 @@ func TestStructureEditsAndTheirUndo(t *testing.T) {
 func TestStructureEditsThatFailChangeNothing(t *testing.T) {
 	s, child, tower, other, _ := family(t)
 	before := document(t, s)
-	data := func(id, parent EntityID) EntityData { return EntityData{ID: id, Parent: parent} }
+	data := func(id, parent api.EntityID) EntityData { return EntityData{ID: id, Parent: parent} }
 	for name, edit := range map[string]Edit{
 		"none":             nil,
 		"rename":           Rename{Entity: "missing"},
@@ -135,7 +135,7 @@ func TestMoveKeepsThePlaceOnScreen(t *testing.T) {
 	other.Transform = Transform{Position: api.Vec2{X: -7, Y: 3}, Rotation: 30, Scale: api.Vec2{X: 0.5, Y: 0.5}}
 	child.Transform.Scale = api.Vec2{X: -1, Y: 3}
 	at := child.World()
-	for _, parent := range []EntityID{other.id, "", tower.id} {
+	for _, parent := range []api.EntityID{other.id, "", tower.id} {
 		move, err := s.Move(child.id, Destination{Parent: parent})
 		require.NoError(t, err)
 		_, err = s.Apply(move)

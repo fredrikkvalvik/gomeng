@@ -41,7 +41,7 @@ func newSurveyor(t *testing.T) *hand {
 	return h
 }
 
-func (h *hand) converts(from, to string, x, y float64) bool {
+func (h *hand) converts(from, to api.EntityID, x, y float64) bool {
 	h.t.Helper()
 	h.sets("surveyor", "From", entityValue(from))
 	h.sets("surveyor", "To", entityValue(to))

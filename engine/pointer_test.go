@@ -11,8 +11,8 @@ import (
 )
 
 // touchable describes an entity of 20 by 20 with an Area and a script.
-func touchable(id, script string, x, y float64) scene.EntityData {
-	data := scene.EntityData{ID: scene.EntityID(id), Name: id, Transform: scene.NewTransform(), Components: []scene.ComponentData{
+func touchable(id api.EntityID, script string, x, y float64) scene.EntityData {
+	data := scene.EntityData{ID: id, Name: string(id), Transform: scene.NewTransform(), Components: []scene.ComponentData{
 		{Type: "Script", Fields: []api.Field{{Name: "Name", Value: textValue(script)}}},
 		{Type: "Area", Fields: []api.Field{{Name: "Size", Value: api.Value{Kind: api.KindList, List: []api.Value{
 			{Kind: api.KindFloat, Float: 20}, {Kind: api.KindFloat, Float: 20},
@@ -47,17 +47,17 @@ func (h *hand) releases(x, y float64) {
 }
 
 // heard returns what a Feeler has written down since the last time.
-func (h *hand) heard(id string) (lines []string) {
+func (h *hand) heard(id api.EntityID) (lines []string) {
 	h.t.Helper()
 	for _, v := range field(h.t, h.g, h.g.Entity(id), "Heard").List {
 		lines = append(lines, v.String)
 	}
-	_, err := h.g.setScriptField(h.g.worldOf(id), scene.SetField{Entity: scene.EntityID(id), Field: "Heard", Value: api.Value{Kind: api.KindList}})
+	_, err := h.g.setScriptField(h.g.worldOf(id), scene.SetField{Entity: id, Field: "Heard", Value: api.Value{Kind: api.KindList}})
 	require.NoError(h.t, err)
 	return lines
 }
 
-func (h *hand) clicks(id string) int64 {
+func (h *hand) clicks(id api.EntityID) int64 {
 	h.t.Helper()
 	return field(h.t, h.g, h.g.Entity(id), "Clicks").Int
 }
@@ -185,7 +185,7 @@ func TestPointerThroughACamera(t *testing.T) {
 	h.releases(170, 50)
 	h.moves(20, 20)
 	assert.Equal(t, []string{"entered {20 20}"}, h.heard("fixed"))
-	assert.Equal(t, "inside", h.g.target(api.Vec2{X: 100, Y: 105}, nil).id())
+	isEntity(t, "inside", h.g.target(api.Vec2{X: 100, Y: 105}, nil).id())
 	h.presses(100, 100)
 	h.moves(100, 106)
 	assert.Contains(t, h.heard("inside"), "dragged {28 0} by {3 0} over ", "relative to its parent")

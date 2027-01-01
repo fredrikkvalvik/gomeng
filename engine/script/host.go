@@ -19,7 +19,7 @@ type Host struct {
 	live  map[int]*instance
 	given map[EntityRef]Script // by a preview, for entities that are not made yet
 
-	byEntity  map[string][]int            // the scripts on each entity
+	byEntity  map[api.EntityID][]int      // the scripts on each entity
 	listeners map[reflect.Type][]listener // the handlers of each message
 	waiting   []letter                    // sent, for the next round
 	round     []delivery                  // being delivered
@@ -48,7 +48,7 @@ func NewHost(systems ...Loader) *Host {
 		data:      &api.GameData{},
 		live:      map[int]*instance{},
 		given:     map[EntityRef]Script{},
-		byEntity:  map[string][]int{},
+		byEntity:  map[api.EntityID][]int{},
 		listeners: map[reflect.Type][]listener{},
 		warned:    map[reflect.Type]bool{},
 	}

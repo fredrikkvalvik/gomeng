@@ -178,7 +178,7 @@ type studio struct {
 	launcher fakeGame
 	players  chan *player // the games that have begun
 	refuse   chan string  // a problem for the next Ready
-	id       string       // the entity in the scene
+	id       api.EntityID // the entity in the scene
 	path     string       // the scene file
 
 	meanwhile func() // happens after the next Begin and before its Ready
@@ -253,7 +253,7 @@ func newStudio(t *testing.T) *studio {
 }
 
 // next returns the next game that begins, after its first messages.
-func (s *studio) next(selected string, playing bool) *player {
+func (s *studio) next(selected api.EntityID, playing bool) *player {
 	s.t.Helper()
 	select {
 	case p := <-s.players:
@@ -304,7 +304,7 @@ func TestSelectShowsLiveValues(t *testing.T) {
 }
 
 func (s *studio) speed(f float64) scene.Edit {
-	return scene.SetField{Entity: scene.EntityID(s.id), Component: 0, Field: "Speed", Value: float(f)}
+	return scene.SetField{Entity: s.id, Component: 0, Field: "Speed", Value: float(f)}
 }
 
 func TestEditChangesTheSceneAndTheGame(t *testing.T) {
@@ -324,7 +324,7 @@ func TestEditChangesTheSceneAndTheGame(t *testing.T) {
 	assert.Equal(t, []api.Field{{Name: "Radius", Value: float(1)}, {Name: "Speed", Value: float(3)}}, selected.Components[0].Fields)
 	assert.Equal(t, 5.0, selected.Transform.Position.X, "the other live values stay")
 
-	assert.Error(t, s.Edit(scene.SetField{Entity: scene.EntityID(s.id), Component: 9}))
+	assert.Error(t, s.Edit(scene.SetField{Entity: s.id, Component: 9}))
 	assert.Empty(t, p.received, "a bad edit must not reach the game")
 
 	// Without the game, the editor's copy shows only what was edited.

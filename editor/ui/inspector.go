@@ -83,7 +83,7 @@ type row struct {
 	folded    bool   // the rows below it are left out
 	readOnly  bool   // the component cannot be removed; for a spriteRow, a referenceRow and a colorRow, nothing else can be chosen
 	script    string // the name of the script that the header is for, if it is for one
-	entity    string
+	entity    api.EntityID
 	component int      // its index, or scene.TransformIndex
 	overlays  []string // the names of those for the component
 }

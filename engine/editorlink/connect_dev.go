@@ -56,7 +56,7 @@ type editor struct {
 	window      *image.Point
 	received    chan protocol.Message // closed when the connection is lost
 	outgoing    chan protocol.Message
-	selected    string
+	selected    api.EntityID
 	playing     bool
 	lastSent    time.Time              // when the last EntityState was compared or sent
 	told        *protocol.EntityState  // that one, or nil if the editor may need it once more

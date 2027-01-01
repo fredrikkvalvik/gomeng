@@ -93,7 +93,7 @@ func (m *model) thingAt(at session.Place) thing {
 		return m.entryOf(at.Table, at.Key)
 	case at.Table != "":
 		return thing{kind: aTable, at: at}
-	case at.Entity != "":
+	case at.Entity.IsSet():
 		return m.entity(at.Entity)
 	case isTemplateFile(at.Scene):
 		return thing{kind: aTemplate, at: at}
@@ -101,8 +101,8 @@ func (m *model) thingAt(at session.Place) thing {
 	return thing{kind: aScene, at: at}
 }
 
-// entity returns the thing for an entity of the open scene, by its ID.
-func (m *model) entity(id string) thing {
+// entity returns the thing for an entity of the open scene.
+func (m *model) entity(id api.EntityID) thing {
 	of := thing{kind: anEntity, at: session.Place{Scene: m.sceneFile.Get()}}
 	if m.entityIndex(id) >= 0 {
 		of.at.Entity = id
@@ -110,7 +110,7 @@ func (m *model) entity(id string) thing {
 	return of
 }
 
-func (m *model) entityIndex(id string) int {
+func (m *model) entityIndex(id api.EntityID) int {
 	return slices.IndexFunc(m.entities.Get(), func(e session.Entity) bool { return e.ID == id })
 }
 

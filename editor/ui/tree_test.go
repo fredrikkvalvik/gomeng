@@ -7,11 +7,12 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // What a script has made can come in any order, and has a number of them.
 func TestGroupsOfRunningEntities(t *testing.T) {
-	made := func(id, name, parent string) session.Entity {
+	made := func(id api.EntityID, name string, parent api.EntityID) session.Entity {
 		return session.Entity{ID: id, Name: name, Parent: parent, Running: true, Scene: "main.toml", Made: true}
 	}
 	var lines []string

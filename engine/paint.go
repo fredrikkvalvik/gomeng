@@ -143,7 +143,7 @@ func (g *game) isUnder(ref api.EntityRef) (*scene.Entity, bool) {
 	if !ref.IsSet() {
 		return nil, true
 	}
-	e := g.Entity(ref.String())
+	e := g.Entity(ref.ID())
 	return e, e != nil && !e.IsHidden()
 }
 

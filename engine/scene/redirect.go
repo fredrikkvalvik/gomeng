@@ -12,8 +12,8 @@ import (
 
 // redirect makes everything in entities that points to one of ids point to what that has for
 // it. The entities do not share components that this changes with others.
-func redirect(entities []EntityData, ids map[EntityID]EntityID) {
-	to := func(id EntityID) EntityID {
+func redirect(entities []EntityData, ids map[api.EntityID]api.EntityID) {
+	to := func(id api.EntityID) api.EntityID {
 		if other, ok := ids[id]; ok {
 			return other
 		}
@@ -31,7 +31,7 @@ func redirect(entities []EntityData, ids map[EntityID]EntityID) {
 
 // redirected returns components in which everything that points to an entity points to what to
 // returns for its ID. What stays the same is shared.
-func redirected(components []ComponentData, to func(id EntityID) EntityID) []ComponentData {
+func redirected(components []ComponentData, to func(id api.EntityID) api.EntityID) []ComponentData {
 	cloned := false
 	for i, c := range components {
 		fields, changed := redirectedFields(c.Fields, to)
@@ -46,7 +46,7 @@ func redirected(components []ComponentData, to func(id EntityID) EntityID) []Com
 	return components
 }
 
-func redirectedFields(fields []api.Field, to func(id EntityID) EntityID) (all []api.Field, changed bool) {
+func redirectedFields(fields []api.Field, to func(id api.EntityID) api.EntityID) (all []api.Field, changed bool) {
 	for i, f := range fields {
 		v, hit := redirectedValue(f.Value, to)
 		if !hit {
@@ -60,13 +60,13 @@ func redirectedFields(fields []api.Field, to func(id EntityID) EntityID) (all []
 	return fields, changed
 }
 
-func redirectedValue(v api.Value, to func(id EntityID) EntityID) (made api.Value, changed bool) {
+func redirectedValue(v api.Value, to func(id api.EntityID) api.EntityID) (made api.Value, changed bool) {
 	switch v.Kind {
 	case api.KindEntity:
 		if v.String == "" {
 			return v, false
 		}
-		id := string(to(EntityID(v.String)))
+		id := string(to(api.MustEntityID(v.String)))
 		changed = id != v.String
 		v.String = id
 	case api.KindStruct:
@@ -87,8 +87,8 @@ func redirectedValue(v api.Value, to func(id EntityID) EntityID) (made api.Value
 }
 
 // PointsTo returns the IDs of the entities that a value points to.
-func PointsTo(v api.Value) (ids []EntityID) {
-	redirectedValue(v, func(id EntityID) EntityID {
+func PointsTo(v api.Value) (ids []api.EntityID) {
+	redirectedValue(v, func(id api.EntityID) api.EntityID {
 		ids = append(ids, id)
 		return id
 	})

@@ -21,9 +21,9 @@ const paletteHeight = 180
 
 // brush is what the user paints with in the scene panel.
 type brush struct {
-	entity    string // an ID
-	component int    // the index of its Tilemap
-	tile      int    // 0 is the eraser
+	entity    api.EntityID
+	component int // the index of its Tilemap
+	tile      int // 0 is the eraser
 }
 
 // tilemapOf makes a Tilemap of a component's fields again.
@@ -85,7 +85,7 @@ func sizeOf(tiles *scene.Tilemap) api.Value {
 }
 
 // resize makes the edit for another size of a map.
-func (m *model) resize(entity scene.EntityID, component int) func(api.Value) scene.Edit {
+func (m *model) resize(entity api.EntityID, component int) func(api.Value) scene.Edit {
 	return func(v api.Value) scene.Edit {
 		whole := func(i int) int { return int(math.Round(v.List[i].Float)) }
 		if m.trying {
@@ -306,7 +306,7 @@ func (p *scenePanel) paintWith(b *brush, tiles *scene.Tilemap, phase string, at 
 			return
 		}
 		if ok {
-			p.stroke = &stroke{brush: *b, before: tiles, last: cell, edit: scene.PaintTiles{Entity: scene.EntityID(b.entity), Component: b.component}}
+			p.stroke = &stroke{brush: *b, before: tiles, last: cell, edit: scene.PaintTiles{Entity: b.entity, Component: b.component}}
 			p.paintTo(cell)
 		}
 	case p.stroke == nil:

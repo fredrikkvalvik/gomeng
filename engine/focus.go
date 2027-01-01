@@ -14,21 +14,21 @@ import (
 // focus is who gets what the user does: the open Window, and in it the selected
 // button of a Menu. Entities are IDs, and empty if there is none.
 type focus struct {
-	window   string
-	menu     string
-	selected map[string]string  // the button in each Menu that is shown
-	told     string             // the button that the last Selected was about
-	taken    map[api.Key]string // held keys that went down while a window was open, and which one
-	clicked  map[api.Key]bool   // held buttons of the mouse that went down on a Button
+	window   api.EntityID
+	menu     api.EntityID
+	selected map[api.EntityID]api.EntityID // the button in each Menu that is shown
+	told     api.EntityID                  // the button that the last Selected was about
+	taken    map[api.Key]api.EntityID      // held keys that went down while a window was open, and which one
+	clicked  map[api.Key]bool              // held buttons of the mouse that went down on a Button
 }
 
 func newFocus() focus {
-	return focus{selected: map[string]string{}, taken: map[api.Key]string{}, clicked: map[api.Key]bool{}}
+	return focus{selected: map[api.EntityID]api.EntityID{}, taken: map[api.Key]api.EntityID{}, clicked: map[api.Key]bool{}}
 }
 
 // leave forgets the menus of a scene that ends. If it starts over, they have the same IDs.
 func (f *focus) leave(w *world) {
-	maps.DeleteFunc(f.selected, func(menu, _ string) bool { return w.scene.Entity(menu) != nil })
+	maps.DeleteFunc(f.selected, func(menu, _ api.EntityID) bool { return w.scene.Entity(menu) != nil })
 	if w.scene.Entity(f.told) != nil {
 		f.told = ""
 	}
@@ -41,11 +41,11 @@ func (g *game) refocus() {
 	f.window, f.menu = "", ""
 	f.window = g.topmostWith(scene.Has[scene.Window])
 	f.menu = g.topmostWith(scene.Has[scene.Menu])
-	maps.DeleteFunc(f.selected, func(menu, _ string) bool {
+	maps.DeleteFunc(f.selected, func(menu, _ api.EntityID) bool {
 		e := g.Entity(menu)
 		return e == nil || e.IsHidden() // it begins anew when it is shown again
 	})
-	if f.menu != "" {
+	if f.menu.IsSet() {
 		f.selected[f.menu] = g.selectable(f.menu, f.selected[f.menu])
 	}
 	g.tellSelected()
@@ -53,7 +53,7 @@ func (g *game) refocus() {
 
 // topmostWith returns the topmost entity that is right, can be seen, and gets
 // what the user does.
-func (g *game) topmostWith(right func(*scene.Entity) bool) string {
+func (g *game) topmostWith(right func(*scene.Entity) bool) api.EntityID {
 	var found []*scene.Entity
 	for _, w := range g.worlds() {
 		for _, e := range w.scene.Entities() {
@@ -79,11 +79,11 @@ func (g *game) topmostWith(right func(*scene.Entity) bool) string {
 // reaches says if an entity gets what the user does: a Window keeps it from
 // everything that is not in it.
 func (g *game) reaches(e *scene.Entity) bool {
-	return g.focus.window == "" || isIn(e, g.focus.window)
+	return !g.focus.window.IsSet() || isIn(e, g.focus.window)
 }
 
 // isIn says if an entity is the one with an ID, or moves with it.
-func isIn(e *scene.Entity, id string) bool {
+func isIn(e *scene.Entity, id api.EntityID) bool {
 	for ; e != nil; e = e.Parent() {
 		if e.ID() == id {
 			return true
@@ -94,7 +94,7 @@ func isIn(e *scene.Entity, id string) bool {
 
 // buttons returns the buttons of a Menu that can be seen, in the order of the
 // scene.
-func (g *game) buttons(menu string) (buttons []*scene.Entity) {
+func (g *game) buttons(menu api.EntityID) (buttons []*scene.Entity) {
 	w := g.worldOf(menu)
 	if w == nil {
 		return nil
@@ -109,7 +109,7 @@ func (g *game) buttons(menu string) (buttons []*scene.Entity) {
 
 // inMenu says if an entity is a button of the Menu that the keys work in.
 func (g *game) inMenu(e *scene.Entity) bool {
-	return g.focus.menu != "" && scene.Has[scene.Button](e) && isIn(e, g.focus.menu)
+	return g.focus.menu.IsSet() && scene.Has[scene.Button](e) && isIn(e, g.focus.menu)
 }
 
 func isEnabled(button *scene.Entity) bool {
@@ -118,7 +118,7 @@ func isEnabled(button *scene.Entity) bool {
 
 // selectable returns the button itself if it can be selected, or else the next
 // one that can. If there is none, it is empty.
-func (g *game) selectable(menu, button string) string {
+func (g *game) selectable(menu, button api.EntityID) api.EntityID {
 	buttons := g.buttons(menu)
 	at := max(slices.IndexFunc(buttons, func(e *scene.Entity) bool { return e.ID() == button }), 0)
 	for i := range buttons {
@@ -130,7 +130,7 @@ func (g *game) selectable(menu, button string) string {
 }
 
 // selected returns the button that the keys are on, or an empty ID.
-func (g *game) selected() string { return g.focus.selected[g.focus.menu] }
+func (g *game) selected() api.EntityID { return g.focus.selected[g.focus.menu] }
 
 // selectButton moves the selection of the Menu that a button is in.
 func (g *game) selectButton(e *scene.Entity) error {
@@ -154,7 +154,7 @@ func (g *game) tellSelected() {
 	}
 	g.focus.told = now
 	if e := g.Entity(now); e != nil {
-		g.tellAbove(e, api.Selected{Entity: entityRef(now)})
+		g.tellAbove(e, api.Selected{Entity: now.Ref()})
 	}
 }
 
@@ -214,7 +214,7 @@ func isArrow(key api.Key) bool { return strings.HasPrefix(string(key), "Arrow") 
 
 // inTurn returns the button after another in the order of the scene, or the one
 // before it.
-func (g *game) inTurn(menu string, from *scene.Entity, back bool) string {
+func (g *game) inTurn(menu api.EntityID, from *scene.Entity, back bool) api.EntityID {
 	buttons := slices.DeleteFunc(g.buttons(menu), func(e *scene.Entity) bool { return !isEnabled(e) })
 	step := 1
 	if back {
@@ -225,7 +225,7 @@ func (g *game) inTurn(menu string, from *scene.Entity, back bool) string {
 
 // beside returns the closest button in a direction on the screen. Behind the last
 // one comes the one at the other end.
-func (g *game) beside(menu string, from *scene.Entity, direction api.Vec2) string {
+func (g *game) beside(menu api.EntityID, from *scene.Entity, direction api.Vec2) api.EntityID {
 	// along turns a place into how far it is in the direction, and how far to the
 	// side of it.
 	along := func(p api.Vec2) (ahead, aside float64) {
@@ -240,7 +240,8 @@ func (g *game) beside(menu string, from *scene.Entity, direction api.Vec2) strin
 	}
 	const slack = 1 // how many pixels two neighbours can overlap
 	here := spanOf(from)
-	next, best := "", math.Inf(1)
+	var next api.EntityID
+	best := math.Inf(1)
 	around, farthest := from.ID(), here.start
 	for _, e := range g.buttons(menu) {
 		if e == from || !isEnabled(e) {
@@ -257,7 +258,7 @@ func (g *game) beside(menu string, from *scene.Entity, direction api.Vec2) strin
 			around, farthest = e.ID(), there.start
 		}
 	}
-	if next != "" {
+	if next.IsSet() {
 		return next
 	}
 	return around

@@ -10,6 +10,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -329,7 +330,7 @@ func (p *componentPicker) card(c addableCard) fluidui.Element {
 // addComponentElement opens the dialog, or is the name of a new script.
 func addComponentElement(m *model, r row) fluidui.Element {
 	button := fluidui.Button(r.label).ID("add-component").Variant(fluidui.Outline).OnClick(func() { m.adding.start(r) }).
-		BindVisible(fluidui.Computed(m.newScript.entity, func(entity string) bool { return entity == "" }))
+		BindVisible(fluidui.Computed(m.newScript.entity, func(entity api.EntityID) bool { return !entity.IsSet() }))
 	return fluidui.FlexRow(button, m.newScript.nameField()).Justify(fluidui.JustifyCenter).Padding(2 * space).NoShrink()
 }
 
@@ -341,7 +342,7 @@ func (m *model) addComponent(a addable) {
 	if state == nil {
 		return
 	}
-	entity, component := scene.EntityID(state.ID), scene.ComponentData{Type: scene.ComponentName(a.component)}
+	entity, component := state.ID, scene.ComponentData{Type: scene.ComponentName(a.component)}
 	if a.component == scriptType {
 		if a.script == "" {
 			m.newScript.begin(state.ID)

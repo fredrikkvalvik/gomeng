@@ -28,7 +28,7 @@ func (h *hand) plays(x, y, scrolled float64, keys ...api.Key) {
 	h.g.play(1./60, pointing{at: api.Vec2{X: x, Y: y}, outside: x < 0}, now)
 }
 
-func (h *hand) seen(id, name string, target any) {
+func (h *hand) seen(id api.EntityID, name string, target any) {
 	h.t.Helper()
 	require.NoError(h.t, value.Into(field(h.t, h.g, h.g.Entity(id), name), target))
 }
@@ -72,7 +72,7 @@ func TestOwnRow(t *testing.T) {
 
 func TestCoversInUnits(t *testing.T) {
 	h := newSurveyor(t)
-	covers := func(id string) []api.Vec2 {
+	covers := func(id api.EntityID) []api.Vec2 {
 		e, _ := h.g.forScripts(h.g.Entity(id))
 		first, last := e.Covers()
 		return []api.Vec2{first, last}

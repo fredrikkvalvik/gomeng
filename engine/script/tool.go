@@ -31,7 +31,7 @@ type Tool struct {
 	brush    float64
 
 	spawn, move []api.ToolChild
-	remove      []string
+	remove      []EntityID
 	selected    []string
 	selects     bool // the tool has chosen that
 }

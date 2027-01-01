@@ -52,7 +52,7 @@ func (h *hand) overlay(name string) []OverlayLine {
 	return lines
 }
 
-func ranger(t *testing.T, id, parent string, x, y, reach float64) scene.EntityData {
+func ranger(t *testing.T, id, parent api.EntityID, x, y, reach float64) scene.EntityData {
 	data := withScript(part(t, id, parent), "Ranger")
 	data.Transform.Position = api.Vec2{X: x, Y: y}
 	c := &data.Components[len(data.Components)-1]
@@ -175,13 +175,13 @@ func TestOverlayOfTheSelected(t *testing.T) {
 	var asked []bool
 	h.chart(func(game script.Game, lines script.Lines) {
 		lines.Path(script.Vec2{}, script.Vec2{X: 1}) // about nothing
-		for _, id := range []string{"one", "a"} {
+		for _, id := range []api.EntityID{"one", "a"} {
 			e, _ := game.Entity(entityRef(id))
 			asked = append(asked, lines.About(e))
 			lines.Path(script.Vec2{}, script.Vec2{X: 1})
 		}
 	}, script.Area{})
-	about := func(selected string, on ...string) (all []string) {
+	about := func(selected api.EntityID, on ...string) (all []string) {
 		h.g.overlays.wanted, h.g.overlays.fresh = editorlink.Overlays{On: on, Selected: selected}, false
 		h.g.askOverlays()
 		for _, l := range h.g.overlays.lines {
@@ -189,7 +189,7 @@ func TestOverlayOfTheSelected(t *testing.T) {
 			if l.quiet {
 				quiet = " quiet"
 			}
-			all = append(all, l.of+" "+l.about+quiet)
+			all = append(all, l.of+" "+string(l.about)+quiet)
 		}
 		return all
 	}

@@ -36,7 +36,7 @@ func newField(t *testing.T) *hand {
 		placed(part(t, "inside", "folder"), 8, 0))
 }
 
-func (h *hand) shownAt(id string) api.Vec2 {
+func (h *hand) shownAt(id api.EntityID) api.Vec2 {
 	return h.g.Look(h.g.Entity(id)).Apply(api.Vec2{})
 }
 
@@ -83,7 +83,7 @@ func TestProjectionAgreesEverywhere(t *testing.T) {
 
 func TestNewParentsOnAProjection(t *testing.T) {
 	h := newField(t)
-	for _, parent := range []scene.EntityID{"", "trees", "bar", "folder", "ground"} {
+	for _, parent := range []api.EntityID{"", "trees", "bar", "folder", "ground"} {
 		require.NoError(t, h.g.Apply(scene.MoveEntity{Entity: "chest", Parent: parent, At: []int{0}}))
 		at := h.shownAt("chest")
 		assert.InDelta(t, 116, at.X, 1e-6, "below %q", parent)

@@ -29,7 +29,8 @@ func (l Lack) Where() string {
 func In(s *scene.Scene, types api.Types, has func(data.Target) bool) (all []Lack) {
 	there := func(to data.Target) bool {
 		if to.Kind.What == api.RefEntity {
-			return s.Entity(to.Name) != nil
+			id, err := api.NewEntityID(to.Name)
+			return err == nil && s.Entity(id) != nil
 		}
 		return has(to)
 	}

@@ -9,6 +9,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -88,7 +89,7 @@ func tree(m *model) fluidui.Element {
 		},
 	}).ID(treeID).Into(&t.view).Grow(1)
 	// A search can leave out what is selected. show selects it when it is back.
-	element = bind(element, m.selected, fluidui.Target[string]{Name: "value", Show: func(id string) string {
+	element = bind(element, fluidui.Mapped(m.selected, nodeOfEntity, t.entityOf), fluidui.Target[string]{Name: "value", Show: func(id string) string {
 		if t.node(id).ID == "" {
 			return ""
 		}
@@ -111,21 +112,22 @@ func tree(m *model) fluidui.Element {
 		t.handlePointer(ui)
 		inkIcons(ui, t.view, listIndent, func() map[string]treeMark { return t.marks })
 	})
-	element = bind(element, m.selected, fluidui.Target[string]{
+	element = bind(element, m.selected, fluidui.Target[api.EntityID]{
 		Name: "drag",
 		// The binding above shows it, but not if it is in a folded group.
-		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, id string) error { return t.reveal(id) },
-		Read: func(_ *fluidui.UI, _ *fluidui.Widget, event fluidui.Event) (string, bool) {
+		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, id api.EntityID) error { return t.reveal(id) },
+		Read: func(_ *fluidui.UI, _ *fluidui.Widget, event fluidui.Event) (api.EntityID, bool) {
 			t.handleDrag(event)
-			return "", false
+			return api.NoEntity, false
 		},
 	})
-	element = bind(element, t.renaming, fluidui.Target[string]{
+	element = bind(element, t.renaming, fluidui.Target[api.EntityID]{
 		Name: "renaming", OneWay: true,
-		Apply: func(*fluidui.UI, *fluidui.Widget, string) error { return t.show(t.entities) },
+		Apply: func(*fluidui.UI, *fluidui.Widget, api.EntityID) error { return t.show(t.entities) },
 	})
 	menu := m.commandMenu("tree-menu", element, func(x, y float64) thing {
-		id, _ := t.view.RowAt(x, y)
+		node, _ := t.view.RowAt(x, y)
+		id := t.entityOf(node)
 		t.choose(id)
 		return m.entity(id)
 	})
@@ -134,11 +136,11 @@ func tree(m *model) fluidui.Element {
 
 // nameField lies over the row of the entity that is being renamed.
 func (t *entityTree) nameField() fluidui.Element {
-	field := rowNameField(entityNameID, treeID, &t.view, t.node, t.renaming, t.name, func() {
+	field := rowNameField(entityNameID, treeID, &t.view, t.node, fluidui.Computed(t.renaming, nodeOfEntity), t.name, func() {
 		t.finish()
 		t.model.focusLater(treeID)
 	}, func() {
-		t.renaming.Set("")
+		t.renaming.Set(api.NoEntity)
 		t.model.focusLater(treeID)
 	})
 	return bind(field, t.name, fluidui.Target[string]{
@@ -171,7 +173,7 @@ func (t *entityTree) typeName(of thing) {
 // finish gives the entity the name that the user has typed, unless that is empty.
 func (t *entityTree) finish() {
 	id, name := t.renaming.Get(), strings.TrimSpace(t.name.Get())
-	t.renaming.Set("")
+	t.renaming.Set(api.NoEntity)
 	if i := t.index(id); i >= 0 && name != "" && name != t.entities[i].Name {
 		_ = t.model.renameEntity(t.model.entity(id), name) // it shows the error
 	}
@@ -184,12 +186,23 @@ type entityTree struct {
 	view     *fluidui.TreeView
 	entities []session.Entity
 	nodes    []fluidui.TreeNode // what is listed of them
-	unfolded map[string]bool    // by ID; what is not in here is folded
-	dragged  string             // an ID
+	unfolded map[string]bool    // by the ID of a node; what is not in here is folded
+	dragged  api.EntityID
 	marks    map[string]treeMark
 
-	renaming *fluidui.Property[string] // the ID of the entity whose name is being typed, or empty
-	name     *fluidui.Property[string] // that name
+	renaming *fluidui.Property[api.EntityID] // the one whose name is being typed, if any
+	name     *fluidui.Property[string]       // that name
+}
+
+// nodeOfEntity returns the ID of the node for an entity.
+func nodeOfEntity(id api.EntityID) string { return string(id) }
+
+// entityOf is the reverse of nodeOfEntity. A group is no entity.
+func (t *entityTree) entityOf(node string) api.EntityID {
+	if i := slices.IndexFunc(t.entities, func(e session.Entity) bool { return nodeOfEntity(e.ID) == node }); i >= 0 {
+		return t.entities[i].ID
+	}
+	return api.NoEntity
 }
 
 func (t *entityTree) node(id string) fluidui.TreeNode { return nodeWith(t.nodes, id) }
@@ -208,8 +221,9 @@ func (t *entityTree) show(entities []session.Entity) error {
 	nodes := matching(treeNodes(entities), search, isEntityGroup)
 	t.nodes = nodes
 	var open []string
+	renamed := nodeOfEntity(t.renaming.Get())
 	for i, n := range nodes {
-		if n.ID == t.renaming.Get() {
+		if n.ID == renamed {
 			nodes[i].Text, nodes[i].Detail = " ", "" // the field for it lies there
 		}
 		if n.Parent != "" && (search != "" || t.unfolded[n.Parent]) {
@@ -221,8 +235,8 @@ func (t *entityTree) show(entities []session.Entity) error {
 	}
 	t.marks = templateMarks(nodes, entities)
 	// The tree forgets a selected entity that is gone, but undo can bring it back.
-	if id := t.model.selected.Get(); id != t.view.State().Selected && t.node(id).ID != "" {
-		return t.view.Select(id)
+	if node := nodeOfEntity(t.model.selected.Get()); node != t.view.State().Selected && t.node(node).ID != "" {
+		return t.view.Select(node)
 	}
 	return nil
 }
@@ -256,7 +270,7 @@ func containsFold(text, part string) bool {
 func templateMarks(nodes []fluidui.TreeNode, entities []session.Entity) map[string]treeMark {
 	placed := map[string]bool{}
 	for _, e := range entities {
-		placed[e.ID] = e.Template != "" && !e.Broken
+		placed[nodeOfEntity(e.ID)] = e.Template != "" && !e.Broken
 	}
 	return treeMarks(nodes, func(id string) (mark, bool) { return templateMark, placed[id] })
 }
@@ -274,7 +288,7 @@ func tellApart(nodes []fluidui.TreeNode, entities []session.Entity) {
 	type name struct{ parent, text string }
 	mains := map[string]string{}
 	for _, e := range entities {
-		mains[e.ID] = e.Main
+		mains[nodeOfEntity(e.ID)] = e.Main
 	}
 	seen, differ := map[name]string{}, map[name]bool{}
 	for _, n := range nodes {
@@ -311,7 +325,7 @@ func treeNodes(entities []session.Entity) []fluidui.TreeNode {
 	}
 	counts := map[string]int{}
 	for _, e := range entities {
-		node := fluidui.TreeNode{ID: e.ID, Parent: e.Parent, Text: e.Name, Muted: e.Running || e.Hidden}
+		node := fluidui.TreeNode{ID: nodeOfEntity(e.ID), Parent: nodeOfEntity(e.Parent), Text: e.Name, Muted: e.Running || e.Hidden}
 		switch {
 		case e.Broken, e.Lacks:
 			node.Icon = lucide.TriangleAlert
@@ -322,7 +336,7 @@ func treeNodes(entities []session.Entity) []fluidui.TreeNode {
 		case !e.Running:
 			edited = append(edited, node)
 		case e.Made:
-			if e.Parent == "" {
+			if !e.Parent.IsSet() {
 				node.Parent = madeGroup + e.Name
 				group(&made, madeGroup, "", "Made by scripts")
 				i := group(&made, node.Parent, madeGroup, e.Name)
@@ -331,7 +345,7 @@ func treeNodes(entities []session.Entity) []fluidui.TreeNode {
 			}
 			made = append(made, node)
 		default:
-			if e.Parent == "" {
+			if !e.Parent.IsSet() {
 				node.Parent = sceneGroup + e.Scene
 				group(&others, node.Parent, "", session.SceneTitle(e.Scene))
 			}
@@ -357,13 +371,13 @@ func (t *entityTree) foldAll() {
 }
 
 // reveal unfolds everything that an entity is under.
-func (t *entityTree) reveal(id string) error {
+func (t *entityTree) reveal(id api.EntityID) error {
 	parents := map[string]string{}
 	for _, n := range treeNodes(t.entities) {
 		parents[n.ID] = n.Parent
 	}
 	folded := false
-	for parent := parents[id]; parent != ""; parent = parents[parent] {
+	for parent := parents[nodeOfEntity(id)]; parent != ""; parent = parents[parent] {
 		if !t.unfolded[parent] {
 			t.unfolded[parent], folded = true, true
 		}
@@ -374,32 +388,29 @@ func (t *entityTree) reveal(id string) error {
 	return t.show(t.entities)
 }
 
-func (t *entityTree) index(id string) int {
+func (t *entityTree) index(id api.EntityID) int {
 	return slices.IndexFunc(t.entities, func(e session.Entity) bool { return e.ID == id })
 }
 
 // canEdit says if an entity is in the scene that is being edited.
-func (t *entityTree) canEdit(id string) bool {
+func (t *entityTree) canEdit(id api.EntityID) bool {
 	i := t.index(id)
 	return i >= 0 && !t.entities[i].Running
 }
 
 // isPart says if an entity is in a placed template, and not the one at its top. The
 // template decides where that is.
-func (t *entityTree) isPart(id string) bool {
+func (t *entityTree) isPart(id api.EntityID) bool {
 	i := t.index(id)
 	return i >= 0 && t.entities[i].Part
 }
 
-// choose selects an entity, or nothing if the ID is empty or that of a group.
-func (t *entityTree) choose(id string) {
-	if t.index(id) < 0 {
-		id = ""
-	}
-	if t.view.Select(id) == nil {
+// choose selects an entity, or nothing.
+func (t *entityTree) choose(id api.EntityID) {
+	if t.view.Select(nodeOfEntity(id)) == nil {
 		t.model.selected.Set(id)
 	}
-	if id != "" {
+	if id.IsSet() {
 		t.model.closeTable() // also if it was selected already
 	}
 }
@@ -408,14 +419,15 @@ func (t *entityTree) handlePointer(ui *fluidui.UI) {
 	root := t.view.Root()
 	root.OnPointer = func(event fluidui.PointerEvent) bool {
 		bounds, _ := ui.Bounds(root.ID)
-		id, _ := t.view.RowAt(bounds.X+event.X, bounds.Y+event.Y)
+		node, _ := t.view.RowAt(bounds.X+event.X, bounds.Y+event.Y)
+		id := t.entityOf(node)
 		switch event.Phase {
 		case fluidui.PointerPress:
-			t.dragged, root.DragData = id, id
+			t.dragged, root.DragData = id, node
 			root.Draggable = t.canEdit(id)
 		case fluidui.PointerRelease:
 			// Not on the press: that can be the start of a drag to a field of what is selected.
-			if id == t.dragged {
+			if node == root.DragData {
 				t.choose(id)
 			}
 		}
@@ -445,9 +457,9 @@ func (t *entityTree) handleDrag(event fluidui.Event) {
 		t.view.SetDrop(drop)
 	case fluidui.Drop:
 		if parent, before, ok := t.place(t.dropAt(drag)); ok {
-			t.unfolded[parent] = true // or it would be out of sight
+			t.unfolded[nodeOfEntity(parent)] = true // or it would be out of sight
 			t.choose(t.dragged)
-			t.model.move(scene.EntityID(t.dragged), scene.Destination{Parent: scene.EntityID(parent), Before: scene.EntityID(before)})
+			t.model.move(t.dragged, scene.Destination{Parent: parent, Before: before})
 		}
 	case fluidui.DragLeave, fluidui.DragEnd:
 		t.view.SetDrop(fluidui.TreeDrop{})
@@ -460,8 +472,8 @@ func (t *entityTree) dropAt(drag fluidui.DragEvent) fluidui.TreeDrop {
 	id, ok := t.view.RowAt(drag.X, drag.Y)
 	if !ok {
 		for _, e := range t.entities {
-			if e.Parent == "" && !e.Running {
-				id = e.ID
+			if !e.Parent.IsSet() && !e.Running {
+				id = nodeOfEntity(e.ID)
 			}
 		}
 		return fluidui.TreeDrop{ID: id, Position: fluidui.TreeDropAfter}
@@ -477,45 +489,46 @@ func (t *entityTree) dropAt(drag fluidui.DragEvent) fluidui.TreeDrop {
 }
 
 // place turns a drop into the parent the dragged entity gets and the sibling it
-// comes before, which is empty for the last place. It reports false if the
+// comes before, which is none for the last place. It reports false if the
 // entity cannot go there.
-func (t *entityTree) place(drop fluidui.TreeDrop) (parent, before string, ok bool) {
-	over := t.index(drop.ID)
-	if !t.canEdit(drop.ID) || !t.canEdit(t.dragged) || t.isPart(t.dragged) {
-		return "", "", false
+func (t *entityTree) place(drop fluidui.TreeDrop) (parent, before api.EntityID, ok bool) {
+	on := t.entityOf(drop.ID)
+	over := t.index(on)
+	if !t.canEdit(on) || !t.canEdit(t.dragged) || t.isPart(t.dragged) {
+		return api.NoEntity, api.NoEntity, false
 	}
 	for i := over; i >= 0; i = t.index(t.entities[i].Parent) {
 		if t.entities[i].ID == t.dragged {
-			return "", "", false // into itself
+			return api.NoEntity, api.NoEntity, false // into itself
 		}
 	}
 	parent = t.entities[over].Parent
 	switch drop.Position {
 	case fluidui.TreeDropInside:
-		parent, before = drop.ID, ""
+		parent, before = on, api.NoEntity
 	case fluidui.TreeDropBefore:
-		if before = drop.ID; t.isPart(before) {
+		if before = on; t.isPart(before) {
 			before = t.next(over, parent) // what the scene adds comes after the parts
 		}
 	case fluidui.TreeDropAfter:
 		// Right below an open parent is where its first child goes.
-		if t.unfolded[drop.ID] && slices.ContainsFunc(t.entities, func(e session.Entity) bool { return e.Parent == drop.ID && e.ID != t.dragged && !e.Running }) {
-			parent, over = drop.ID, -1
+		if t.unfolded[drop.ID] && slices.ContainsFunc(t.entities, func(e session.Entity) bool { return e.Parent == on && e.ID != t.dragged && !e.Running }) {
+			parent, over = on, -1
 		}
 		before = t.next(over, parent)
 	default:
-		return "", "", false
+		return api.NoEntity, api.NoEntity, false
 	}
 	return parent, before, !t.isPart(parent)
 }
 
 // next returns the first entity after index i that has this parent, is not being dragged,
 // and is not part of a placed template.
-func (t *entityTree) next(i int, parent string) string {
+func (t *entityTree) next(i int, parent api.EntityID) api.EntityID {
 	for _, e := range t.entities[i+1:] {
 		if e.Parent == parent && e.ID != t.dragged && !e.Running && !e.Part {
 			return e.ID
 		}
 	}
-	return ""
+	return api.NoEntity
 }

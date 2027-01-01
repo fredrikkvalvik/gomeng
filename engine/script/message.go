@@ -70,7 +70,7 @@ type scriptContext struct {
 
 func (c scriptContext) Send(to EntityRef, message any) {
 	c.host.changes()
-	c.host.waiting = append(c.host.waiting, letter{to: to.String(), message: message})
+	c.host.waiting = append(c.host.waiting, letter{to: to.ID(), message: message})
 }
 
 func (c scriptContext) Announce(message any) {
@@ -80,8 +80,8 @@ func (c scriptContext) Announce(message any) {
 
 // letter is a message on its way.
 type letter struct {
-	to      string // the ID of an entity
-	script  int    // the only script that gets it, from After, or 0
+	to      api.EntityID
+	script  int // the only script that gets it, from After, or 0
 	toAll   bool
 	quiet   bool // it is fine if nothing handles it
 	message any
@@ -98,14 +98,14 @@ type delivery struct {
 // Post sends a message from the engine to the scripts on one entity, or to all
 // scripts if entity is empty. Its type is
 // one of those in engine/api. Nothing has to handle it.
-func (h *Host) Post(entity string, message any) error {
-	h.waiting = append(h.waiting, letter{to: entity, toAll: entity == "", quiet: true, message: message})
+func (h *Host) Post(entity api.EntityID, message any) error {
+	h.waiting = append(h.waiting, letter{to: entity, toAll: !entity.IsSet(), quiet: true, message: message})
 	return nil
 }
 
 // Handles says if a script on an entity handles messages of the type that
 // message has.
-func (h *Host) Handles(entity string, message any) (bool, error) {
+func (h *Host) Handles(entity api.EntityID, message any) (bool, error) {
 	kind := reflect.TypeOf(message)
 	for _, id := range h.byEntity[entity] {
 		if h.live[id].handles(kind) {
@@ -213,7 +213,7 @@ type listener struct {
 // listen makes the handlers of a script known. Scripts get announcements in
 // the order of their IDs, also when one of them is made again.
 func (h *Host) listen(id int, in *instance) {
-	entity := in.ctx.Ref().String()
+	entity := in.ctx.Ref().ID()
 	h.byEntity[entity] = insert(h.byEntity[entity], id, func(other int) int { return other })
 	for _, on := range in.handlers {
 		h.listeners[on.message] = insert(h.listeners[on.message], listener{id, on.handle}, func(l listener) int { return l.script })
@@ -222,7 +222,7 @@ func (h *Host) listen(id int, in *instance) {
 
 // unlisten undoes listen.
 func (h *Host) unlisten(id int, in *instance) {
-	entity := in.ctx.Ref().String()
+	entity := in.ctx.Ref().ID()
 	h.byEntity[entity] = without(h.byEntity[entity], id, func(other int) int { return other })
 	if len(h.byEntity[entity]) == 0 {
 		delete(h.byEntity, entity)

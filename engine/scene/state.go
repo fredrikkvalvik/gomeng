@@ -9,8 +9,8 @@ type State struct {
 	Run      string // tells this run of the scene from others; empty for a new one
 	Document Document
 	Scripts  []ScriptState
-	Made     []string // the IDs of the entities that scripts have made
-	Strayed  bool     // scripts have made or removed entities
+	Made     []api.EntityID // the entities that scripts have made
+	Strayed  bool           // scripts have made or removed entities
 }
 
 // GameState is everything that runs in a game, as plain data.
@@ -33,7 +33,7 @@ type Speed struct{ Times float64 }
 
 // ScriptState is a script that has started.
 type ScriptState struct {
-	Entity    string // an ID
-	Component int    // index in Entity.Components
+	Entity    api.EntityID
+	Component int // index in Entity.Components
 	Snapshot  api.Snapshot
 }

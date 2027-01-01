@@ -60,7 +60,7 @@ func TestTemplates(t *testing.T) {
 	// There is one entity that all others move with.
 	added, err := s.Add(New{})
 	require.NoError(t, err)
-	assert.Contains(t, s.viewer.view().Entities, Entity{ID: string(added), Parent: view.Entities[0].ID, Name: "Entity"})
+	assert.Contains(t, s.viewer.view().Entities, Entity{ID: added, Parent: view.Entities[0].ID, Name: "Entity"})
 
 	assert.ErrorContains(t, s.NewTemplate("enemy"), "there is a template enemy already")
 	require.NoError(t, s.OpenScene("main.toml"))
@@ -140,7 +140,7 @@ func TestASceneTheGameCannotLoadCanBeRepaired(t *testing.T) {
 
 func TestCopyAScene(t *testing.T) {
 	s, _ := running(t)
-	require.NoError(t, s.Edit(scene.Rename{Entity: scene.EntityID(s.id), Name: "Hero"}))
+	require.NoError(t, s.Edit(scene.Rename{Entity: s.id, Name: "Hero"}))
 	from := filepath.Base(s.path)
 	assert.Error(t, s.CopyScene(from, strings.TrimSuffix(from, ".toml")), "that name is taken")
 	require.NoError(t, s.CopyScene(from, "other"))
@@ -158,7 +158,7 @@ func TestNewSceneIn3D(t *testing.T) {
 	require.Len(t, view.Entities, 5)
 	assert.True(t, view.Entities[0].Is3D)
 
-	added, err := s.Add(New{Parent: scene.EntityID(view.Entities[0].ID)})
+	added, err := s.Add(New{Parent: view.Entities[0].ID})
 	require.NoError(t, err)
 	assert.True(t, s.entity(added).Is3D, "a child of something in 3D is in 3D too")
 }

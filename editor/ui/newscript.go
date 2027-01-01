@@ -4,23 +4,25 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // newScript is the name of a new script, which the user types in the place of the button Add
 // component.
 type newScript struct {
 	m      *model
-	entity *fluidui.Property[string] // the one that gets the script, or empty while there is no name to type
+	entity *fluidui.Property[api.EntityID] // the one that gets the script, or none while there is no name to type
 	name   *fluidui.Property[string]
 }
 
 const scriptNameID = "new-script-name"
 
 func newNewScript(m *model) *newScript {
-	return &newScript{m: m, entity: fluidui.NewProperty(""), name: fluidui.NewProperty("")}
+	return &newScript{m: m, entity: fluidui.NewProperty(api.NoEntity), name: fluidui.NewProperty("")}
 }
 
-func (n *newScript) begin(entity string) {
+func (n *newScript) begin(entity api.EntityID) {
 	n.name.Set("")
 	n.entity.Set(entity)
 	if ui := n.m.ui.Load(); ui != nil {
@@ -32,7 +34,7 @@ func (n *newScript) begin(entity string) {
 // Without a name, nothing is made.
 func (n *newScript) finish() {
 	m, name, entity := n.m, strings.TrimSpace(n.name.Get()), n.entity.Get()
-	if entity == "" {
+	if !entity.IsSet() {
 		return
 	}
 	if name == "" {
@@ -52,13 +54,13 @@ func (n *newScript) finish() {
 }
 
 func (n *newScript) end() {
-	n.entity.Set("")
+	n.entity.Set(api.NoEntity)
 	n.m.focusLater(treeID)
 }
 
 func (n *newScript) nameField() fluidui.Element {
 	input := fluidui.Input().ID(scriptNameID).AccessibleName("Name of the new script").BindValue(n.name).Height(fluidui.Px(rowHeight)).Grow(1).
-		BindVisible(fluidui.Computed(n.entity, func(entity string) bool { return entity != "" }))
+		BindVisible(fluidui.Computed(n.entity, api.EntityID.IsSet))
 	input.Widget.OnKey = func(key fluidui.Key, _ fluidui.Modifiers) bool {
 		switch key {
 		case fluidui.KeyEnter:

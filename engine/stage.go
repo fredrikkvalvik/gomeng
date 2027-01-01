@@ -161,7 +161,7 @@ func (s *Stage) Spawn3D(template string, place api.Vec3) (api.Entity, error) {
 	return s.spawned(template, id, err)
 }
 
-func (s *Stage) spawned(template, id string, err error) (api.Entity, error) {
+func (s *Stage) spawned(template string, id api.EntityID, err error) (api.Entity, error) {
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +190,7 @@ func (s *Stage) Entities() []api.Entity {
 func (s *Stage) Game() api.Game { return systemGame{s.g} }
 
 // Name returns what an entity is called in its file, or nothing if it is gone.
-func (s *Stage) Name(id string) string {
+func (s *Stage) Name(id api.EntityID) string {
 	if e := s.g.Entity(id); e != nil {
 		return e.Name
 	}
@@ -199,7 +199,7 @@ func (s *Stage) Name(id string) string {
 
 // Child returns the first entity with a name that moves with another, or false if there is
 // none.
-func (s *Stage) Child(of, name string) (api.Entity, bool) {
+func (s *Stage) Child(of api.EntityID, name string) (api.Entity, bool) {
 	parent := s.g.Entity(of)
 	return s.g.forScripts(s.g.find(func(e *scene.Entity) bool {
 		return parent != nil && e != parent && e.Name == name && e.MovesWith(parent)
@@ -207,14 +207,14 @@ func (s *Stage) Child(of, name string) (api.Entity, bool) {
 }
 
 // Shown says if an entity is there and neither hidden nor in something hidden.
-func (s *Stage) Shown(id string) bool {
+func (s *Stage) Shown(id api.EntityID) bool {
 	e := s.g.Entity(id)
 	return e != nil && !e.IsHidden()
 }
 
 // OnScreen returns where an entity is on the game's screen, in pixels. It is false if it is
 // gone, or in the 3D world where the camera does not see it.
-func (s *Stage) OnScreen(id string) (at api.Vec2, ok bool) {
+func (s *Stage) OnScreen(id api.EntityID) (at api.Vec2, ok bool) {
 	e := s.g.Entity(id)
 	if e == nil {
 		return at, false
@@ -225,7 +225,7 @@ func (s *Stage) OnScreen(id string) (at api.Vec2, ok bool) {
 
 // Covers returns the area on the game's screen that an entity covers, in pixels,
 // without what moves with it.
-func (s *Stage) Covers(id string) (first, last api.Vec2, ok bool) {
+func (s *Stage) Covers(id api.EntityID) (first, last api.Vec2, ok bool) {
 	e := s.g.Entity(id)
 	if e == nil {
 		return first, last, false
@@ -245,7 +245,7 @@ func (s *Stage) Selected() (api.Entity, bool) {
 
 // Field puts a field of a script on an entity, as it is now, in what target
 // points to.
-func (s *Stage) Field(id, field string, target any) error {
+func (s *Stage) Field(id api.EntityID, field string, target any) error {
 	e := s.g.Entity(id)
 	if e == nil {
 		return fmt.Errorf("there is no entity %s", id)
@@ -268,7 +268,7 @@ func (s *Stage) Field(id, field string, target any) error {
 }
 
 // SetField changes a field of a script on an entity.
-func (s *Stage) SetField(id, field string, to any) error {
+func (s *Stage) SetField(id api.EntityID, field string, to any) error {
 	e := s.g.Entity(id)
 	if e == nil {
 		return fmt.Errorf("there is no entity %s", id)
@@ -287,7 +287,7 @@ func (s *Stage) SetField(id, field string, to any) error {
 		}
 		for _, f := range fields {
 			if f.Name == field {
-				_, err := s.g.setScriptField(s.g.worldOf(id), scene.SetField{Entity: scene.EntityID(id), Component: i, Field: scene.FieldName(field), Value: v})
+				_, err := s.g.setScriptField(s.g.worldOf(id), scene.SetField{Entity: id, Component: i, Field: scene.FieldName(field), Value: v})
 				return err
 			}
 		}

@@ -27,7 +27,7 @@ type viewTarget struct {
 func (g *game) viewCamera(v *scene.View3D) (space.Camera, bool) {
 	e := g.find(func(e *scene.Entity) bool {
 		cameras := scene.ComponentsOf[scene.Camera3D](e)
-		return len(cameras) > 0 && !e.IsHidden() && (!v.Camera.IsSet() && !cameras[0].Screen || v.Camera.IsSet() && e.ID() == v.Camera.String())
+		return len(cameras) > 0 && !e.IsHidden() && (!v.Camera.IsSet() && !cameras[0].Screen || v.Camera.IsSet() && e.ID() == v.Camera.ID())
 	})
 	if e == nil {
 		return space.Camera{}, false

@@ -154,7 +154,7 @@ func TestTheTemplateDecidesWhichPartsThereAre(t *testing.T) {
 	under, _ := s.NewEntity("new", "a.f")
 	between, _ := s.NewEntity("new", "a")
 	between.At = []int{1}
-	move := func(entity EntityID, to Destination) Edit {
+	move := func(entity api.EntityID, to Destination) Edit {
 		edit, err := s.Move(entity, to)
 		require.NoError(t, err)
 		return edit

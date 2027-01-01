@@ -22,9 +22,9 @@ type Document struct {
 
 // EntityData is an Entity as plain data.
 type EntityData struct {
-	ID         EntityID
+	ID         api.EntityID
 	Name       string
-	Parent     EntityID // or empty
+	Parent     api.EntityID // or empty
 	Transform  Transform
 	Components []ComponentData
 	Unknown    []api.Field
@@ -79,7 +79,7 @@ func (c *Catalogue) FromDocument(doc Document) (s *Scene, warnings []string, err
 	if doc.Format < 1 || doc.Format > Format {
 		return nil, nil, fmt.Errorf("format %d is not supported: this version reads up to %d", doc.Format, Format)
 	}
-	s = &Scene{types: c, unknown: doc.Unknown, byID: make(map[EntityID]*Entity, len(doc.Entities))}
+	s = &Scene{types: c, unknown: doc.Unknown, byID: make(map[api.EntityID]*Entity, len(doc.Entities))}
 	for _, f := range doc.Unknown {
 		warnings = append(warnings, "unknown field "+f.Name)
 	}
@@ -95,7 +95,7 @@ func (c *Catalogue) FromDocument(doc Document) (s *Scene, warnings []string, err
 		s.put(append(s.entities, e), e)
 	}
 	// Parents come last, because a parent may be listed after its children.
-	find := func(id EntityID) *Entity { return s.byID[id] }
+	find := func(id api.EntityID) *Entity { return s.byID[id] }
 	for i, data := range doc.Entities {
 		if err := connect(s.entities[i], data.Parent, find); err != nil {
 			return nil, nil, err
@@ -111,7 +111,7 @@ func (c *Catalogue) FromDocument(doc Document) (s *Scene, warnings []string, err
 
 // entity builds an entity, still without its parent.
 func (c *Catalogue) entity(data EntityData) (e *Entity, warnings []string, err error) {
-	if data.ID == "" {
+	if !data.ID.IsSet() {
 		return nil, nil, fmt.Errorf("entity %q has no ID", data.Name)
 	}
 	e = &Entity{id: data.ID, Name: data.Name, Transform: data.Transform, unknown: data.Unknown, placed: data.Placed.clone()}
@@ -163,8 +163,8 @@ func (c *Catalogue) component(data ComponentData) (made *Component, warnings []s
 }
 
 // connect gives an entity the parent with the given ID, or none if it is empty.
-func connect(e *Entity, parent EntityID, find func(id EntityID) *Entity) error {
-	if parent == "" {
+func connect(e *Entity, parent api.EntityID, find func(id api.EntityID) *Entity) error {
+	if !parent.IsSet() {
 		return e.SetParent(nil)
 	}
 	p := find(parent)

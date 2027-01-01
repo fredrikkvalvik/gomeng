@@ -61,7 +61,7 @@ func (p *entityPicker) element() fluidui.Element {
 func pickable(entities []session.Entity, search string) (found []session.Entity) {
 	edited := slices.DeleteFunc(slices.Clone(entities), func(e session.Entity) bool { return e.Running })
 	nodes := matching(treeNodes(edited), search, isEntityGroup)
-	return slices.DeleteFunc(edited, func(e session.Entity) bool { return nodeWith(nodes, e.ID).ID == "" })
+	return slices.DeleteFunc(edited, func(e session.Entity) bool { return nodeWith(nodes, nodeOfEntity(e.ID)).ID == "" })
 }
 
 func (p *entityPicker) show(entities []session.Entity) error {

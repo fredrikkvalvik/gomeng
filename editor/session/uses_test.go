@@ -72,7 +72,7 @@ func withWeapons(t *testing.T) (*studio, *player) {
 }
 
 func (s *studio) holds(weapon string) scene.Edit {
-	return scene.SetField{Entity: scene.EntityID(s.id), Component: 0, Field: "Holds", Value: text(weapon)}
+	return scene.SetField{Entity: s.id, Component: 0, Field: "Holds", Value: text(weapon)}
 }
 
 // levelsOf returns the keys in the list of a weapon.
@@ -312,7 +312,7 @@ func TestDeleteSceneOnlyWhenUnused(t *testing.T) {
 	}}}})
 	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Scripts) > 0 })
 	next := func(name string) scene.Edit {
-		return scene.SetField{Entity: scene.EntityID(s.id), Component: 0, Field: "Next", Value: text(name)}
+		return scene.SetField{Entity: s.id, Component: 0, Field: "Next", Value: text(name)}
 	}
 	assert.ErrorContains(t, s.DeleteScene("main.toml"), "it is the only scene")
 
@@ -376,9 +376,9 @@ func TestDeleteTemplateOnlyWhenNotPlaced(t *testing.T) {
 	p.tell(t, api.Types{Scripts: []api.ScriptType{{Name: "Mover"}}})
 	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Scripts) > 0 })
 	name := filepath.Join("templates", "tower.toml")
-	require.NoError(t, s.MakeTemplate(scene.EntityID(s.id), templateNamed("tower")))
+	require.NoError(t, s.MakeTemplate(s.id, templateNamed("tower")))
 	assert.ErrorContains(t, s.DeleteScene(name), "used here")
-	require.NoError(t, s.Edit(scene.RemoveEntity{Entity: scene.EntityID(s.id)}))
+	require.NoError(t, s.Edit(scene.RemoveEntity{Entity: s.id}))
 	require.NoError(t, s.DeleteScene(name))
 	assert.Empty(t, s.viewer.view().Templates)
 }

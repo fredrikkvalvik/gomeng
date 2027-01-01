@@ -354,7 +354,7 @@ func (m *Manager) Overlay(id int, lines api.Lines) error {
 // scripts if entity is empty. It arrives in
 // the next Update, before what scripts send. Its type is one of those in
 // engine/api.
-func (m *Manager) Post(entity string, message any) {
+func (m *Manager) Post(entity api.EntityID, message any) {
 	if err := m.host.Post(entity, message); err != nil {
 		m.logger().Error("message to scripts not sent", "entity", entity, "error", err)
 	}
@@ -370,7 +370,7 @@ func (m *Manager) Assign() {
 
 // Handles says if a script on an entity handles messages of the type that
 // message has.
-func (m *Manager) Handles(entity string, message any) bool {
+func (m *Manager) Handles(entity api.EntityID, message any) bool {
 	handles, err := m.host.Handles(entity, message)
 	if err != nil {
 		m.logger().Error("scripts not asked what they handle", "entity", entity, "error", err)

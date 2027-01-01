@@ -8,6 +8,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 func TestPlacedTemplatesInTheList(t *testing.T) {
@@ -26,7 +27,7 @@ func TestPlacedTemplatesInTheList(t *testing.T) {
 	for _, test := range []struct {
 		over           string
 		at             fluidui.TreeDropPosition
-		parent, before string
+		parent, before api.EntityID
 		ok             bool
 	}{
 		{"a", fluidui.TreeDropInside, "a", "", true},
@@ -39,7 +40,7 @@ func TestPlacedTemplatesInTheList(t *testing.T) {
 		parent, before, ok := tree.place(fluidui.TreeDrop{ID: test.over, Position: test.at})
 		assert.Equal(t, test.ok, ok, "%+v", test)
 		if ok {
-			assert.Equal(t, []string{test.parent, test.before}, []string{parent, before}, "%+v", test)
+			assert.Equal(t, []api.EntityID{test.parent, test.before}, []api.EntityID{parent, before}, "%+v", test)
 		}
 	}
 	assert.True(t, tree.isPart("a.f"))

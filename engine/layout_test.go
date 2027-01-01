@@ -19,9 +19,9 @@ func blank(width, height int) *graphics.Image {
 }
 
 // part describes an entity with components.
-func part(t testing.TB, id, parent string, components ...any) scene.EntityData {
+func part(t testing.TB, id, parent api.EntityID, components ...any) scene.EntityData {
 	t.Helper()
-	data := scene.EntityData{ID: scene.EntityID(id), Name: id, Parent: scene.EntityID(parent), Transform: scene.NewTransform()}
+	data := scene.EntityData{ID: id, Name: string(id), Parent: parent, Transform: scene.NewTransform()}
 	for _, component := range components {
 		c := &scene.Component{Data: component}
 		c.Type = reflect.TypeOf(component).Elem().Name()
@@ -49,7 +49,7 @@ func button(width, height float64) *scene.Button {
 	return &scene.Button{Size: api.Vec2{X: width, Y: height}}
 }
 
-func (h *hand) places(ids ...string) (at []api.Vec2) {
+func (h *hand) places(ids ...api.EntityID) (at []api.Vec2) {
 	h.t.Helper()
 	h.g.arrange()
 	for _, id := range ids {
@@ -136,7 +136,7 @@ func TestButtons(t *testing.T) {
 	)
 	h.sets("menu", "Once", entityValue("Once"))
 	h.sets("menu", "Close", entityValue("Close"))
-	place := func(id string, x float64) {
+	place := func(id api.EntityID, x float64) {
 		h.g.Entity(id).Transform.Position = api.Vec2{X: x, Y: 50}
 	}
 	place("Play", 30)
@@ -225,7 +225,7 @@ func TestTheme(t *testing.T) {
 
 	look := h.g.global.scene.Add("Look")
 	look.Components = []*scene.Component{{Type: "Theme", Data: &scene.Theme{TextSize: 8}}}
-	t.Cleanup(func() { h.g.global.scene.Apply(scene.RemoveEntity{Entity: scene.EntityID(look.ID())}) })
+	t.Cleanup(func() { h.g.global.scene.Apply(scene.RemoveEntity{Entity: look.ID()}) })
 	h.g.arranged = false
 	h.g.arrange()
 	assert.Equal(t, 8.0, h.g.themed(h.g.Entity("free"), words).Size, "the global scene counts everywhere")

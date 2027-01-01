@@ -11,7 +11,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
-func (h *hand) sets(id scene.EntityID, name scene.FieldName, v api.Value) {
+func (h *hand) sets(id api.EntityID, name scene.FieldName, v api.Value) {
 	h.t.Helper()
 	require.NoError(h.t, h.g.Apply(scene.SetField{Entity: id, Component: 0, Field: name, Value: v}))
 }
@@ -21,7 +21,7 @@ func number(f float64) api.Value { return api.Value{Kind: api.KindFloat, Float: 
 func TestSpeed(t *testing.T) {
 	h := newHand(t, touchable("game", "Clock", 50, 50), touchable("menu", "Clock", 100, 50), part(t, "above", "", &scene.Realtime{}))
 	require.NoError(t, h.g.Entity("menu").SetParent(h.g.Entity("above")))
-	updates := func(id string) int64 { return field(t, h.g, h.g.Entity(id), "Updates").Int }
+	updates := func(id api.EntityID) int64 { return field(t, h.g, h.g.Entity(id), "Updates").Int }
 	setTo := func(speed float64) {
 		h.sets("menu", "Speed", number(speed))
 		h.presses(100, 50)

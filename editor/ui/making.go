@@ -9,7 +9,6 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 type newKind int
@@ -25,11 +24,11 @@ const (
 // name.
 type making struct {
 	kind   newKind
-	in3D   bool   // a scene begins with a camera, a sun and a ground
-	copyOf string // a scene begins as this one, by the name of its file
-	entity string // a template is made of this one
-	of     string // the node that goes into the new group
-	under  string // the node that it is listed under; the heading if empty
+	in3D   bool         // a scene begins with a camera, a sun and a ground
+	copyOf string       // a scene begins as this one, by the name of its file
+	entity api.EntityID // a template is made of this one
+	of     string       // the node that goes into the new group
+	under  string       // the node that it is listed under; the heading if empty
 }
 
 const (
@@ -157,10 +156,10 @@ func (l *projectList) create(n making, name string) error {
 			under = "" // it is there already, and stays where it is
 		}
 		err = to.PutUnder(template, l.node(n.of).Text, name)
-	case n.entity != "":
+	case n.entity.IsSet():
 		var as api.TemplateRef
 		if as, err = session.NewTemplateRef(name); err == nil {
-			err = to.MakeTemplate(scene.EntityID(n.entity), as)
+			err = to.MakeTemplate(n.entity, as)
 		}
 	case template:
 		err = to.NewTemplate(name)

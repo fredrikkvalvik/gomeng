@@ -66,7 +66,7 @@ type run struct {
 	host        *script.Host
 	scripts     map[*scene.Component]int // the IDs in host
 	written     []string                 // the names of the scripts that are only in the project's files
-	selected    string
+	selected    api.EntityID
 	show        protocol.Show
 	standsStill bool // what the editor shows, see protocol.StandStill
 	pictures    int  // of the scene that the editor got
@@ -359,10 +359,10 @@ func (r *run) load(dir string, state scene.GameState) error {
 // place is all that a script gets of its game, because it does not run.
 type place struct {
 	api.Context
-	entity string
+	entity api.EntityID
 }
 
-func (p place) Ref() api.EntityRef { return api.RefTo[api.EntityRef](p.entity) }
+func (p place) Ref() api.EntityRef { return p.entity.Ref() }
 
 // instance returns the ID of the script of a component in the host.
 func (r *run) instance(c *scene.Component) (int, error) {
@@ -370,7 +370,7 @@ func (r *run) instance(c *scene.Component) (int, error) {
 		return id, nil
 	}
 	id, from := len(r.scripts)+1, c.Data.(*scene.Script)
-	if err := r.host.Create(id, from.Name, place{entity: from.Name}); err != nil {
+	if err := r.host.Create(id, from.Name, place{entity: r.withComponent(c)}); err != nil {
 		return 0, err
 	}
 	for _, f := range from.Fields.Fields {
@@ -378,6 +378,16 @@ func (r *run) instance(c *scene.Component) (int, error) {
 	}
 	r.scripts[c] = id
 	return id, nil
+}
+
+// withComponent returns the entity that has a component.
+func (r *run) withComponent(c *scene.Component) api.EntityID {
+	for _, e := range r.all() {
+		if slices.Contains(e.Components, c) {
+			return e.ID()
+		}
+	}
+	return api.NoEntity
 }
 
 func (r *run) fields(c *scene.Component) ([]api.Field, error) {
@@ -429,7 +439,7 @@ func (r *run) setInScripts(edit scene.Edit) error {
 }
 
 func (r *run) setInScript(set scene.SetField) error {
-	e, field := r.scene.Entity(string(set.Entity)), string(set.Field)
+	e, field := r.scene.Entity(set.Entity), string(set.Field)
 	if e == nil || set.Component < 0 || set.Component >= len(e.Components) {
 		return nil // the scene says what is wrong
 	}

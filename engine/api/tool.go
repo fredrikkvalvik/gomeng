@@ -77,7 +77,8 @@ const (
 
 // ToolChild is an entity under the one that a tool works on.
 type ToolChild struct {
-	ID, Name string
+	ID       EntityID
+	Name     string
 	Template TemplateRef // empty if it was not placed with one
 	Place    Vec3        // relative to that entity; without a Z in 2D
 }
@@ -91,7 +92,7 @@ type ToolAnswer struct {
 
 	Spawn  []ToolChild // with a Template and a Place; they get their IDs later
 	Move   []ToolChild // with an ID and a Place
-	Remove []string    // IDs
+	Remove []EntityID
 	Marks  []ToolMark
 	// Selected is what is selected now, if the tool Selects something else than before.
 	Selected []string

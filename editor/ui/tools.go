@@ -343,7 +343,7 @@ func (m *workbench) tryFields(box *toolbox, ask toolAsked, changed []api.Field) 
 func (m *model) tryOnEntity(box *toolbox, ask toolAsked, changed []api.Field) {
 	var all scene.Together
 	set := func(f api.Field) {
-		all.Edits = append(all.Edits, scene.SetField{Entity: scene.EntityID(ask.at.Entity), Component: ask.at.Component, Field: scene.FieldName(f.Name), Value: f.Value})
+		all.Edits = append(all.Edits, scene.SetField{Entity: ask.at.Entity, Component: ask.at.Component, Field: scene.FieldName(f.Name), Value: f.Value})
 	}
 	m.mu.Lock()
 	for _, f := range ask.call.Fields {

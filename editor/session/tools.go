@@ -53,7 +53,7 @@ func (w *Workbench) UseTool(at ToolPlace, call api.ToolCall, try bool, answered 
 		s.giveUpTool()
 		return
 	}
-	if at.Entity != "" && s.scene != nil {
+	if at.Entity.IsSet() && s.scene != nil {
 		call.Children = childrenOf(s.scene.Scene, at.Entity)
 	}
 	s.send(protocol.UseTool{ID: id, Call: call})
@@ -74,7 +74,7 @@ func (s *Session) giveUpTool() {
 }
 
 // childrenOf returns what is right under an entity.
-func childrenOf(in *scene.Scene, entity string) (all []api.ToolChild) {
+func childrenOf(in *scene.Scene, entity api.EntityID) (all []api.ToolChild) {
 	for _, e := range in.Entities() {
 		if e.Parent() == nil || e.Parent().ID() != entity {
 			continue
@@ -93,7 +93,7 @@ func childrenOf(in *scene.Scene, entity string) (all []api.ToolChild) {
 
 // Touch finds the places at some points on the game's screen, as the children of an entity
 // count them. It calls touched later. Only the last Touch gets an answer.
-func (s *Session) Touch(entity string, at []api.Vec2, touched func(places []api.Vec3)) {
+func (s *Session) Touch(entity api.EntityID, at []api.Vec2, touched func(places []api.Vec3)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.lastTouch++
@@ -183,7 +183,7 @@ func (s *Session) stepOfTool(at ToolPlace, changed []api.Field, answer api.ToolA
 		if s.scene == nil {
 			return st, errNotStarted
 		}
-		st.do = append(st.do, sceneEdit{s.scene, scene.SetField{Entity: scene.EntityID(at.Entity), Component: at.Component, Field: scene.FieldName(f.Name), Value: f.Value}})
+		st.do = append(st.do, sceneEdit{s.scene, scene.SetField{Entity: at.Entity, Component: at.Component, Field: scene.FieldName(f.Name), Value: f.Value}})
 	}
 	under, err := s.underTool(at, answer)
 	if err != nil {
@@ -217,11 +217,11 @@ func (s *Session) underTool(at ToolPlace, answer api.ToolAnswer) (edits []scene.
 	if len(answer.Spawn)+len(answer.Move)+len(answer.Remove) == 0 {
 		return nil, nil
 	}
-	if at.Entity == "" || s.scene == nil {
+	if !at.Entity.IsSet() || s.scene == nil {
 		return nil, errors.New("only the tool of a script can change what is under its entity")
 	}
 	top := s.scene.Entity(at.Entity)
-	child := func(id string) (*scene.Entity, error) {
+	child := func(id api.EntityID) (*scene.Entity, error) {
 		if e := s.scene.Entity(id); e != nil && e.Parent() == top {
 			return e, nil
 		}
@@ -236,7 +236,7 @@ func (s *Session) underTool(at ToolPlace, answer api.ToolAnswer) (edits []scene.
 	}
 	added := 0
 	for _, c := range answer.Spawn {
-		edit, _, err := s.place(New{Template: c.Template, Parent: scene.EntityID(at.Entity), Place: Under{c.Place}})
+		edit, _, err := s.place(New{Template: c.Template, Parent: at.Entity, Place: Under{c.Place}})
 		if err != nil {
 			return nil, err
 		}
@@ -251,14 +251,14 @@ func (s *Session) underTool(at ToolPlace, answer api.ToolAnswer) (edits []scene.
 		if _, err := child(id); err != nil {
 			return nil, err
 		}
-		edits = append(edits, scene.RemoveEntity{Entity: scene.EntityID(id)})
+		edits = append(edits, scene.RemoveEntity{Entity: id})
 	}
 	return edits, nil
 }
 
 // placeAt returns the edit that moves an entity, relative to its parent.
 func placeAt(e *scene.Entity, to api.Vec3) scene.Edit {
-	set := scene.SetField{Entity: scene.EntityID(e.ID()), Component: scene.TransformIndex, Field: scene.PositionField}
+	set := scene.SetField{Entity: e.ID(), Component: scene.TransformIndex, Field: scene.PositionField}
 	place := any(rounded(api.Vec2{X: to.X, Y: to.Y}))
 	for i, c := range e.Components {
 		if _, ok := c.Data.(*scene.Transform3D); ok {

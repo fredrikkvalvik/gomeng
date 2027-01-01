@@ -121,16 +121,16 @@ func TestClicksGoThroughEmptyCells(t *testing.T) {
 	h := newMapper(t)
 	add(t, h.g, part(t, "below", "", panel(100, 100)))
 	add(t, h.g, part(t, "map", "", lake()))
-	assert.Equal(t, "map", h.g.At(api.Vec2{X: 9, Y: 5}, nil).ID())
-	assert.Equal(t, "below", h.g.At(api.Vec2{X: 1, Y: 1}, nil).ID())
+	isEntity(t, "map", h.g.At(api.Vec2{X: 9, Y: 5}, nil).ID())
+	isEntity(t, "below", h.g.At(api.Vec2{X: 1, Y: 1}, nil).ID())
 	assert.Equal(t, []scene.Rect{{Max: api.Vec2{X: 24, Y: 8}}}, h.g.Areas(h.g.Entity("map")))
 
 	paint := scene.PaintTiles{Entity: "map", Tiles: []scene.PaintedTile{{Tile: 9}}}
 	assert.ErrorContains(t, h.g.Apply(paint), "there is no tile 9")
-	assert.Equal(t, "below", h.g.At(api.Vec2{X: 1, Y: 1}, nil).ID())
+	isEntity(t, "below", h.g.At(api.Vec2{X: 1, Y: 1}, nil).ID())
 	paint.Tiles[0].Tile = 2
 	require.NoError(t, h.g.Apply(paint))
-	assert.Equal(t, "map", h.g.At(api.Vec2{X: 1, Y: 1}, nil).ID())
+	isEntity(t, "map", h.g.At(api.Vec2{X: 1, Y: 1}, nil).ID())
 }
 
 func TestOnlyWhatIsSeenIsDrawn(t *testing.T) {
@@ -177,7 +177,7 @@ func TestAnimatedTiles(t *testing.T) {
 	assert.Equal(t, 6, sheet.Moving(6, 0.5), "nobody would see it once")
 
 	h := newMapper(t, part(t, "map", "", lake()), part(t, "menu", "", lake(), &scene.Realtime{}))
-	clock := func(id string) float64 {
+	clock := func(id api.EntityID) float64 {
 		e := h.g.Entity(id)
 		return h.g.tilemapVisual(e, scene.ComponentsOf[scene.Tilemap](e)[0]).clock
 	}
@@ -222,10 +222,10 @@ func TestDepthSort(t *testing.T) {
 		"sky", "ground", "folder", "high", "trees", "climber", "low", "bar", "inside", "last",
 	}, namesOf(h.g.entities())[others:], "each is there once")
 
-	at := func(x, y float64) string { return h.g.At(api.Vec2{X: x, Y: y}, nil).ID() }
-	assert.Equal(t, "trees", at(12, 6), "the lower tree is in front of the figure")
+	at := func(x, y float64) api.EntityID { return h.g.At(api.Vec2{X: x, Y: y}, nil).ID() }
+	isEntity(t, "trees", at(12, 6), "the lower tree is in front of the figure")
 	h.g.Entity("low").Transform.Position.Y = 6.5
-	assert.Equal(t, "low", at(12, 6), "and now behind it")
+	isEntity(t, "low", at(12, 6), "and now behind it")
 
 	// The place on the screen counts, not the numbers.
 	h.g.Entity("ground").Transform.Rotation = 180

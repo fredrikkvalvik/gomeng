@@ -11,7 +11,7 @@ import (
 
 // Rename changes the name of an entity.
 type Rename struct {
-	Entity EntityID
+	Entity api.EntityID
 	Name   EntityName
 	Follow bool // the name is that of its template, as in SetField
 }
@@ -25,14 +25,14 @@ type AddEntities struct {
 
 // RemoveEntity takes an entity and everything that moves with it out of the
 // scene.
-type RemoveEntity struct{ Entity EntityID }
+type RemoveEntity struct{ Entity api.EntityID }
 
 // MoveEntity gives an entity another parent or place in the order. What moves
 // with it comes along. Scene.Move makes one.
 type MoveEntity struct {
-	Entity EntityID
-	Parent EntityID // or empty
-	At     []int    // the index the entity and each that moves with it get, from low to high
+	Entity api.EntityID
+	Parent api.EntityID // or empty
+	At     []int        // the index the entity and each that moves with it get, from low to high
 	// Transform is the entity's new transform. If it is nil, an entity that gets
 	// another parent stays where it is. What goes from the screen to something in the
 	// 3D world, or back, begins at the origin there.
@@ -45,14 +45,14 @@ type MoveEntity struct {
 
 // AddComponent gives an entity a component.
 type AddComponent struct {
-	Entity    EntityID
+	Entity    api.EntityID
 	Index     int // in Entity.Components
 	Component ComponentData
 }
 
 // RemoveComponent takes a component off an entity.
 type RemoveComponent struct {
-	Entity EntityID
+	Entity api.EntityID
 	Index  int // in Entity.Components
 }
 
@@ -82,14 +82,14 @@ func (a AddEntities) apply(s *Scene) (undo Edit, err error) {
 		return nil, err
 	}
 	next := &Scene{entities: entities}
-	fresh := map[EntityID]*Entity{}
+	fresh := map[api.EntityID]*Entity{}
 	for _, e := range added {
 		if s.byID[e.id] != nil || fresh[e.id] != nil {
 			return nil, fmt.Errorf("there already is an entity %s", e.id)
 		}
 		fresh[e.id] = e
 	}
-	find := func(id EntityID) *Entity { return cmp.Or(fresh[id], s.byID[id]) }
+	find := func(id api.EntityID) *Entity { return cmp.Or(fresh[id], s.byID[id]) }
 	for i, data := range a.Entities {
 		if err := connect(added[i], data.Parent, find); err != nil {
 			return nil, err
@@ -255,7 +255,7 @@ func (r RemoveComponent) apply(s *Scene) (undo Edit, err error) {
 
 // NewEntity returns the edit that adds an empty entity at the end, and the ID
 // it will have. The parent can be empty.
-func (s *Scene) NewEntity(name EntityName, parent EntityID) (add AddEntities, id EntityID) {
+func (s *Scene) NewEntity(name EntityName, parent api.EntityID) (add AddEntities, id api.EntityID) {
 	id = s.unusedID()
 	data := EntityData{ID: id, Name: string(name), Parent: parent, Transform: NewTransform()}
 	return AddEntities{Entities: []EntityData{data}, At: []int{len(s.entities)}}, id
@@ -263,7 +263,7 @@ func (s *Scene) NewEntity(name EntityName, parent EntityID) (add AddEntities, id
 
 // Duplicate returns the edit that adds a copy of an entity and everything that
 // moves with it, right after them, and the ID the copy will have.
-func (s *Scene) Duplicate(entity EntityID) (add AddEntities, id EntityID, err error) {
+func (s *Scene) Duplicate(entity api.EntityID) (add AddEntities, id api.EntityID, err error) {
 	e, err := s.find(entity)
 	if err != nil {
 		return add, id, err
@@ -292,12 +292,12 @@ func (s *Scene) Duplicate(entity EntityID) (add AddEntities, id EntityID, err er
 // Destination is where an entity goes in the tree. Without anything, that is the end of the
 // scene.
 type Destination struct {
-	Parent EntityID // what it moves with, or empty
-	Before EntityID // the one that comes right after it and has the same parent, or empty
+	Parent api.EntityID // what it moves with, or empty
+	Before api.EntityID // the one that comes right after it and has the same parent, or empty
 }
 
 // Move returns the edit that puts an entity somewhere else in the tree.
-func (s *Scene) Move(entity EntityID, to Destination) (MoveEntity, error) {
+func (s *Scene) Move(entity api.EntityID, to Destination) (MoveEntity, error) {
 	move := MoveEntity{Entity: entity, Parent: to.Parent}
 	e, err := s.find(entity)
 	if err != nil {
@@ -305,7 +305,7 @@ func (s *Scene) Move(entity EntityID, to Destination) (MoveEntity, error) {
 	}
 	family, _ := s.family(e)
 	rest := &Scene{entities: without(s.entities, family)}
-	find := func(id EntityID) (*Entity, error) {
+	find := func(id api.EntityID) (*Entity, error) {
 		found, err := s.find(id)
 		if err == nil && slices.Contains(family, found) {
 			err = fmt.Errorf("entity %s moves with %s", found, e)

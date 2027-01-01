@@ -98,11 +98,11 @@ func spriteFields(s api.Sprite) []api.Field {
 }
 
 // spriteEdits changes what a component shows, all at once.
-func spriteEdits(entity string, component int, before, after []api.Field) scene.Edit {
+func spriteEdits(entity api.EntityID, component int, before, after []api.Field) scene.Edit {
 	var all scene.Together
 	for _, f := range after {
 		if !reflect.DeepEqual(f.Value, valueIn(before, f.Name)) {
-			all.Edits = append(all.Edits, scene.SetField{Entity: scene.EntityID(entity), Component: component, Field: scene.FieldName(f.Name), Value: f.Value})
+			all.Edits = append(all.Edits, scene.SetField{Entity: entity, Component: component, Field: scene.FieldName(f.Name), Value: f.Value})
 		}
 	}
 	return all

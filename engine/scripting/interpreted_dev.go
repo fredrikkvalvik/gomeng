@@ -32,6 +32,8 @@ func init() {
 			"DataInUse":         reflect.ValueOf(api.DataInUse),
 			"UseData":           reflect.ValueOf(api.UseData),
 			"ParseColor":        reflect.ValueOf(api.ParseColor),
+			"NewEntityID":       reflect.ValueOf(api.NewEntityID),
+			"MustEntityID":      reflect.ValueOf(api.MustEntityID),
 		},
 		Vars: map[string]reflect.Value{
 			"ActionLeft":    reflect.ValueOf(&api.ActionLeft),
@@ -76,6 +78,7 @@ func init() {
 			"Vec2":       reflect.TypeFor[api.Vec2](),
 			"Vec3":       reflect.TypeFor[api.Vec3](),
 			"Entity":     reflect.TypeFor[api.Entity](),
+			"EntityID":   reflect.TypeFor[api.EntityID](),
 			"Context":    reflect.TypeFor[api.Context](),
 			"Kind":       reflect.TypeFor[api.Kind](),
 			"Value":      reflect.TypeFor[api.Value](),
@@ -280,11 +283,11 @@ func (h *Interpreted) Overlay(id int, lines api.Lines) error { return h.call("Ov
 
 func (h *Interpreted) Settle(id int) error { return h.call("Settle", id) }
 
-func (h *Interpreted) Post(entity string, message any) error {
+func (h *Interpreted) Post(entity api.EntityID, message any) error {
 	return h.call("Post", entity, message)
 }
 
-func (h *Interpreted) Handles(entity string, message any) (bool, error) {
+func (h *Interpreted) Handles(entity api.EntityID, message any) (bool, error) {
 	return call1[bool](h, "Handles", entity, message)
 }
 

@@ -196,13 +196,13 @@ func each[T any](g *game, do func(T)) {
 
 // post tells the scripts on an entity something, or all scripts if there is none, and the
 // systems too. Scripts hear it in the next step.
-func (g *game) post(entity string, message any) {
+func (g *game) post(entity api.EntityID, message any) {
 	g.tellSystems(entity, message)
 	g.scripts.Post(entity, message)
 }
 
-func (g *game) tellSystems(entity string, message any) {
-	each(g, func(s hearer) { s.Hear(systemGame{g}, entityRef(entity), message) })
+func (g *game) tellSystems(entity api.EntityID, message any) {
+	each(g, func(s hearer) { s.Hear(systemGame{g}, entity.Ref(), message) })
 }
 
 // ScriptProblem says what is wrong with the scripts and the systems now, or nothing.
@@ -227,7 +227,7 @@ func (e scriptEntity) Game() api.Game { return systemGame{e.game} }
 func (s systemGame) Game() api.Game { return s }
 
 func (s systemGame) Entity(ref api.EntityRef) (api.Entity, bool) {
-	return s.game.forScripts(s.game.Entity(ref.String()))
+	return s.game.forScripts(s.game.Entity(ref.ID()))
 }
 
 func (s systemGame) Each(wanted api.Wanted, do func(on api.Entity, component any) (more bool)) {
@@ -274,12 +274,12 @@ func (s systemGame) One(wanted api.Wanted) (api.Entity, bool) {
 func (s systemGame) Add(script string, position api.Vec2) api.EntityRef {
 	s.game.changes()
 	id := s.game.newID()
-	e := scene.EntityData{ID: scene.EntityID(id), Name: script, Transform: scene.NewTransform(), Components: []scene.ComponentData{{
+	e := scene.EntityData{ID: id, Name: script, Transform: scene.NewTransform(), Components: []scene.ComponentData{{
 		Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: script}}},
 	}}}
 	e.Transform.Position = position
-	s.game.wishes.spawn = append(s.game.wishes.spawn, newborn{"", []scene.EntityData{e}})
-	return entityRef(id)
+	s.game.wishes.spawn = append(s.game.wishes.spawn, newborn{entities: []scene.EntityData{e}})
+	return id.Ref()
 }
 
 // with returns the entities of a scene that have what is wanted, and what they have, in the
@@ -310,7 +310,7 @@ func with(s *scene.Scene, wanted api.Wanted) iter.Seq2[*scene.Entity, *scene.Com
 func (s systemGame) Send(to api.EntityRef, message any) {
 	s.game.changes()
 	if to.IsSet() { // without one it would be for all scripts
-		s.game.scripts.Post(to.String(), message)
+		s.game.scripts.Post(to.ID(), message)
 	}
 }
 

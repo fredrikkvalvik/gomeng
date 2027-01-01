@@ -26,12 +26,3 @@ func TestNamesAreThoseInGo(t *testing.T) {
 		}
 	}
 }
-
-func TestEntityID(t *testing.T) {
-	id, err := NewEntityID("hero")
-	require.NoError(t, err)
-	assert.True(t, id.IsSet())
-	_, err = NewEntityID("")
-	assert.Error(t, err)
-	assert.Panics(t, func() { MustEntityID("") })
-}

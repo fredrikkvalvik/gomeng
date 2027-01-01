@@ -420,7 +420,7 @@ func (p *scenePanel) begin(at api.Vec2) {
 			}
 			if hit == nil {
 				p.press = nil
-				p.m.selected.Set("")
+				p.m.selected.Set(api.NoEntity)
 				return
 			}
 			p.m.selected.Set(hit.Entity)
@@ -576,10 +576,10 @@ func (p *scenePanel) canMove() bool {
 	return p.m.running.Get() && !p.m.playing.Get() && p.m.hasEntity.Get()
 }
 
-func moveTo(entity string, position api.Vec2) scene.Edit {
+func moveTo(entity api.EntityID, position api.Vec2) scene.Edit {
 	v, err := value.Of(position)
 	if err != nil {
 		panic(err) // only for types that cannot be a value
 	}
-	return scene.SetField{Entity: scene.EntityID(entity), Component: scene.TransformIndex, Field: scene.PositionField, Value: v}
+	return scene.SetField{Entity: entity, Component: scene.TransformIndex, Field: scene.PositionField, Value: v}
 }

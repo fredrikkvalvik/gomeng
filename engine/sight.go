@@ -15,7 +15,7 @@ import (
 type sight struct {
 	camera  space.Camera
 	picture scene.Matrix // from places on the game's screen to those in the camera's picture
-	view    string       // the entity of the View3D, or empty
+	view    api.EntityID // the entity of the View3D, or empty
 }
 
 // ray returns the line that is seen at a point on the game's screen.

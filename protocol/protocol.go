@@ -25,7 +25,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 52
+const Version = 53
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -50,7 +50,7 @@ type (
 	// EntityState is what the selected entity looks like right now. It is sent
 	// several times a second.
 	EntityState struct {
-		ID         string
+		ID         api.EntityID
 		Transform  scene.Transform
 		Components []ComponentState // in the order of the entity's components
 	}
@@ -85,8 +85,8 @@ type (
 		Time   time.Time
 		Level  slog.Level
 		Text   string
-		Script string // the name of the script it is from, if it is from one
-		Entity string // the ID of the entity it is about, if it is about one
+		Script string       // the name of the script it is from, if it is from one
+		Entity api.EntityID // the one it is about, if it is about one
 	}
 
 	// Paused means that the user closed the game's window, which pauses it.
@@ -194,7 +194,7 @@ type (
 
 	// Select asks for EntityState messages about an entity. An empty ID stops
 	// them.
-	Select struct{ Entity string }
+	Select struct{ Entity api.EntityID }
 
 	// Show asks for Pictures that fill a space, in pixels. An empty one stops them. Look
 	// says which part of the game's screen they show, and can go beyond it. Without one,
@@ -260,7 +260,7 @@ type (
 	// entity count them. In 3D that is on what is seen there, or on the ground of the entity.
 	Touch struct {
 		ID     int
-		Entity string // an ID
+		Entity api.EntityID
 		At     []api.Vec2
 	}
 
@@ -284,11 +284,12 @@ type Subject struct{ Table, Key string }
 
 // EntityName is one entity in Others.
 type EntityName struct {
-	ID, Name string
-	Parent   string // an ID, or empty
-	Scene    string // the file of the scene it is in
-	Made     bool   // by a script, so it is not in that file
-	Hidden   bool   // it, or one it moves with
+	ID     api.EntityID
+	Name   string
+	Parent api.EntityID // or empty
+	Scene  string       // the file of the scene it is in
+	Made   bool         // by a script, so it is not in that file
+	Hidden bool         // it, or one it moves with
 }
 
 // ComponentState is one component in an EntityState.

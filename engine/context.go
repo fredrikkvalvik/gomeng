@@ -17,10 +17,7 @@ type scriptEntity struct {
 	game   *game
 }
 
-func (e scriptEntity) Ref() api.EntityRef { return entityRef(e.entity.ID()) }
-
-// entityRef is for scripts. The engine itself uses IDs.
-func entityRef(id string) api.EntityRef { return api.RefTo[api.EntityRef](id) }
+func (e scriptEntity) Ref() api.EntityRef { return e.entity.ID().Ref() }
 
 func (e scriptEntity) Position() api.Vec2 { return e.entity.Transform.Position }
 
@@ -186,7 +183,7 @@ func (e scriptEntity) SelectButton() {
 
 // warnOnce warns about something that would otherwise be said on every update.
 func (g *game) warnOnce(problem string, e *scene.Entity) {
-	if key := e.ID() + problem; !g.warned[key] {
+	if key := string(e.ID()) + problem; !g.warned[key] {
 		g.warned[key] = true
 		g.logger().Warn(problem, "entity", e)
 	}
@@ -242,7 +239,7 @@ type scriptContext struct {
 func (c scriptContext) Log(msg string) { c.game.logger().Info(msg, "script", c.script, "entity", c) }
 
 func (c scriptContext) Entity(ref api.EntityRef) (api.Entity, bool) {
-	return c.game.forScripts(c.game.Entity(ref.String()))
+	return c.game.forScripts(c.game.Entity(ref.ID()))
 }
 
 func (c scriptContext) Spawn(template api.TemplateRef, position api.Vec2) api.EntityRef {
@@ -251,7 +248,7 @@ func (c scriptContext) Spawn(template api.TemplateRef, position api.Vec2) api.En
 
 func (c scriptContext) SpawnUnder(parent api.EntityRef, template api.TemplateRef, position api.Vec2) api.EntityRef {
 	c.game.changes()
-	return c.spawned(c.game.spawn(parent.String(), template, position))
+	return c.spawned(c.game.spawn(parent.ID(), template, position))
 }
 
 func (c scriptContext) Spawn3D(template api.TemplateRef, place api.Vec3) api.EntityRef {
@@ -260,19 +257,19 @@ func (c scriptContext) Spawn3D(template api.TemplateRef, place api.Vec3) api.Ent
 
 func (c scriptContext) SpawnUnder3D(parent api.EntityRef, template api.TemplateRef, place api.Vec3) api.EntityRef {
 	c.game.changes()
-	return c.spawned(c.game.spawn3D(parent.String(), template, place))
+	return c.spawned(c.game.spawn3D(parent.ID(), template, place))
 }
 
-func (c scriptContext) spawned(id string, err error) api.EntityRef {
+func (c scriptContext) spawned(id api.EntityID, err error) api.EntityRef {
 	if err != nil {
 		c.game.logger().Error("entity not made", "script", c.script, "entity", c, "error", err)
 	}
-	return entityRef(id)
+	return id.Ref()
 }
 
 func (c scriptContext) Destroy(entity api.EntityRef) {
 	c.game.changes()
-	c.game.wishes.destroy = append(c.game.wishes.destroy, entity.String())
+	c.game.wishes.destroy = append(c.game.wishes.destroy, entity.ID())
 }
 
 func (c scriptContext) SwitchScene(name api.SceneRef) {

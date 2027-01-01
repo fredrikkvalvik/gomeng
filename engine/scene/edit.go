@@ -32,7 +32,7 @@ const TransformIndex = -1
 
 // SetField changes one field of an entity.
 type SetField struct {
-	Entity    EntityID
+	Entity    api.EntityID
 	Component int       // index in Entity.Components, or TransformIndex
 	Field     FieldName // for a Script component, a field of the script itself
 	// Value is the new value. One without a kind is for what counts if nobody has set the
@@ -95,7 +95,7 @@ func (edit Together) apply(s *Scene) (undo Edit, err error) {
 }
 
 // find returns the entity with the given ID, or an error.
-func (s *Scene) find(id EntityID) (*Entity, error) {
+func (s *Scene) find(id api.EntityID) (*Entity, error) {
 	if e := s.byID[id]; e != nil {
 		return e, nil
 	}

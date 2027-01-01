@@ -236,9 +236,9 @@ func TestTheFiringRangeOfDefense(t *testing.T) {
 	skipIfShort(t)
 	g, v := previewed(t, "../examples/defense")
 	p := g.previews.of(0)
-	enemies := map[string]bool{}
+	enemies := map[api.EntityID]bool{}
 	watch := func(seconds float64) (shots, bursts int) {
-		seen := map[string]bool{}
+		seen := map[api.EntityID]bool{}
 		for range int(seconds * window.UpdatesPerSecond) {
 			g.previews.update(g)
 			for _, e := range p.game.current.scene.Entities() {

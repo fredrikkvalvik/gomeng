@@ -15,7 +15,7 @@ import (
 // game.
 type Entity struct {
 	e    *Editor
-	id   string
+	id   api.EntityID
 	name string // when the test found it
 }
 
@@ -268,25 +268,25 @@ func (x *Entity) value(field string) (v any) {
 // row is it in the list. It opens the entities that it is in.
 func (x *Entity) row() Target {
 	x.e.t.Helper()
-	var above []string
+	var above []*Entity
 	x.ask(func(_ *run, in *scene.Entity) {
 		for p := in.Parent(); p != nil; p = p.Parent() {
-			above = append([]string{p.ID()}, above...)
+			above = append([]*Entity{{x.e, p.ID(), p.Name}}, above...)
 		}
 	})
-	for _, id := range above {
-		if at, problem := rowOf(id, id).find(x.e, x.e.inView()); problem == "" && at.at.Expanded == "false" {
-			x.e.Click(rowOf(id, id))
+	for _, p := range above {
+		if at, problem := rowOf(p.id, p.name).find(x.e, x.e.inView()); problem == "" && at.at.Expanded == "false" {
+			x.e.Click(rowOf(p.id, p.name))
 			x.e.Press("right")
 		}
 	}
 	return rowOf(x.id, x.name)
 }
 
-func rowOf(id, name string) Target {
+func rowOf(id api.EntityID, name string) Target {
 	return Target{text: name + " in the list", find: func(_ *Editor, nodes []node) (spot, string) {
 		for _, n := range nodes {
-			if n.WidgetID == "tree::a11y:node:"+id {
+			if n.WidgetID == "tree::a11y:node:"+string(id) {
 				return middleOf(n)
 			}
 		}

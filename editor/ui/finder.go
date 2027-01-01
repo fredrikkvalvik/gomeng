@@ -312,7 +312,7 @@ func (f *finder) everything() []found {
 		all = append(all, found{id: "table:" + t.Name, name: t.Name, detail: "data", mark: dataMark, at: session.Place{Table: t.Name}})
 	}
 	for _, e := range m.entities.Get() {
-		all = append(all, found{id: "entity:" + e.ID, name: e.Name, detail: e.Main, at: session.Place{Scene: m.sceneFile.Get(), Entity: e.ID}})
+		all = append(all, found{id: "entity:" + string(e.ID), name: e.Name, detail: e.Main, at: session.Place{Scene: m.sceneFile.Get(), Entity: e.ID}})
 	}
 	for _, t := range tables {
 		for _, e := range t.Entries {

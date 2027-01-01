@@ -9,6 +9,7 @@ import "golang.org/x/tools/go/analysis/unitchecker"
 // longer.
 var following = []string{
 	"editor/session/entities.go",
+	"engine/api/names.go",
 	"engine/scene/edit.go",
 	"engine/scene/edit_placed.go",
 	"engine/scene/edit_structure.go",

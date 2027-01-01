@@ -71,7 +71,7 @@ func TestTheEyeFillsThePicture(t *testing.T) {
 	o := h.g.Outline(h.g.Entity("side"), eye)
 	require.Greater(t, o.At.X, 200., "it is beside the game's screen")
 	assert.Equal(t, uint8(255), img.RGBAAt(300+int(o.At.X), 50).B)
-	assert.Equal(t, "side", h.g.At(o.At, eye).ID(), "and can be clicked there")
+	isEntity(t, "side", h.g.At(o.At, eye).ID(), "and can be clicked there")
 }
 
 func TestExtent(t *testing.T) {

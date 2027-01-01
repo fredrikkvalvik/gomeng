@@ -26,7 +26,7 @@ inputs = ["Escape"]
 func action(key string) api.ActionRef { return api.RefTo[api.ActionRef](key) }
 
 // actor is touchable with an Actor that knows the actions jump and pause.
-func actor(id string, x, y float64) scene.EntityData {
+func actor(id api.EntityID, x, y float64) scene.EntityData {
 	data := touchable(id, "Actor", x, y)
 	data.Components[0].Fields = append(data.Components[0].Fields, api.Field{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
 		{Name: "Jump", Value: textValue("jump")}, {Name: "Pause", Value: textValue("pause")},
@@ -53,7 +53,7 @@ func (p typist) acts(actions string) {
 	require.NoError(p.t, p.g.SetData([]api.DataTable{{Name: api.ActionTable, Entries: entries}}))
 }
 
-func (p typist) vector(id, name string) (at []float64) {
+func (p typist) vector(id api.EntityID, name string) (at []float64) {
 	p.t.Helper()
 	for _, v := range field(p.t, p.g, p.g.Entity(id), name).List {
 		at = append(at, v.Float)
@@ -61,7 +61,7 @@ func (p typist) vector(id, name string) (at []float64) {
 	return at
 }
 
-func (p typist) does(id string) bool {
+func (p typist) does(id api.EntityID) bool {
 	p.t.Helper()
 	return field(p.t, p.g, p.g.Entity(id), "Holds").Bool
 }
@@ -185,12 +185,12 @@ inputs = ["K", "L", "MouseLeft"]
 `, menuOf("m", column(3)...)...)
 	for _, step := range []struct {
 		key  api.Key
-		want string
+		want api.EntityID
 	}{
 		{"J", "m2"}, {"S", "m2"}, {"ArrowDown", "m3"}, {"W", "m2"}, {"Tab", "m3"}, {"K", "m1"}, {"MouseRight", "m1"}, {"MouseLeft", "m1"},
 	} {
 		p.types(step.key)
-		assert.Equal(t, step.want, p.g.selected(), step.key)
+		isEntity(t, step.want, p.g.selected(), step.key)
 	}
 	assert.Empty(t, p.list("m", "Heard"), "K moves, and the mouse presses only what it is on")
 	p.types("Space")

@@ -53,7 +53,7 @@ func (f filler) load(path string) (t *Template, warnings []string, err error) {
 	t = &Template{entities: doc.Entities, root: -1}
 	for i, data := range doc.Entities {
 		t.entities[i].Placed = nil // a copy has no use for which part comes from where
-		if data.Parent != "" {
+		if data.Parent.IsSet() {
 			continue
 		}
 		if t.root >= 0 {
@@ -72,14 +72,14 @@ func (f filler) load(path string) (t *Template, warnings []string, err error) {
 // the others move with. That one gets the parent, which can be empty. newID
 // makes the IDs. What points from one entity of the template to another does the same in the
 // copy.
-func (t *Template) Copy(parent string, position api.Vec2, newID func() string) (entities []EntityData, id string) {
-	entities, ids := copyWithIDs(t.entities, func() EntityID { return EntityID(newID()) })
+func (t *Template) Copy(parent api.EntityID, position api.Vec2, newID func() api.EntityID) (entities []EntityData, id api.EntityID) {
+	entities, ids := copyWithIDs(t.entities, newID)
 	if t.points {
 		redirect(entities, ids)
 	}
-	entities[t.root].Parent = EntityID(parent)
+	entities[t.root].Parent = parent
 	entities[t.root].Transform.Position = position
-	return entities, string(entities[t.root].ID)
+	return entities, entities[t.root].ID
 }
 
 // Is3D says if the entity of the template has a place in the 3D world.
@@ -88,7 +88,7 @@ func (t *Template) Is3D() bool {
 }
 
 // Copy3D is Copy for a template that is 3D.
-func (t *Template) Copy3D(parent string, place api.Vec3, newID func() string) (entities []EntityData, id string) {
+func (t *Template) Copy3D(parent api.EntityID, place api.Vec3, newID func() api.EntityID) (entities []EntityData, id api.EntityID) {
 	entities, id = t.Copy(parent, api.Vec2{}, newID)
 	entities[t.root].SetPosition3D(place)
 	return entities, id
@@ -112,8 +112,8 @@ func (e *EntityData) SetPosition3D(place api.Vec3) {
 
 // copyWithIDs returns the entities with new IDs, also where one is the parent
 // of another, and which ID each has now. Where one points to another, see redirect.
-func copyWithIDs(entities []EntityData, newID func() EntityID) (copies []EntityData, ids map[EntityID]EntityID) {
-	ids = map[EntityID]EntityID{} // from the originals to the copies
+func copyWithIDs(entities []EntityData, newID func() api.EntityID) (copies []EntityData, ids map[api.EntityID]api.EntityID) {
+	ids = map[api.EntityID]api.EntityID{} // from the originals to the copies
 	for _, data := range entities {
 		if data.Placed == nil || data.isTop() {
 			ids[data.ID] = newID()

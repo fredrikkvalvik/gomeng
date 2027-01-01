@@ -85,7 +85,7 @@ func assetsOf(files []session.File, tables []session.Table, templates, scenes []
 func entityAssets(entities []session.Entity) []asset {
 	all := make([]asset, len(entities))
 	for i, e := range entities {
-		all[i] = asset{entityKind, e.ID}
+		all[i] = asset{entityKind, string(e.ID)}
 	}
 	return all
 }
@@ -95,7 +95,7 @@ func entityAssets(entities []session.Entity) []asset {
 func (m *workbench) titleOf(a asset) string {
 	if a.kind == entityKind {
 		all := m.entities.Get()
-		if at := slices.IndexFunc(all, func(e session.Entity) bool { return e.ID == a.name }); at >= 0 {
+		if at := slices.IndexFunc(all, func(e session.Entity) bool { return string(e.ID) == a.name }); at >= 0 {
 			return all[at].Name
 		}
 	}
