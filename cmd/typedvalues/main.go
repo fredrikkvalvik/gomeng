@@ -5,4 +5,4 @@ package main
 
 import "golang.org/x/tools/go/analysis/unitchecker"
 
-func main() { unitchecker.Main(checker(notYet)) }
+func main() { unitchecker.Main(checker(plainStrings)) }

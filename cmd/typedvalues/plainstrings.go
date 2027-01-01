@@ -1,8 +1,9 @@
 package main
 
-// notYet are the files that do not follow the rules yet. It only gets shorter: a new file never
-// goes in it, and the checker says so when a file can go out.
-var notYet = []string{
+// plainStrings are the files that may have a plain string in parameters, results and fields. Most
+// of these are text for people, which the checker cannot tell from the rest. All other rules hold
+// in these files too. The list only gets shorter, and the checker says so when a file can go out.
+var plainStrings = []string{
 	"cmd/gomeng/main.go",
 	"cmd/icons/main.go",
 	"cmd/profile/situations.go",

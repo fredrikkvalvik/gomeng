@@ -14,9 +14,9 @@ func TestChecker(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), checker([]string{"keeper/other.go", "keeper/clean.go"}), "./...")
 }
 
-// Or else a new file with the name of an old one would not be checked.
-func TestNotYetIsThere(t *testing.T) {
-	for _, name := range notYet {
+// Or else a new file with the name of an old one could have plain strings.
+func TestPlainStringsAreThere(t *testing.T) {
+	for _, name := range plainStrings {
 		info, err := os.Stat(filepath.Join("..", "..", filepath.FromSlash(name)))
 		if assert.NoError(t, err) {
 			assert.False(t, info.IsDir(), name)

@@ -38,9 +38,9 @@ func (*hasParts) String() string { return "parts" }
 // text, as the guide shows.
 const examples = "examples/"
 
-// checker returns what checks all files but those in notYet. For one of these, it only says when
-// it could go out of there.
-func checker(notYet []string) *analysis.Analyzer {
+// checker returns what checks all files. Those in plainStrings may have a plain string, and it says
+// when one of them has none.
+func checker(plainStrings []string) *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name:      "typedvalues",
 		Doc:       "finds text where a value should have a type of its own",
@@ -60,10 +60,10 @@ func checker(notYet []string) *analysis.Analyzer {
 				if strings.HasSuffix(name, "_test.go") || ast.IsGenerated(file) || strings.HasPrefix(name, examples) {
 					continue
 				}
-				if !slices.Contains(notYet, name) {
-					rules.in(file)
-				} else if rules.hold(file) {
-					pass.Reportf(file.Package, "this file follows the rules now: take it out of notYet")
+				rules.mayBePlain, rules.hasPlain = slices.Contains(plainStrings, name), new(bool)
+				rules.in(file)
+				if rules.mayBePlain && !*rules.hasPlain {
+					pass.Reportf(file.Package, "this file has no plain strings now: take it out of plainStrings")
 				}
 			}
 			return nil, nil
@@ -119,15 +119,10 @@ type check struct {
 	added map[ast.Expr]bool
 	// others are the interfaces that can decide the shape of a method, see interfacesOfOthers.
 	others []*types.Interface
-}
-
-// hold says if there is nothing to report about a file.
-func (c check) hold(file *ast.File) bool {
-	clean, quiet := true, *c.pass
-	quiet.Report = func(analysis.Diagnostic) { clean = false }
-	c.pass = &quiet
-	c.in(file)
-	return clean
+	// mayBePlain means that a plain string is fine in this file, and hasPlain is set when there is
+	// one.
+	mayBePlain bool
+	hasPlain   *bool
 }
 
 // in reports what is wrong in a part of a file.
@@ -308,7 +303,7 @@ func returnsText(f *ast.FuncDecl) bool {
 	return f.Recv != nil && f.Type.Params.NumFields() == 0 && slices.Contains([]string{"String", "Error"}, f.Name.Name)
 }
 
-// plain reports each string in the types of parameters, results or fields. Functions and
+// plain finds each string in the types of parameters, results or fields. Functions and
 // structs among those types have their own turn.
 func (c check) plain(fields *ast.FieldList) {
 	if fields == nil {
@@ -321,7 +316,10 @@ func (c check) plain(fields *ast.FieldList) {
 				return false
 			case *ast.Ident:
 				if t, ok := c.pass.TypesInfo.Uses[n].(*types.TypeName); ok && types.Unalias(t.Type()) == types.Typ[types.String] {
-					c.pass.Reportf(n.Pos(), "plain string: give this kind of value a type of its own")
+					*c.hasPlain = true
+					if !c.mayBePlain {
+						c.pass.Reportf(n.Pos(), "plain string: give this kind of value a type of its own")
+					}
 				}
 			}
 			return true
