@@ -185,11 +185,16 @@ func (edit Rename) apply(t *api.DataTable) (undo Edit, err error) {
 
 // find returns the place of an entry.
 func find(t *api.DataTable, key api.EntryKey) (int, error) {
-	at := slices.IndexFunc(t.Entries, func(e api.DataEntry) bool { return e.Key == key })
+	at := EntryIndex(t.Entries, key)
 	if at < 0 {
 		return at, fmt.Errorf("there is no entry %q", key)
 	}
 	return at, nil
+}
+
+// EntryIndex returns where an entry is, or -1.
+func EntryIndex(entries []api.DataEntry, key api.EntryKey) int {
+	return slices.IndexFunc(entries, func(e api.DataEntry) bool { return e.Key == key })
 }
 
 // free says why an entry cannot get a key, if it cannot.

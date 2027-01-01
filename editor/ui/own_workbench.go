@@ -8,6 +8,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
 
 // This file has what the workbench of an entry shows if the game has one of its own for that, see script.RegisterWorkbench. Its panels and modes are one tool, which stays open.
@@ -85,7 +86,7 @@ func (m *workbench) ownRows(name string) *fluidui.Property[[]row] {
 // with mu held.
 func (m *workbench) showOwnPanels() {
 	t := m.tableNamed(m.of.Table)
-	at := entryIndex(t, m.of.Key)
+	at := data.EntryIndex(t.Entries, m.of.Key)
 	if t.Workbench == nil || at < 0 || whyReadOnly(t, m.of.Key) != "" {
 		return
 	}

@@ -112,7 +112,7 @@ func spriteFields(s api.Sprite) []api.Field {
 func spriteEdits(entity api.EntityID, component int, before, after []api.Field) scene.Edit {
 	var all scene.Together
 	for _, f := range after {
-		if !reflect.DeepEqual(f.Value, valueIn(before, f.Name)) {
+		if !reflect.DeepEqual(f.Value, data.ValueIn(before, f.Name)) {
 			all.Edits = append(all.Edits, scene.SetField{Entity: entity, Component: component, Field: f.Name, Value: f.Value})
 		}
 	}
@@ -165,7 +165,8 @@ type spritePicker struct {
 type spriteGroup struct {
 	sheet   string
 	sprites []api.Sprite
-	left    int // how many more there are
+	marked  api.Sprite // the one that the field has now
+	left    int        // how many more there are
 }
 
 func newSpritePicker(m *workbench) *spritePicker {
@@ -199,7 +200,7 @@ func (p *spritePicker) find() {
 		if picture == nil {
 			continue
 		}
-		group := spriteGroup{sheet: name}
+		group := spriteGroup{sheet: name, marked: p.current}
 		add := func(s api.Sprite) {
 			name := strings.ToLower(nameOfSprite(s))
 			if !slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(name, word) }) {
@@ -261,25 +262,12 @@ func (p *spritePicker) chooseFirst() {
 }
 
 func spritePickerDialog(m *workbench) fluidui.Element {
-	const spriteCardsPart = string(spritePickerID + "/cards")
 	p := m.spritePicker
-	area := fluidui.ScrollArea().ID(string(spritePickerID + areaPart)).Grow(1).Width(fluidui.Percent(100))
-	area = bind(area, p.shown, fluidui.Target[[]spriteGroup]{
-		Name: "sprites", OneWay: true,
-		Apply: func(ui *fluidui.UI, area *fluidui.Widget, groups []spriteGroup) error {
-			if _, exists := ui.Lookup(spriteCardsPart); exists {
-				if err := ui.Remove(spriteCardsPart); err != nil {
-					return err
-				}
-			}
-			return ui.AddChildTree(area.ID, p.cards(groups).ID(spriteCardsPart))
-		},
-	})
 	return fluidui.Dialog(
 		fluidui.FlexColumn(
 			fluidui.Input().ID(string(spritePickerID+"/search")).AccessibleName("Search for a picture").Placeholder("Search").BindValue(p.search).
 				OnCommit(func(string) { p.chooseFirst() }).Width(fluidui.Percent(100)),
-			area,
+			cardArea(spritePickerID, p.shown, p.cards),
 		).Gap(space).Width(fluidui.Percent(100)).Height(fluidui.Px(380)),
 		fluidui.FlexRow(
 			fluidui.Button("None").ID(string(spritePickerID+"-none")).Variant(fluidui.Outline).OnClick(func() { p.choose(api.Sprite{}) }),
@@ -293,7 +281,7 @@ func (p *spritePicker) cards(groups []spriteGroup) fluidui.Element {
 	for _, g := range groups {
 		cards := make([]fluidui.Element, len(g.sprites))
 		for i, s := range g.sprites {
-			cards[i] = p.card(s)
+			cards[i] = p.card(s, nameOfSprite(s) == nameOfSprite(g.marked))
 		}
 		parts = append(parts, fluidui.Text(g.sheet).Weight(600), fluidui.FlexRow(cards...).Wrap().Gap(space).Width(fluidui.Percent(100)))
 		if g.left > 0 {
@@ -306,7 +294,7 @@ func (p *spritePicker) cards(groups []spriteGroup) fluidui.Element {
 	return fluidui.FlexColumn(parts...).Gap(space).Width(fluidui.Percent(100))
 }
 
-func (p *spritePicker) card(s api.Sprite) fluidui.Element {
+func (p *spritePicker) card(s api.Sprite, marked bool) fluidui.Element {
 	name := nameOfSprite(s)
 	short := strings.TrimPrefix(name, s.Shown().String())[1:] // without what is between them
 	card := fluidui.FlexColumn(
@@ -314,7 +302,7 @@ func (p *spritePicker) card(s api.Sprite) fluidui.Element {
 		fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) { p.m.sprites.paint(r, bounds, s) }).Size(spriteSide, spriteSide),
 		fluidui.Text(short).FontSize(10).Truncate().MaxWidth(fluidui.Px(spriteCardWidth-space)),
 	).Size(spriteCardWidth, spriteCardHeight).Padding(space / 2).Align(fluidui.AlignCenter).NoShrink()
-	if name == nameOfSprite(p.current) {
+	if marked {
 		card = card.Background(paint(fluidui.ColorSecondary))
 	}
 	return card

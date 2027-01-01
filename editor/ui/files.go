@@ -2,6 +2,7 @@ package ui
 
 import (
 	"path"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -181,14 +182,14 @@ func (b *fileBrowser) element(more ...fluidui.Element) fluidui.Element {
 const areaPart elementID = "/area"
 
 // cardArea scrolls through cards, which element makes again when there are others.
-func cardArea[T comparable](in elementID, shown fluidui.Ref[[]T], element func([]T) fluidui.Element) fluidui.Element {
+func cardArea[T any](in elementID, shown fluidui.Ref[[]T], element func([]T) fluidui.Element) fluidui.Element {
 	cardsID := string(in + "/cards")
 	var now []T // what the cards are for
 	return bind(fluidui.ScrollArea().ID(string(in+areaPart)).Grow(1).Width(fluidui.Percent(100)), shown, fluidui.Target[[]T]{
 		Name: "cards", OneWay: true,
 		Apply: func(ui *fluidui.UI, area *fluidui.Widget, cards []T) error {
 			if _, exists := ui.Lookup(cardsID); exists {
-				if slices.Equal(cards, now) {
+				if reflect.DeepEqual(cards, now) {
 					return nil // or a card would be gone while the user drags it
 				}
 				if err := ui.Remove(cardsID); err != nil {

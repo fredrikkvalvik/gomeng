@@ -12,7 +12,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
-	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 // This file has the dialog that chooses a component for an entity. What there is to choose comes
@@ -350,8 +349,7 @@ func (m *model) addComponent(a addable) {
 		component = session.ScriptComponent(a.script)
 	}
 	at := len(state.Components)
-	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == api.Transform3DComponent })
-	if scene.NeedsSpace(a.component) && !in3D {
+	if scene.NeedsSpace(a.component) && transform3DOf(state) < 0 {
 		if m.edit(scene.AddComponent{Entity: entity, Index: at, Component: scene.ComponentData{Type: api.Transform3DComponent}}) != nil {
 			return
 		}

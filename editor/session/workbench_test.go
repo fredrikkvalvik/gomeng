@@ -39,7 +39,7 @@ func damage(level api.EntryKey, n int64) data.SetField {
 
 func (s *studio) damageOf(level api.EntryKey) int64 {
 	entries := s.table("levels").Entries
-	return fieldOf(entries[indexOf(entries, level)], "Damage").Int
+	return data.ValueIn(entries[data.EntryIndex(entries, level)].Fields, "Damage").Int
 }
 
 func levelsAre(weapon api.EntryKey, keys ...api.EntryKey) data.SetField {

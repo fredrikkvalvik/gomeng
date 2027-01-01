@@ -39,7 +39,7 @@ func (o target) ofField(name api.FieldName) target {
 // entryTarget returns the target for an entry, or false if there is none. Call it with mu held.
 func (m *workbench) entryTarget(of session.Place) (target, bool) {
 	t := m.tableNamed(of.Table)
-	at := entryIndex(t, of.Key)
+	at := data.EntryIndex(t.Entries, of.Key)
 	if at < 0 {
 		return target{}, false
 	}
@@ -69,7 +69,7 @@ func (m *workbench) changeAt(of target, path api.FieldPath, change func(now data
 		return nil
 	}
 	whole, field := of.all.With(of.types, path, change(inner)), path.First()
-	return of.set(field, valueIn(whole.Fields, field))
+	return of.set(field, data.ValueIn(whole.Fields, field))
 }
 
 // filled is orStart for the fields of a struct too, which can be missing one by one.
@@ -79,7 +79,7 @@ func filled(v, start api.Value) api.Value {
 	}
 	fields := slices.Clone(start.Fields)
 	for _, f := range v.Fields {
-		fields = data.WithField(fields, f.Name, filled(f.Value, valueIn(start.Fields, f.Name)))
+		fields = data.WithField(fields, f.Name, filled(f.Value, data.ValueIn(start.Fields, f.Name)))
 	}
 	v.Fields = fields
 	return v

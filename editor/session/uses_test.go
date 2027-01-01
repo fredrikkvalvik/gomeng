@@ -80,7 +80,7 @@ func (s *studio) holds(weapon string) scene.Edit {
 // levelsOf returns the keys in the list of a weapon.
 func (s *studio) levelsOf(weapon api.EntryKey) (keys []api.EntryKey) {
 	entries := s.table("weapons").Entries
-	for _, v := range fieldOf(entries[indexOf(entries, weapon)], "Levels").List {
+	for _, v := range data.ValueIn(entries[data.EntryIndex(entries, weapon)].Fields, "Levels").List {
 		keys = append(keys, api.NewEntryKey(v.String))
 	}
 	return keys

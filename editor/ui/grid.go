@@ -128,7 +128,7 @@ func (g *entryGrid) rows() []fluidui.DataGridRow {
 		id := string(e.Key)
 		cells, sorted := []string{id}, []string{id}
 		for _, f := range g.shown.Fields {
-			value, start := valueIn(e.Fields, f.Name), valueIn(g.shown.Fresh, f.Name)
+			value, start := data.ValueIn(e.Fields, f.Name), data.ValueIn(g.shown.Fresh, f.Name)
 			value = filledIn(value, start)
 			cells = append(cells, g.cellText(f, value))
 			sorted = append(sorted, g.cellText(f, orStart(value, start)))
@@ -406,10 +406,10 @@ func (g *entryGrid) set(key api.EntryKey, field api.FieldName, v api.Value) {
 
 // valueOf returns a value of an entry, and what counts if there is none.
 func (g *entryGrid) valueOf(key api.EntryKey, field api.FieldName) (value, start api.Value) {
-	if at := entryIndex(g.shown, key); at >= 0 {
-		value = valueIn(g.shown.Entries[at].Fields, field)
+	if at := data.EntryIndex(g.shown.Entries, key); at >= 0 {
+		value = data.ValueIn(g.shown.Entries[at].Fields, field)
 	}
-	return value, valueIn(g.shown.Fresh, field)
+	return value, data.ValueIn(g.shown.Fresh, field)
 }
 
 // keepOrder lets the user change the widths of the columns, but not their order:

@@ -170,15 +170,11 @@ func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	if p.newest == nil {
 		return
 	}
-	opacity := 1.0
-	if !p.m.running.Get() {
-		opacity = 0.35
-	}
-	r.WithOpacity(opacity, func() { r.Clip(bounds, 0, func() { p.paintNewest(r, bounds, p.shown.areaOf(p.newest, r.Scale())) }) })
+	p.paintPicture(r, bounds)
 	if p.eyeNow() == nil {
 		p.paintOutside(r, bounds)
 	}
-	if opacity == 1 {
+	if p.m.running.Get() {
 		r.Clip(bounds, 0, func() { p.paintSelection(r, bounds) })
 	}
 }

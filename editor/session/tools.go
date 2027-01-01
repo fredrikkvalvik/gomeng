@@ -67,8 +67,8 @@ func (s *Session) giveUpTool() {
 		}
 		w.toolUsed = nil
 	}
-	if touched := s.touched; touched != nil {
-		s.touched = nil
+	if touched := s.touch.answered; touched != nil {
+		s.touch.answered = nil
 		go touched(nil)
 	}
 }
@@ -96,26 +96,12 @@ func childrenOf(in *scene.Scene, entity api.EntityID) (all []api.ToolChild) {
 func (s *Session) Touch(entity api.EntityID, at []api.Vec2, touched func(places []api.Vec3)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.lastTouch++
-	s.touched = touched
+	id := s.touch.ask(touched)
 	if s.game == nil {
 		s.giveUpTool()
 		return
 	}
-	s.send(protocol.Touch{ID: s.lastTouch, Entity: entity, At: at})
-}
-
-func (s *Session) answerTouch(from *game, m protocol.Touched) {
-	s.mu.Lock()
-	touched := s.touched
-	wanted := s.game == from && m.ID == s.lastTouch && touched != nil
-	if wanted {
-		s.touched = nil
-	}
-	s.mu.Unlock()
-	if wanted {
-		touched(m.Places)
-	}
+	s.send(protocol.Touch{ID: id, Entity: entity, At: at})
 }
 
 func (s *Session) answerTool(from *game, m protocol.ToolUsed) {
@@ -277,7 +263,7 @@ func (s *Session) storing(e api.ToolEntry) (edits []data.Edit, err error) {
 		return nil, err
 	}
 	before := s.typeOf(t).Fresh
-	if at := indexOf(t.Entries, e.Key); at >= 0 {
+	if at := data.EntryIndex(t.Entries, e.Key); at >= 0 {
 		for _, f := range t.Entries[at].Fields {
 			before = withValue(before, f)
 		}

@@ -109,7 +109,7 @@ func entryIn(tables []api.DataTable, id api.DataID) (api.DataEntry, bool) {
 		if t.Name != id.Table {
 			continue
 		}
-		if at := slices.IndexFunc(t.Entries, func(e api.DataEntry) bool { return e.Key == id.Key }); at >= 0 {
+		if at := EntryIndex(t.Entries, id.Key); at >= 0 {
 			return t.Entries[at], true
 		}
 	}

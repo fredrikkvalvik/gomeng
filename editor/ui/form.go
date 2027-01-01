@@ -97,7 +97,7 @@ func (f *form) header(r row) {
 // with mu held.
 func (m *workbench) showEntry(t session.Table) []row {
 	key := m.entry.Get()
-	at := entryIndex(t, key)
+	at := data.EntryIndex(t.Entries, key)
 	if at < 0 {
 		return nil
 	}
@@ -129,7 +129,7 @@ func (m *workbench) showEntry(t session.Table) []row {
 		}
 		rowKey := place + "/" + elementID(known.Name)
 		if m.elsewhere != nil && m.elsewhere(t.Name, known.Name) {
-			f.add(rowSpec{key: rowKey, name: inWords(known.Name), comment: m.comments.Get().Of(known), kind: readOnlyRow, value: valueIn(t.Entries[at].Fields, known.Name)})
+			f.add(rowSpec{key: rowKey, name: inWords(known.Name), comment: m.comments.Get().Of(known), kind: readOnlyRow, value: data.ValueIn(t.Entries[at].Fields, known.Name)})
 			continue
 		}
 		f.addField(on, api.PathTo(known.Name), rowSpec{key: rowKey, owner: owner, optional: true})
@@ -189,18 +189,6 @@ func placeOfEntry(at session.Place) elementID {
 
 func (m *workbench) setEntryField(at session.Place, field api.FieldName, v api.Value) error {
 	return m.editData(data.SetField{Table: at.Table, Key: at.Key, Field: field, Value: v})
-}
-
-func entryIndex(t session.Table, key api.EntryKey) int {
-	return slices.IndexFunc(t.Entries, func(e api.DataEntry) bool { return e.Key == key })
-}
-
-// valueIn returns the value of a field, without a kind if it is not there.
-func valueIn(fields []api.Field, name api.FieldName) api.Value {
-	if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name }); at >= 0 {
-		return fields[at].Value
-	}
-	return api.Value{}
 }
 
 // orStart returns what counts: a value, or what it starts with if it is missing.
@@ -301,7 +289,7 @@ func (m *model) renameEntry(id api.DataID, to api.EntryKey) error {
 		uses = append(uses, u.String())
 		closed = closed || u.At.Scene.IsSet() && u.At.Scene != m.sceneFile.Get()
 	}
-	if len(uses) == 0 || closed || to.Check() != nil || entryIndex(m.tableNamed(id.Table), to) >= 0 {
+	if len(uses) == 0 || closed || to.Check() != nil || data.EntryIndex(m.tableNamed(id.Table).Entries, to) >= 0 {
 		return m.renameNow(id, to)
 	}
 	m.question.Set(fmt.Sprintf("This changes %s to %s in %s. If the game is playing, it starts over.", id.Key, to, enumerate(uses)))

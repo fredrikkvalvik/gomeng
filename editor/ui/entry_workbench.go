@@ -6,6 +6,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
 
 // This file makes the workbench of an entry of data, which is a window. The surface is the
@@ -123,7 +124,7 @@ func (w *entryWorkbench) inspectorPanel() panelView {
 
 // look shows an entry in the inspector, or the one of the window if that is gone.
 func (w *entryWorkbench) look(at session.Place) {
-	if entryIndex(w.tableNamed(at.Table), at.Key) < 0 {
+	if data.EntryIndex(w.tableNamed(at.Table).Entries, at.Key) < 0 {
 		at = w.of
 	}
 	w.lookAt(at.DataID)

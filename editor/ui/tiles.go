@@ -172,7 +172,7 @@ func (m *model) groupsRow(key elementID, sheet api.SheetRef, tile int) rowSpec {
 		if all := regroup(&now.sheet, tile-1, v.String); len(all) > 0 {
 			groups, _ = value.Of(all) // references and numbers always convert
 			for _, g := range all {
-				if key := api.NewEntryKey(g.Group.String()); entryIndex(known, key) < 0 {
+				if key := api.NewEntryKey(g.Group.String()); data.EntryIndex(known.Entries, key) < 0 {
 					edits = append(edits, data.Add{Table: api.TileGroupTable, Entry: api.DataEntry{Key: key}, At: len(known.Entries) + len(edits)})
 				}
 			}

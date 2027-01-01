@@ -142,7 +142,7 @@ func (m *model) entryOf(id api.DataID) thing {
 		return thing{kind: inert, at: gameSettings} // a game has them once, so there is nothing to add or delete
 	}
 	of := thing{kind: anEntry, at: session.Place{Table: id.Table}}
-	if entryIndex(m.tableNamed(id.Table), id.Key) >= 0 {
+	if data.EntryIndex(m.tableNamed(id.Table).Entries, id.Key) >= 0 {
 		of.at.Key = id.Key
 	}
 	return of

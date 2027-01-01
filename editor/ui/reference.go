@@ -142,12 +142,12 @@ func (m *workbench) pictureOf(a asset) (api.Sprite, bool) {
 		return api.Sprite{Animation: api.RefTo[api.AnimationRef](string(a.name))}, true
 	}
 	t := m.tableNamed(a.kind.Table)
-	at := entryIndex(t, a.kind.Entry(a.name).Key)
+	at := data.EntryIndex(t.Entries, a.kind.Entry(a.name).Key)
 	if at < 0 {
 		return api.Sprite{}, false
 	}
 	for _, f := range t.Fields {
-		v := filled(valueIn(t.Entries[at].Fields, f.Name), valueIn(t.Fresh, f.Name))
+		v := filled(data.ValueIn(t.Entries[at].Fields, f.Name), data.ValueIn(t.Fresh, f.Name))
 		sprite := api.Sprite{}
 		switch {
 		case f.Shape.Sprite:

@@ -73,7 +73,7 @@ func (f *form) addItems(of target, path api.FieldPath, known data.Spot, as rowSp
 	t := itemTable(of, path, known, readOnly)
 	l.table.Set(t)
 	below := &form{m: f.m, readOnly: f.readOnly}
-	if at := entryIndex(t, l.entry.Get()); at >= 0 {
+	if at := data.EntryIndex(t.Entries, l.entry.Get()); at >= 0 {
 		for _, inner := range t.Fields {
 			if fitsCell(inner.Shape) {
 				continue
@@ -148,7 +148,7 @@ func refTable(to session.Table, items []api.Value, owner session.Place, uses []s
 		if by := to.Locked[refers.Key]; by != "" {
 			t.Locked[e.Key] = by
 		}
-		if at := entryIndex(to, refers.Key); at >= 0 {
+		if at := data.EntryIndex(to.Entries, refers.Key); at >= 0 {
 			e.Fields = append(e.Fields, to.Entries[at].Fields...)
 		} else {
 			t.Problems = append(t.Problems, data.Problem{Key: e.Key, Path: api.PathTo(refersColumn)})
@@ -217,7 +217,7 @@ func (l *itemList) pathOf(at int, column api.FieldName) api.FieldPath {
 // is no entry.
 func (l *itemList) placeOf(key api.EntryKey, column api.FieldName) (session.Place, api.FieldPath) {
 	t := l.table.Get()
-	at := entryIndex(t, key)
+	at := data.EntryIndex(t.Entries, key)
 	if at >= 0 && l.refers() && column != refersColumn {
 		return session.Place{DataID: referredBy(t, at)}, api.PathTo(column)
 	}
@@ -226,7 +226,7 @@ func (l *itemList) placeOf(key api.EntryKey, column api.FieldName) (session.Plac
 
 // referredBy returns the entry that a row of a refTable refers to.
 func referredBy(t session.Table, at int) api.DataID {
-	return t.Name.Kind().Entry(api.NewRefName(valueIn(t.Entries[at].Fields, refersColumn).String))
+	return t.Name.Kind().Entry(api.NewRefName(data.ValueIn(t.Entries[at].Fields, refersColumn).String))
 }
 
 // row returns the thing for a row.
@@ -235,7 +235,7 @@ func (l *itemList) row(key api.EntryKey) thing {
 	if l.refers() {
 		of.kind = aReference
 	}
-	if at := entryIndex(t, key); at >= 0 {
+	if at := data.EntryIndex(t.Entries, key); at >= 0 {
 		of.row = key
 		if l.refers() {
 			of.at = session.Place{DataID: referredBy(t, at)}
@@ -264,7 +264,7 @@ func (l *itemList) selectAt(at int) {
 // set changes a cell: something in the list, or in an entry that it refers to.
 func (l *itemList) set(key api.EntryKey, field api.FieldName, v api.Value) error {
 	t := l.table.Get()
-	at := entryIndex(t, key)
+	at := data.EntryIndex(t.Entries, key)
 	if at < 0 {
 		return nil
 	}
@@ -306,7 +306,7 @@ func (l *itemList) add() {
 
 // duplicate puts an item there once more.
 func (l *itemList) duplicate(key api.EntryKey) {
-	if at := entryIndex(l.table.Get(), key); at >= 0 {
+	if at := data.EntryIndex(l.table.Get().Entries, key); at >= 0 {
 		l.edit(at+1, func(items []api.Value) []api.Value {
 			if at < len(items) {
 				items = slices.Insert(items, at, items[at])
@@ -319,7 +319,7 @@ func (l *itemList) duplicate(key api.EntryKey) {
 // remove takes a row off the list. An entry that it refers to stays.
 func (l *itemList) remove(key api.EntryKey) {
 	t := l.table.Get()
-	at := entryIndex(t, key)
+	at := data.EntryIndex(t.Entries, key)
 	if at < 0 {
 		return
 	}
@@ -332,7 +332,7 @@ func (l *itemList) remove(key api.EntryKey) {
 }
 
 func (l *itemList) move(key api.EntryKey, by int) {
-	at := entryIndex(l.table.Get(), key)
+	at := data.EntryIndex(l.table.Get().Entries, key)
 	if to := at + by; at >= 0 && to >= 0 && to < len(l.table.Get().Entries) && l.mayMove() {
 		l.edit(to, func(items []api.Value) []api.Value {
 			if at < len(items) && to < len(items) {

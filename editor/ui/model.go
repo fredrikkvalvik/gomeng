@@ -295,7 +295,7 @@ func (m *model) showEntity() []row {
 	})
 	form.rows = append(form.rows, m.templateRows(state.ID)...)
 	header(scene.TransformIndex, "Transform", m.comments.Get().OfType(scene.TransformFields()[0].In), api.NoScript, nil)
-	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == api.Transform3DComponent })
+	in3D := transform3DOf(state) >= 0
 	for _, f := range transformFields(state.Transform) {
 		if in3D && slices.Contains([]api.FieldName{api.PositionField, api.RotationField, api.ScaleField}, f.Name) {
 			continue // its Transform3D has those that count

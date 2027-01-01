@@ -254,7 +254,7 @@ func (s *Session) renamedInside(edit data.Edit) (from data.Target, to api.RefNam
 // insideOf returns what fields can refer to inside an entry.
 func insideOf(tables []api.DataTable, id api.DataID) []data.Target {
 	for _, t := range tables {
-		if at := indexOf(t.Entries, id.Key); t.Name == id.Table && at >= 0 {
+		if at := data.EntryIndex(t.Entries, id.Key); t.Name == id.Table && at >= 0 {
 			return data.Inside(t.Name, t.Entries[at])
 		}
 	}

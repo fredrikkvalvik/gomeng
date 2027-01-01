@@ -64,7 +64,7 @@ func newPreviewPanel(m *workbench) *previewPanel {
 
 // previewed returns the place of an entry that the game can show by itself, or none.
 func previewed(t session.Table, key api.EntryKey) session.Place {
-	if !t.Preview || entryIndex(t, key) < 0 {
+	if !t.Preview || data.EntryIndex(t.Entries, key) < 0 {
 		return session.Place{}
 	}
 	return session.Place{Table: t.Name, Key: key}
@@ -372,13 +372,7 @@ func (p *previewPanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 		}
 		return
 	}
-	opacity := 1.0
-	if !p.m.running.Get() {
-		opacity = 0.35
-	}
-	r.WithOpacity(opacity, func() {
-		r.Clip(bounds, 0, func() { p.paintNewest(r, bounds, p.shown.areaOf(p.newest, r.Scale())) })
-	})
+	p.paintPicture(r, bounds)
 	r.Clip(bounds, 0, func() {
 		p.paintMarks(r, bounds)
 		p.paintGrips(r, bounds)

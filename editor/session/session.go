@@ -150,13 +150,10 @@ type Session struct {
 	standsStill bool          // what the windows show
 	overlays    Overlays
 	thumbnail   protocol.DrawThumbnail // has a File until the game has drawn it
-	lastPick    int
-	picked      func(*protocol.Placement) // waits for the answer to it
-	lastMeasure int
-	measured    func(scene.Extent) // the same
-	lastTool    int                // of all workbenches
-	lastTouch   int
-	touched     func([]api.Vec3) // the same
+	pick        question[*protocol.Placement]
+	measure     question[scene.Extent]
+	touch       question[[]api.Vec3]
+	lastTool    int // of all workbenches
 	data        gameData
 	components  *scene.Catalogue // of the engine, and of the newest game that has run
 	comments    project.Comments // never changed in place, because views share it
@@ -570,13 +567,13 @@ func (s *Session) handle(from *game, m protocol.Message) {
 		s.showThumbnail(from, m)
 		return
 	case protocol.Picked:
-		s.answerPick(from, m)
+		answer(s, from, &s.pick, m.ID, m.Hit)
 		return
 	case protocol.Measured:
-		s.answerMeasure(from, m)
+		answer(s, from, &s.measure, m.ID, m.Extent)
 		return
 	case protocol.Touched:
-		s.answerTouch(from, m)
+		answer(s, from, &s.touch, m.ID, m.Places)
 		return
 	case protocol.ToolUsed:
 		s.answerTool(from, m)

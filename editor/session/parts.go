@@ -23,7 +23,7 @@ func (s *Session) PartsOf(id api.DataID) ([]api.DataID, error) {
 
 // partsOf is PartsOf for when mu is held.
 func (s *Session) partsOf(t *table, key api.EntryKey) (parts []api.DataID, err error) {
-	at := indexOf(t.Entries, key)
+	at := data.EntryIndex(t.Entries, key)
 	if at < 0 {
 		return nil, fmt.Errorf("there is no entry %q", key)
 	}
@@ -50,13 +50,6 @@ func (s *Session) has(id api.DataID) bool {
 	return slices.ContainsFunc(s.data.tables, func(t *table) bool { return t.Name == id.Table && hasEntry(t.Entries, id.Key) })
 }
 
-func fieldOf(e api.DataEntry, name api.FieldName) api.Value {
-	if at := slices.IndexFunc(e.Fields, func(f api.Field) bool { return f.Name == name }); at >= 0 {
-		return e.Fields[at].Value
-	}
-	return api.Value{}
-}
-
 // DuplicateEntry copies an entry and puts the copy right after it. The copy gets
 // copies of the parts too, or it shares them. It returns its key.
 func (w *Workbench) DuplicateEntry(original api.DataID, withParts bool) (key api.EntryKey, err error) {
@@ -66,7 +59,7 @@ func (w *Workbench) DuplicateEntry(original api.DataID, withParts bool) (key api
 		if err != nil {
 			return nil, err
 		}
-		at := indexOf(t.Entries, original.Key)
+		at := data.EntryIndex(t.Entries, original.Key)
 		if at < 0 {
 			return nil, fmt.Errorf("there is no entry %q", original.Key)
 		}
@@ -90,7 +83,7 @@ func (w *Workbench) DuplicateEntry(original api.DataID, withParts bool) (key api
 			if names[p.Table] == nil {
 				names[p.Table], after[p.Table] = map[api.RefName]api.RefName{}, slices.Clone(in.Entries)
 			}
-			part := in.Entries[indexOf(in.Entries, p.Key)]
+			part := in.Entries[data.EntryIndex(in.Entries, p.Key)]
 			part.Key = freeKey(after[p.Table], string(key), len(names[p.Table])+1)
 			names[p.Table][p.Key.RefName()] = part.Key.RefName()
 			// At the end, so that they stay together.
@@ -118,7 +111,7 @@ func (w *Workbench) AddPart(owner api.DataID, path api.FieldPath) (key api.Entry
 		if err != nil {
 			return nil, err
 		}
-		entry := indexOf(t.Entries, owner.Key)
+		entry := data.EntryIndex(t.Entries, owner.Key)
 		if entry < 0 {
 			return nil, fmt.Errorf("there is no entry %q", owner.Key)
 		}
@@ -133,7 +126,7 @@ func (w *Workbench) AddPart(owner api.DataID, path api.FieldPath) (key api.Entry
 			whole, field := all.With(types, path, v), path.First()
 			return []data.Edit{
 				data.Add{Table: to, Entry: made, At: place},
-				data.SetField{Table: owner.Table, Key: owner.Key, Field: field, Value: fieldOf(api.DataEntry{Fields: whole.Fields}, field)},
+				data.SetField{Table: owner.Table, Key: owner.Key, Field: field, Value: data.ValueIn(whole.Fields, field)},
 			}
 		}
 		shape := known.Shape
@@ -154,7 +147,7 @@ func (w *Workbench) AddPart(owner api.DataID, path api.FieldPath) (key api.Entry
 		}
 		items := slices.Clone(known.Now().List)
 		if len(items) > 0 {
-			if last := indexOf(to.Entries, api.NewEntryKey(items[len(items)-1].String)); last >= 0 {
+			if last := data.EntryIndex(to.Entries, api.NewEntryKey(items[len(items)-1].String)); last >= 0 {
 				made, place = to.Entries[last], last+1
 			}
 		}

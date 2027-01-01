@@ -5,13 +5,14 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // follow goes to a place that something refers to, or that refers to something. The
 // button above it goes back.
 func (m *workbench) follow(to session.Place) {
-	if to.Table.IsSet() && entryIndex(m.tableNamed(to.Table), to.Key) < 0 {
+	if to.Table.IsSet() && data.EntryIndex(m.tableNamed(to.Table).Entries, to.Key) < 0 {
 		return // nothing is chosen, or it is gone
 	}
 	m.visit(to)

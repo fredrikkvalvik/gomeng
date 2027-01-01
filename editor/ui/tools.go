@@ -365,7 +365,7 @@ func (m *model) tryOnEntity(box *toolbox, ask toolAsked, changed []api.Field) {
 	}
 	m.mu.Lock()
 	for _, f := range ask.call.Fields {
-		if !ask.at.Field.IsSet() && box.tried[f.Name] && valueIn(changed, f.Name).Kind == 0 {
+		if !ask.at.Field.IsSet() && box.tried[f.Name] && data.ValueIn(changed, f.Name).Kind == 0 {
 			set(f)
 		}
 	}

@@ -79,7 +79,7 @@ func (s Spot) step(types api.Types, step api.FieldStep) (Spot, bool) {
 		return item, true
 	}
 	field := step.Field
-	inner := Spot{Name: field, Value: fieldIn(s.Value.Fields, field), Start: fieldIn(s.Start.Fields, field)}
+	inner := Spot{Name: field, Value: ValueIn(s.Value.Fields, field), Start: ValueIn(s.Start.Fields, field)}
 	if s.Shape.Kind == 0 {
 		return inner, inner.Value.Kind != 0
 	}
@@ -91,7 +91,7 @@ func (s Spot) step(types api.Types, step api.FieldStep) (Spot, bool) {
 	inner.FieldShape = known[at]
 	if s.Shape.Block > 0 {
 		kind, _ := BlockKind(types, s.Shape, now) // it has the fields
-		inner.Start = fieldIn(kind.Fresh, field)
+		inner.Start = ValueIn(kind.Fresh, field)
 	}
 	if inner.Start.Kind == 0 {
 		inner.Start = EmptyOf(inner.Shape)
@@ -156,7 +156,8 @@ func EmptyOf(shape api.Shape) api.Value {
 	return v
 }
 
-func fieldIn(fields []api.Field, name api.FieldName) api.Value {
+// ValueIn returns the value of a field, without a kind if it is not there.
+func ValueIn(fields []api.Field, name api.FieldName) api.Value {
 	if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name }); at >= 0 {
 		return fields[at].Value
 	}

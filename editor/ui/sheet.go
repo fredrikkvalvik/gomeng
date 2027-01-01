@@ -48,7 +48,7 @@ type openSheet struct {
 
 // sheetIn returns the entry of a table, if that is the one of the sheets.
 func sheetIn(t session.Table, key api.EntryKey) openSheet {
-	at := entryIndex(t, key)
+	at := data.EntryIndex(t.Entries, key)
 	if t.Name != api.SheetTable || at < 0 {
 		return openSheet{}
 	}
@@ -56,7 +56,7 @@ func sheetIn(t session.Table, key api.EntryKey) openSheet {
 	fields := t.Entries[at].Fields
 	_ = value.Fill(&open.sheet, fields) // what does not fit is marked in the table
 	open.sheet.Animations = nil
-	for i, item := range valueIn(fields, animationsField).List {
+	for i, item := range data.ValueIn(fields, animationsField).List {
 		var a api.Animation
 		_ = value.Fill(&a, item.Fields)
 		open.sheet.Animations = append(open.sheet.Animations, a)
@@ -202,7 +202,7 @@ func (f *flatView) fit(size image.Point, surface fluidui.Rect, density, margin, 
 
 // chosen returns the selected animation, as it is while the user drags.
 func (s *sheetEditor) chosen(open openSheet) (a api.Animation, ok bool) {
-	at := entryIndex(open.animations, s.entry.Get())
+	at := data.EntryIndex(open.animations.Entries, s.entry.Get())
 	if at < 0 {
 		return a, false
 	}
@@ -390,7 +390,7 @@ func (s *sheetEditor) pointer(event surfaceEvent) {
 		if open.animations.ReadOnly != "" {
 			return
 		}
-		if entryIndex(open.animations, s.entry.Get()) < 0 {
+		if data.EntryIndex(open.animations.Entries, s.entry.Get()) < 0 {
 			s.m.report(errors.New("add an animation first, or select one"))
 			return
 		}
@@ -435,11 +435,11 @@ func whole(name api.FieldName, n int) api.Field {
 // edit replaces the list of animations of the selected sheet. It gets a copy.
 func (s *sheetEditor) edit(change func([]api.Value) []api.Value) error {
 	t, key := s.m.data.opened.Get(), s.m.data.entry.Get()
-	at := entryIndex(t, key)
+	at := data.EntryIndex(t.Entries, key)
 	if at < 0 {
 		return nil
 	}
-	list := change(slices.Clone(valueIn(t.Entries[at].Fields, animationsField).List))
+	list := change(slices.Clone(data.ValueIn(t.Entries[at].Fields, animationsField).List))
 	var v api.Value // without any, the file does not say so
 	if len(list) > 0 {
 		v = api.Value{Kind: api.KindList, List: list}
@@ -450,7 +450,7 @@ func (s *sheetEditor) edit(change func([]api.Value) []api.Value) error {
 // set changes fields of an animation. One without a value goes back to what it
 // starts with.
 func (s *sheetEditor) set(key api.EntryKey, sets ...api.Field) error {
-	at := entryIndex(s.m.sheet.Get().animations, key)
+	at := data.EntryIndex(s.m.sheet.Get().animations.Entries, key)
 	if at < 0 {
 		return nil
 	}
@@ -470,7 +470,7 @@ func (s *sheetEditor) set(key api.EntryKey, sets ...api.Field) error {
 // row returns the thing for an animation of the selected sheet.
 func (s *sheetEditor) row(key api.EntryKey) thing {
 	of := thing{kind: aRow, list: s}
-	if entryIndex(s.m.sheet.Get().animations, key) >= 0 {
+	if data.EntryIndex(s.m.sheet.Get().animations.Entries, key) >= 0 {
 		of.row = key
 	}
 	return of
@@ -491,7 +491,7 @@ func (s *sheetEditor) add() {
 
 func (s *sheetEditor) duplicate(key api.EntryKey) {
 	open := s.m.sheet.Get().animations
-	if at := entryIndex(open, key); at >= 0 {
+	if at := data.EntryIndex(open.Entries, key); at >= 0 {
 		s.insert(at+1, api.Value{Kind: api.KindStruct, Fields: open.Entries[at].Fields})
 	}
 }
@@ -504,7 +504,7 @@ func (s *sheetEditor) insert(at int, animation api.Value) {
 
 func (s *sheetEditor) remove(key api.EntryKey) {
 	open := s.m.sheet.Get().animations
-	at := entryIndex(open, key)
+	at := data.EntryIndex(open.Entries, key)
 	if at < 0 {
 		return
 	}
@@ -515,7 +515,7 @@ func (s *sheetEditor) remove(key api.EntryKey) {
 
 func (s *sheetEditor) move(key api.EntryKey, by int) {
 	open := s.m.sheet.Get().animations
-	at := entryIndex(open, key)
+	at := data.EntryIndex(open.Entries, key)
 	to := at + by
 	if at < 0 || to < 0 || to >= len(open.Entries) || !s.mayMove() {
 		return

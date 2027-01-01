@@ -117,11 +117,9 @@ func freeKey(entries []api.DataEntry, text string, n int) api.EntryKey {
 // keyNumber is the end of a key that numberedKey has made.
 var keyNumber = regexp.MustCompile(`-[0-9]+$`)
 
-func indexOf(entries []api.DataEntry, key api.EntryKey) int {
-	return slices.IndexFunc(entries, func(e api.DataEntry) bool { return e.Key == key })
+func hasEntry(entries []api.DataEntry, key api.EntryKey) bool {
+	return data.EntryIndex(entries, key) >= 0
 }
-
-func hasEntry(entries []api.DataEntry, key api.EntryKey) bool { return indexOf(entries, key) >= 0 }
 
 // editData makes a new step of what plan returns. If that gives something inside an entry
 // another name, what refers to it follows.
@@ -178,12 +176,12 @@ func (s *Session) prepared(edits []data.Edit) (ready []documentEdit, err error) 
 			return nil, errors.New("a game has its settings only once")
 		}
 		if field, ok := edit.(data.SetField); ok {
-			field.Value = data.Short(field.Value, valueIn(s.typeOf(t).Fresh, field.Field))
+			field.Value = data.Short(field.Value, data.ValueIn(s.typeOf(t).Fresh, field.Field))
 			edit = field
 		}
 		if field, ok := edit.(data.SetField); ok && field.Value.Kind != 0 {
 			at := slices.IndexFunc(after, func(other api.DataTable) bool { return other.Name == t.Name })
-			if entry := indexOf(after[at].Entries, field.Key); entry >= 0 {
+			if entry := data.EntryIndex(after[at].Entries, field.Key); entry >= 0 {
 				field.At = data.PlaceOf(s.data.types.Structs[s.typeOf(t).Struct], after[at].Entries[entry], field.Field)
 			}
 			edit, set = field, append(set, field)
@@ -206,13 +204,6 @@ func (s *Session) prepared(edits []data.Edit) (ready []documentEdit, err error) 
 		}
 	}
 	return ready, nil
-}
-
-func valueIn(fields []api.Field, name api.FieldName) api.Value {
-	if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name }); at >= 0 {
-		return fields[at].Value
-	}
-	return api.Value{}
 }
 
 // problemsIn returns the problems that are about one field of an entry.

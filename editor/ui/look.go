@@ -100,6 +100,17 @@ func (p *looking) showNewest() {
 	p.shown = shown
 }
 
+// paintPicture draws the newest picture, faintly while the game is not running. It needs mu.
+func (p *looking) paintPicture(r *fluidui.Renderer, surface fluidui.Rect) {
+	opacity := 1.0
+	if !p.m.running.Get() {
+		opacity = 0.35
+	}
+	r.WithOpacity(opacity, func() {
+		r.Clip(surface, 0, func() { p.paintNewest(r, surface, p.shown.areaOf(p.newest, r.Scale())) })
+	})
+}
+
 func in3D(entities []session.Entity) bool {
 	for _, e := range entities {
 		if e.Is3D {

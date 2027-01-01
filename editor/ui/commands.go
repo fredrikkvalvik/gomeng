@@ -442,7 +442,7 @@ func (m *model) openEntry(id api.DataID) {
 		m.report(nil)
 	}
 	t := m.tableNamed(id.Table)
-	if entryIndex(t, id.Key) < 0 && len(t.Entries) > 0 {
+	if data.EntryIndex(t.Entries, id.Key) < 0 && len(t.Entries) > 0 {
 		id.Key = t.Entries[0].Key
 	}
 	switch view := viewOfTable(id.Table); {
@@ -565,7 +565,7 @@ func (m *model) selectNewEntry(id api.DataID, err error) {
 // removeEntry deletes an entry. Where it is selected, the one after it is then, or the last.
 func (m *model) removeEntry(of thing) {
 	t := m.tableNamed(of.at.Table)
-	at := entryIndex(t, of.at.Key)
+	at := data.EntryIndex(t.Entries, of.at.Key)
 	if m.editData(data.Remove{Table: t.Name, Key: of.at.Key}) != nil {
 		return
 	}
@@ -589,7 +589,7 @@ func (m *model) moveEntry(by int) func(of thing) {
 			return
 		}
 		t := m.tableNamed(of.at.Table)
-		if to := entryIndex(t, of.at.Key) + by; to >= 0 && to < len(t.Entries) {
+		if to := data.EntryIndex(t.Entries, of.at.Key) + by; to >= 0 && to < len(t.Entries) {
 			_ = m.editData(data.Move{Table: t.Name, Key: of.at.Key, To: to}) // it shows the error
 		}
 	}

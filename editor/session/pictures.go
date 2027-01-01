@@ -60,9 +60,7 @@ func (s *Session) DrawThumbnail(file paths.InGame, side int) {
 func (s *Session) Pick(at api.Vec2, picked func(*protocol.Placement)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.lastPick++
-	s.picked = picked
-	s.send(protocol.Pick{ID: s.lastPick, At: at})
+	s.send(protocol.Pick{ID: s.pick.ask(picked), At: at})
 }
 
 // Measure finds out how far everything goes that the game shows. It calls measured
@@ -70,9 +68,34 @@ func (s *Session) Pick(at api.Vec2, picked func(*protocol.Placement)) {
 func (s *Session) Measure(measured func(scene.Extent)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.lastMeasure++
-	s.measured = measured
-	s.send(protocol.Measure{ID: s.lastMeasure})
+	s.send(protocol.Measure{ID: s.measure.ask(measured)})
+}
+
+// question is something that the session asks the game. Only the last one gets an answer.
+type question[T any] struct {
+	last     int     // the ID of it
+	answered func(T) // or nil if nothing waits
+}
+
+// ask notes what waits for the answer, and returns the ID for the message.
+func (q *question[T]) ask(answered func(T)) int {
+	q.last++
+	q.answered = answered
+	return q.last
+}
+
+// answer hands on what a game has said to the question with an ID, if that is still of use.
+func answer[T any](s *Session, from *game, q *question[T], id int, says T) {
+	s.mu.Lock()
+	answered := q.answered
+	wanted := s.game == from && id == q.last && answered != nil
+	if wanted {
+		q.answered = nil
+	}
+	s.mu.Unlock()
+	if wanted {
+		answered(says)
+	}
 }
 
 func (s *Session) showPicture(from *game, p protocol.Picture) {
@@ -106,30 +129,4 @@ func (s *Session) showThumbnail(from *game, t protocol.Thumbnail) {
 		s.thumbnail = protocol.DrawThumbnail{}
 	}
 	s.out.ThumbnailDrawn(t)
-}
-
-func (s *Session) answerPick(from *game, m protocol.Picked) {
-	s.mu.Lock()
-	picked := s.picked
-	wanted := s.game == from && m.ID == s.lastPick && picked != nil
-	if wanted {
-		s.picked = nil
-	}
-	s.mu.Unlock()
-	if wanted {
-		picked(m.Hit)
-	}
-}
-
-func (s *Session) answerMeasure(from *game, m protocol.Measured) {
-	s.mu.Lock()
-	measured := s.measured
-	wanted := s.game == from && m.ID == s.lastMeasure && measured != nil
-	if wanted {
-		s.measured = nil
-	}
-	s.mu.Unlock()
-	if wanted {
-		measured(m.Extent)
-	}
 }

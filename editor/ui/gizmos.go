@@ -141,7 +141,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 			shapes = m.scriptFields(c.Script)
 		}
 		for _, f := range shapes {
-			g := gizmoOf(i, f.Name, f.Gizmo, valueIn(c.Fields, f.Name))
+			g := gizmoOf(i, f.Name, f.Gizmo, data.ValueIn(c.Fields, f.Name))
 			switch {
 			case g.kind == api.NoGizmo || g.value.Kind == 0:
 			case g.kind == api.GizmoPixels || len(g.value.List) == 3:
@@ -154,7 +154,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 				}
 				all = append(all, g)
 			case !in3D: // or it would be on the picture of the entity, not in the world
-				g.measure(f.Name, shapes, func(field api.FieldName) api.Value { return valueIn(c.Fields, field) })
+				g.measure(f.Name, shapes, func(field api.FieldName) api.Value { return data.ValueIn(c.Fields, field) })
 				if g.faint = i != handled; g.faint {
 					g.change = nil
 				}
@@ -172,7 +172,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 			kind  api.Gizmo
 			field api.FieldName
 		}{{gizmoMove3D, api.PositionField}, {gizmoTurn3D, api.RotationField}, {gizmoStretch3D, api.ScaleField}} {
-			g := gizmoOf(transform3D, of.field, of.kind, valueIn(m.state.Components[transform3D].Fields, of.field))
+			g := gizmoOf(transform3D, of.field, of.kind, data.ValueIn(m.state.Components[transform3D].Fields, of.field))
 			g.step = m.snapping.of(at)
 			all = append(all, g)
 		}
@@ -186,8 +186,8 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	if !fixed {
 		fields := transformFields(m.state.Transform)
 		all = append(all,
-			gizmoOf(scene.TransformIndex, api.ScaleField, gizmoScale, valueIn(fields, api.ScaleField)),
-			gizmoOf(scene.TransformIndex, api.RotationField, gizmoRotate, valueIn(fields, api.RotationField)))
+			gizmoOf(scene.TransformIndex, api.ScaleField, gizmoScale, data.ValueIn(fields, api.ScaleField)),
+			gizmoOf(scene.TransformIndex, api.RotationField, gizmoRotate, data.ValueIn(fields, api.RotationField)))
 	}
 	return all
 }
@@ -209,7 +209,7 @@ func (g *gizmo) measure(field api.FieldName, fields []api.FieldShape, now func(f
 // entryGizmos returns those of an entry of data. Its fields and those of its blocks can
 // have one, as far as the form can change them.
 func (m *workbench) entryGizmos(t session.Table, key api.EntryKey) (all []gizmo) {
-	at := entryIndex(t, key)
+	at := data.EntryIndex(t.Entries, key)
 	if at < 0 {
 		return nil
 	}
