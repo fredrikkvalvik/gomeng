@@ -566,6 +566,8 @@ func TestLargePicturesAreSmallerWhileTheSceneMoves(t *testing.T) {
 		return wanted.Size
 	}
 	full := image.Pt(3840, 2160)
+	still := &link.(*editor).stillAfter
+	*still = time.Hour // however slow this computer is
 	require.NoError(t, conn.Send(protocol.Show{Space: full, Look: &scene.Look{Scale: 4}}))
 	assert.Equal(t, full, next(), "a single change")
 	require.NoError(t, conn.Send(protocol.Play{Playing: true}))
@@ -576,9 +578,13 @@ func TestLargePicturesAreSmallerWhileTheSceneMoves(t *testing.T) {
 	require.NoError(t, conn.Send(protocol.Play{}))
 	updateUntil(t, link, func() bool { return !link.Playing() })
 	assert.Equal(t, image.Pt(2560, 1440), next())
-	assert.Equal(t, full, next(), "sharp again when nothing moves")
 	require.NoError(t, link.Update())
 	_, wanted := link.WantsPicture()
+	assert.False(t, wanted, "it can still move again")
+	*still = time.Millisecond
+	assert.Equal(t, full, next(), "sharp again when nothing moves")
+	require.NoError(t, link.Update())
+	_, wanted = link.WantsPicture()
 	assert.False(t, wanted)
 }
 

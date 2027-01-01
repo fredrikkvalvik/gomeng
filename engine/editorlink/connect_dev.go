@@ -71,6 +71,7 @@ type editor struct {
 	stale       bool                   // the last picture may not be right any more
 	coarse      bool                   // the last picture was smaller than the space
 	pictured    time.Time              // when the last picture was sent
+	stillAfter  time.Duration          // stillTime, except in tests
 	previews    []*preview             // to show by themselves
 	thumbnail   protocol.DrawThumbnail // the one that the editor waits for, if it has a File
 	pictures    chan pictured
@@ -106,7 +107,7 @@ type pictured struct {
 func newEditor(conn *protocol.Conn, game Game) (*editor, error) {
 	e := &editor{
 		game: game, received: make(chan protocol.Message, 64), outgoing: make(chan protocol.Message, 64),
-		pictures: make(chan pictured, 64), buffers: newBuffers(),
+		pictures: make(chan pictured, 64), buffers: newBuffers(), stillAfter: stillTime,
 	}
 	if err := e.begin(conn); err != nil {
 		return nil, err
@@ -337,7 +338,7 @@ func (e *editor) placementOf(entity *scene.Entity) *protocol.Placement {
 }
 
 // still says if the scene has not just changed.
-func (e *editor) still() bool { return time.Since(e.pictured) >= stillTime }
+func (e *editor) still() bool { return time.Since(e.pictured) >= e.stillAfter }
 
 // smaller returns space, or the same shape with movingPixels if that is less.
 func smaller(space image.Point) image.Point {
