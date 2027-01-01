@@ -14,8 +14,8 @@ import (
 // same building blocks as any other window: a surface, panels and commands.
 
 // mainFeatures add themselves to the main window. Their order is that of their panels and of what
-// they have in the status bar.
-var mainFeatures = []func(*model){addLog}
+// they have in the same place of a bar.
+var mainFeatures = []func(*model){addSnapping, addLog}
 
 func (m *model) register() {
 	m.setSurface(surface{element: m.middleElement, view: m.middleView, list: treeID})
@@ -88,10 +88,10 @@ func (m *model) register() {
 	m.focusedThing, m.selectedThing = m.thingWithFocus, m.lookedAt
 	m.performOver = func(is func(command) bool) bool { return m.finder.open.Get() && m.finder.perform(is) }
 
-	// Another project. Each of these is about its own things only, so their order does not matter.
+	// Another project. Each of these is about its own things only, as are the features, so the order
+	// does not matter.
 	m.listen(m.projectOpened)
 	m.listen(m.panel.projectOpened)
-	m.listen(m.panel.snapping.projectOpened)
 	m.listen(m.shownEntry.projectOpened)
 	m.listen(m.tree.projectOpened)
 	m.listen(m.trail.projectOpened)
@@ -137,27 +137,48 @@ const (
 )
 
 func toolbar(m *model) fluidui.Element {
-	return fluidui.FlexRow(append([]fluidui.Element{
-		iconButton(playID, lucide.Play, "Play", m.play).BindVisible(m.canPlay).BindEnabled(m.running),
-		iconButton(pauseID, lucide.Pause, "Pause", m.pause).BindVisible(m.playing),
-		iconButton(stopID, lucide.Square, "Stop", m.stop).BindEnabled(m.running),
-		iconButton(runID, lucide.RotateCw, "Run the game again", m.run).BindVisible(m.stopped),
-		overlaySwitch(m),
-	}, slices.Concat(viewSwitch(m.panel), snapControls(m.panel))...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
+	return fluidui.FlexRow(slices.Concat(
+		[]fluidui.Element{
+			iconButton(playID, lucide.Play, "Play", m.play).BindVisible(m.canPlay).BindEnabled(m.running),
+			iconButton(pauseID, lucide.Pause, "Pause", m.pause).BindVisible(m.playing),
+			iconButton(stopID, lucide.Square, "Stop", m.stop).BindEnabled(m.running),
+			iconButton(runID, lucide.RotateCw, "Run the game again", m.run).BindVisible(m.stopped),
+			overlaySwitch(m),
+		},
+		viewSwitch(m.panel),
+		[]fluidui.Element{fluidui.FlexRow().Grow(1)},
+		m.inBar(toolbarEnd),
+	)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
 }
 
-// addStatus puts something in the status bar, between what the game does and the buttons for the
-// panels. Only the main window has one.
-func (m *model) addStatus(element func() fluidui.Element) {
-	m.statusItems = append(m.statusItems, element)
+// barPlace is where features put something in the bars above and below the main window. No other
+// window has those.
+type barPlace int
+
+const (
+	toolbarEnd   barPlace = iota // at the right of the toolbar
+	statusBarEnd                 // before the buttons for the panels
+)
+
+// addToBar puts elements in one of the places, after those of other features.
+func (m *model) addToBar(at barPlace, elements func() []fluidui.Element) {
+	m.bars[at] = append(m.bars[at], elements)
+}
+
+// inBar makes what features have put in a place.
+func (m *model) inBar(at barPlace) (all []fluidui.Element) {
+	for _, elements := range m.bars[at] {
+		all = append(all, elements()...)
+	}
+	return all
 }
 
 func statusBar(m *model) fluidui.Element {
-	items := []fluidui.Element{fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11).Grow(1)}
-	for _, item := range m.statusItems {
-		items = append(items, item())
-	}
-	return fluidui.FlexRow(append(items, panelButtons(m.workbench))...).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).NoShrink()
+	return fluidui.FlexRow(slices.Concat(
+		[]fluidui.Element{fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11).Grow(1)},
+		m.inBar(statusBarEnd),
+		[]fluidui.Element{panelButtons(m.workbench)},
+	)...).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).NoShrink()
 }
 
 // middleElement is what is between the panels: the scene, or a table and the sheet that is

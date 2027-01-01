@@ -23,9 +23,9 @@ const (
 // addLog adds the log to the main window: a panel, and a button for that in the status bar.
 func addLog(m *model) {
 	addLogPanel(m.workbench, m)
-	m.addStatus(func() fluidui.Element {
-		return fluidui.Button("").ID(string(logButtonID)).BindText(m.log.title).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).
-			OnClick(func() { m.panels.toggleView(logView) }).BindVisible(m.hasProject)
+	m.addToBar(statusBarEnd, func() []fluidui.Element {
+		return []fluidui.Element{fluidui.Button("").ID(string(logButtonID)).BindText(m.log.title).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).
+			OnClick(func() { m.panels.toggleView(logView) }).BindVisible(m.hasProject)}
 	})
 }
 

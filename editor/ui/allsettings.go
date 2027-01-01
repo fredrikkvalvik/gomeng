@@ -11,9 +11,7 @@ import (
 var AllSettings = slices.Concat(
 	settings.List{session.CodeCommand, updateUnfocused},
 	layoutSettings(),
-	settings.List{
-		snapOn, snapStep, snapStep3D,
-		colorWaySetting,
-	},
+	snapSettings,
+	settings.List{colorWaySetting},
 	session.Settings,
 )

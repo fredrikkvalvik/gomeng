@@ -95,8 +95,8 @@ type model struct {
 	data      *dataTable // the one in the middle
 	sheets    *sheetEditor
 
-	panelTables map[api.TableName]*dataTable // those that a panel shows; for the UI thread only
-	statusItems []func() fluidui.Element     // see addStatus
+	panelTables map[api.TableName]*dataTable            // those that a panel shows; for the UI thread only
+	bars        map[barPlace][]func() []fluidui.Element // see addToBar
 
 	// The mu of the workbench guards these, and what the scene view keeps about the same entity.
 	state    *protocol.EntityState // what the rows show while no table is open
@@ -119,6 +119,7 @@ func newModel() *model {
 		outside:     fluidui.NewProperty(false),
 		search:      fluidui.NewProperty(""),
 		panelTables: map[api.TableName]*dataTable{},
+		bars:        map[barPlace][]func() []fluidui.Element{},
 	}
 	m.thumbnails = newThumbnails(func() {
 		for _, w := range m.workbenches() {

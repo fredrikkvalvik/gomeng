@@ -21,7 +21,18 @@ var (
 
 	// chosenStep is snapStep, but 0 if nobody has chosen: the start depends on the game.
 	chosenStep = snapStep.Starting(0)
+
+	snapSettings = settings.List{snapOn, snapStep, snapStep3D}
 )
+
+// addSnapping adds the steps to the main window, and the controls for them to the toolbar. The scene
+// asks them where things stop.
+func addSnapping(m *model) {
+	s := newSnapping()
+	m.panel.snapping = s
+	m.addToBar(toolbarEnd, func() []fluidui.Element { return snapControls(s, m.panel) })
+	m.listen(s.projectOpened)
+}
 
 // snapping is where things stop while the user drags them: at every step, if it is on.
 type snapping struct {
@@ -109,13 +120,6 @@ func (s *snapping) in(in3D bool) float64 {
 	return s.step.size.Get()
 }
 
-// pictured shows what the scene looks like, on any goroutine.
-func (p *scenePanel) pictured(picture protocol.Picture) {
-	p.snapping.measure(picture.Unit)
-	p.take(picture)
-	p.hasPicture.Set(true)
-}
-
 // of returns the step for the position of something that is there already: the one of the view
 // that it is seen in, and in pixels if it is fixed to the screen.
 func (s *snapping) of(at *protocol.Placement) float64 {
@@ -145,9 +149,8 @@ func onStep(now, was, step float64) float64 {
 
 const snapID elementID = "snap"
 
-// snapControls are in the toolbar. The step is that of what the user sees: 2D or 3D.
-func snapControls(p *scenePanel) []fluidui.Element {
-	s := p.snapping
+// snapControls are in the toolbar. The step is that of what the user sees in the scene: 2D or 3D.
+func snapControls(s *snapping, p *scenePanel) []fluidui.Element {
 	in3D := fluidui.Computed2(p.has3D, p.ownEye, func(some, own bool) bool { return some && own })
 	field := func(id elementID, name string, step *typedStep, shown fluidui.Ref[bool]) fluidui.Element {
 		input := fluidui.Input().ID(string(id)).AccessibleName(name).WithTooltip(name).WithTooltipOptions(tips).BindValue(step.text).Width(fluidui.Px(52)).Height(fluidui.Px(rowHeight))
@@ -167,7 +170,6 @@ func snapControls(p *scenePanel) []fluidui.Element {
 		}).BindVisible(shown)
 	}
 	return []fluidui.Element{
-		fluidui.FlexRow().Grow(1),
 		fluidui.Text("Snap").Muted(),
 		fluidui.Switch().ID(string(snapID)).AccessibleName("Snap to steps").WithTooltip("Places stop at every step").WithTooltipOptions(tips).BindChecked(s.on).OnChange(func(bool) { s.save() }),
 		field(snapID+"-step", "Step", s.step, fluidui.Computed(in3D, func(in3D bool) bool { return !in3D })),

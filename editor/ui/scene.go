@@ -31,7 +31,7 @@ type scenePanel struct {
 
 	hasPicture *fluidui.Property[bool] // also an old one, of a game that has ended
 
-	snapping  *snapping
+	snapping  *snapping               // see addSnapping
 	has3D     fluidui.Ref[bool]       // something of the scene is in the 3D world
 	ownEye    *fluidui.Property[bool] // the user looks at that with an eye of their own
 	ownView3D fluidui.Ref[bool]       // that is so now: never while the game plays
@@ -71,7 +71,7 @@ type press struct {
 func newScenePanel(m *model) *scenePanel {
 	p := &scenePanel{
 		m: m, views: map[paths.InGame]*sceneView{}, hasPicture: fluidui.NewProperty(false),
-		snapping: newSnapping(), ownEye: fluidui.NewProperty(true), has3D: fluidui.Computed(m.entities, in3D),
+		ownEye: fluidui.NewProperty(true), has3D: fluidui.Computed(m.entities, in3D),
 		handledHeader: fluidui.NewProperty(noElement), brushText: fluidui.NewProperty(""),
 	}
 	both := func(a, b bool) bool { return a && b }
@@ -145,6 +145,13 @@ func (p *scenePanel) element() fluidui.Element {
 	column := p.controls.around(picture, p.pointer, p.ownView3D, p.m.running)
 	p.takeDrops(column.Widget)
 	return column
+}
+
+// pictured shows what the scene looks like, on any goroutine.
+func (p *scenePanel) pictured(picture protocol.Picture) {
+	p.snapping.measure(picture.Unit)
+	p.take(picture)
+	p.hasPicture.Set(true)
 }
 
 func (p *scenePanel) projectOpened(ProjectOpened) error {
