@@ -563,5 +563,5 @@ func moveTo(entity api.EntityID, position api.Vec2) scene.Edit {
 	if err != nil {
 		panic(err) // only for types that cannot be a value
 	}
-	return scene.SetField{Entity: entity, Component: scene.TransformIndex, Field: scene.PositionField, Value: v}
+	return scene.SetField{Entity: entity, Component: scene.TransformIndex, Field: api.PositionField, Value: v}
 }

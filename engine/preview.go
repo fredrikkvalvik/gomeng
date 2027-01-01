@@ -219,7 +219,7 @@ func (p *previewer) changed(real *game, was editorlink.Preview, stored bool) boo
 }
 
 // tell sets a field of the script of the preview.
-func (p *previewer) tell(field string, to any) {
+func (p *previewer) tell(field api.FieldName, to any) {
 	e := p.entity()
 	if e == nil {
 		return
@@ -333,7 +333,7 @@ func lookOf(w *world) scene.Document {
 
 // document returns the scene that shows the entry.
 func (p *previewer) document() (scene.Document, error) {
-	text := func(name, s string) api.Field {
+	text := func(name api.FieldName, s string) api.Field {
 		return api.Field{Name: name, Value: api.Value{Kind: api.KindString, String: s}}
 	}
 	p.middle = scene.NewID()
@@ -426,7 +426,7 @@ func (p *previewer) read() {
 	if err == nil {
 		p.script = previewScript{}
 		err = value.Into(api.Value{Kind: api.KindStruct, Fields: slices.DeleteFunc(fields, func(f api.Field) bool {
-			return !slices.Contains([]string{"Handles", "Follows", "Repeats", "Spawned", "Selects", "Over", "Around", "Dark"}, f.Name)
+			return !slices.Contains([]api.FieldName{"Handles", "Follows", "Repeats", "Spawned", "Selects", "Over", "Around", "Dark"}, f.Name)
 		})}, &p.script)
 		p.game.dark, p.picture.black = p.script.Dark, p.script.Dark
 	}

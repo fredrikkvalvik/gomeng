@@ -104,7 +104,7 @@ func Decode(table string, file []byte) ([]api.DataEntry, error) {
 		if t.Err != nil {
 			return nil, fmt.Errorf("entry %d %q: %w", i+1, e.Key, t.Err)
 		}
-		place := func(f api.Field) int { return slices.Index(names[i], f.Name) }
+		place := func(f api.Field) int { return slices.Index(names[i], string(f.Name)) }
 		slices.SortStableFunc(fields, func(a, b api.Field) int { return place(a) - place(b) })
 		e.Fields = renamed(fields, toml.UpperFirst)
 		entries = append(entries, e)
@@ -134,7 +134,7 @@ func Encode(table string, entries []api.DataEntry) []byte {
 
 // renamed gives fields, also those in structs, the names that they have in files,
 // or in Go.
-func renamed(fields []api.Field, name func(string) string) []api.Field {
+func renamed(fields []api.Field, name func(api.FieldName) api.FieldName) []api.Field {
 	var inside func(v api.Value) api.Value
 	inside = func(v api.Value) api.Value {
 		v.Fields = renamed(v.Fields, name)

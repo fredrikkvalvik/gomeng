@@ -33,8 +33,8 @@ const TransformIndex = -1
 // SetField changes one field of an entity.
 type SetField struct {
 	Entity    api.EntityID
-	Component int       // index in Entity.Components, or TransformIndex
-	Field     FieldName // for a Script component, a field of the script itself
+	Component int           // index in Entity.Components, or TransformIndex
+	Field     api.FieldName // for a Script component, a field of the script itself
 	// Value is the new value. One without a kind is for what counts if nobody has set the
 	// field: the default of the script, or what a new component has.
 	Value api.Value
@@ -105,10 +105,10 @@ func (s *Scene) find(id api.EntityID) (*Entity, error) {
 // set returns the old value.
 func (e *Entity) set(edit SetField, types *Catalogue) (old api.Value, err error) {
 	if edit.Component == TransformIndex {
-		if by := e.PlacedBy(); by != "" && edit.Field == PositionField {
+		if by := e.PlacedBy(); by != "" && edit.Field == api.PositionField {
 			return old, fmt.Errorf("it cannot be moved, because %s places it", by)
 		}
-		if e.Is3D() && (edit.Field == RotationField || edit.Field == ScaleField) {
+		if e.Is3D() && (edit.Field == api.RotationField || edit.Field == api.ScaleField) {
 			return old, fmt.Errorf("its %s in 2D does not count: change that of its Transform3D", edit.Field)
 		}
 		return replace(&e.Transform, edit)
@@ -149,11 +149,11 @@ func replace(data any, edit SetField) (old api.Value, err error) {
 		return old, err
 	}
 	old = find(fields, edit.Field)
-	return old, value.SetField(data, string(edit.Field), edit.Over(old))
+	return old, value.SetField(data, edit.Field, edit.Over(old))
 }
 
 // find returns the value of a field, or one without a kind.
-func find(fields []api.Field, name FieldName) api.Value {
+func find(fields []api.Field, name api.FieldName) api.Value {
 	if i := indexOf(fields, name); i >= 0 {
 		return fields[i].Value
 	}
@@ -161,14 +161,14 @@ func find(fields []api.Field, name FieldName) api.Value {
 }
 
 // indexOf returns where a field is, or -1.
-func indexOf(fields []api.Field, name FieldName) int {
-	return slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == string(name) })
+func indexOf(fields []api.Field, name api.FieldName) int {
+	return slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name })
 }
 
 // setField returns fields with one of them changed, added or, for a value
 // without a kind, removed. It leaves the slice it is given alone, because that
 // may be shared.
-func setField(fields []api.Field, name FieldName, v api.Value) []api.Field {
+func setField(fields []api.Field, name api.FieldName, v api.Value) []api.Field {
 	fields = slices.Clone(fields)
 	i := indexOf(fields, name)
 	switch {
@@ -177,7 +177,7 @@ func setField(fields []api.Field, name FieldName, v api.Value) []api.Field {
 	case i >= 0:
 		fields[i].Value = v
 	case v.Kind != 0:
-		fields = append(fields, api.Field{Name: string(name), Value: v})
+		fields = append(fields, api.Field{Name: name, Value: v})
 	}
 	return fields
 }

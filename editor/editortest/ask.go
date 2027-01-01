@@ -45,19 +45,19 @@ func (r *run) valueOf(c *scene.Component, field string) (any, bool) {
 		return plain(valueIn(fields, field)), hasField(fields, field)
 	}
 	fields, _ := c.Fields()
-	if of := reflect.ValueOf(c.Data).Elem().FieldByNameFunc(func(name string) bool { return isField(name, field) }); of.IsValid() && of.Kind() == reflect.Slice {
+	if of := reflect.ValueOf(c.Data).Elem().FieldByNameFunc(func(name string) bool { return isField(api.NewFieldName(name), field) }); of.IsValid() && of.Kind() == reflect.Slice {
 		return of.Interface(), true
 	}
 	return plain(valueIn(fields, field)), hasField(fields, field)
 }
 
-func hasField(fields []api.Field, name string) bool {
-	return slices.ContainsFunc(fields, func(f api.Field) bool { return isField(f.Name, name) })
+func hasField(fields []api.Field, shown string) bool {
+	return slices.ContainsFunc(fields, func(f api.Field) bool { return isField(f.Name, shown) })
 }
 
 // isField says if the user reads the name of a field as this: "Size over Life" is SizeOverLife.
-func isField(name, shown string) bool {
-	return strings.EqualFold(name, strings.ReplaceAll(shown, " ", ""))
+func isField(name api.FieldName, shown string) bool {
+	return strings.EqualFold(string(name), strings.ReplaceAll(shown, " ", ""))
 }
 
 // Playing says if the game plays, or is paused.

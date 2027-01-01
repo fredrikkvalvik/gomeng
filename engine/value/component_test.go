@@ -26,12 +26,12 @@ func TestComponentFields(t *testing.T) {
 	}
 	fields, err := ComponentFields(reflect.TypeFor[sail]())
 	require.NoError(t, err)
-	limits := map[string]*api.Limits{}
+	limits := map[api.FieldName]*api.Limits{}
 	for _, f := range fields {
 		limits[f.Name] = f.Limits
 	}
 	none := math.Inf(1)
-	assert.Equal(t, map[string]*api.Limits{
+	assert.Equal(t, map[api.FieldName]*api.Limits{
 		"Way": nil, "Sound": nil, "Sheet": nil, "Torn": nil,
 		"Size":   {Least: 0.5, Most: 2},
 		"Weight": {Most: none, Above: true},

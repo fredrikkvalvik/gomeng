@@ -57,7 +57,7 @@ func (m *memory) get(name string, start any) any {
 // take gives it the value that the editor has.
 func (r *remembered) take(kept []api.Field) {
 	for _, k := range kept {
-		if k.Name != r.name {
+		if string(k.Name) != r.name {
 			continue
 		}
 		if value.Into(k.Value, r.v) != nil {
@@ -86,7 +86,7 @@ func (m *memory) changed() (all []api.Field, err error) {
 			return nil, fmt.Errorf("remember %q: %w", r.name, err)
 		}
 		if !reflect.DeepEqual(now, r.was) {
-			all = append(all, api.Field{Name: r.name, Value: now})
+			all = append(all, api.Field{Name: api.NewFieldName(r.name), Value: now})
 		}
 	}
 	return all, nil

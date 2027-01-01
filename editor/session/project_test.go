@@ -106,7 +106,7 @@ func TestTheRealGame(t *testing.T) {
 	}
 
 	// What the code says comes from the example and from the engine, wherever Go has them.
-	said := func(v View, script, field string) string {
+	said := func(v View, script string, field api.FieldName) string {
 		for _, s := range v.Types.Scripts {
 			for _, f := range s.Fields {
 				if s.Name == script && f.Name == field {
@@ -125,7 +125,7 @@ func TestTheRealGame(t *testing.T) {
 	assert.NotEmpty(t, view.Comments.OfType(view.Types.Scripts[at].In))
 
 	// A slow script on a small circle, so that starting over would show.
-	for field, number := range map[scene.FieldName]float64{"Speed": 0.01, "Radius": 50} {
+	for field, number := range map[api.FieldName]float64{"Speed": 0.01, "Radius": 50} {
 		require.NoError(t, session.Edit(scene.SetField{Entity: id, Component: moverIndex(t, v), Field: field, Value: float(number)}))
 	}
 	session.SetPlaying(true)
@@ -201,7 +201,7 @@ func TestTheRealGame(t *testing.T) {
 	added, err := session.Add(New{Parent: id})
 	require.NoError(t, err)
 	session.Select(added)
-	text := func(name, s string) []api.Field {
+	text := func(name api.FieldName, s string) []api.Field {
 		return []api.Field{{Name: name, Value: api.Value{Kind: api.KindString, String: s}}}
 	}
 	for i, c := range []scene.ComponentData{

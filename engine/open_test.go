@@ -28,7 +28,7 @@ func (h *hand) plays(x, y, scrolled float64, keys ...api.Key) {
 	h.g.play(1./60, pointing{at: api.Vec2{X: x, Y: y}, outside: x < 0}, now)
 }
 
-func (h *hand) seen(id api.EntityID, name string, target any) {
+func (h *hand) seen(id api.EntityID, name api.FieldName, target any) {
 	h.t.Helper()
 	require.NoError(h.t, value.Into(field(h.t, h.g, h.g.Entity(id), name), target))
 }
@@ -98,7 +98,7 @@ func TestPointer(t *testing.T) {
 	look := func() {
 		t.Helper()
 		require.Empty(t, h.g.ScriptProblem())
-		for name, target := range map[string]any{"Mouse": &at, "Inside": &inside, "Over": &over, "Above": &above, "There": &there, "Keys": &keys, "Scrolled": &scrolled} {
+		for name, target := range map[api.FieldName]any{"Mouse": &at, "Inside": &inside, "Over": &over, "Above": &above, "There": &there, "Keys": &keys, "Scrolled": &scrolled} {
 			h.seen("looker", name, target)
 		}
 	}

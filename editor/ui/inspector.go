@@ -70,7 +70,7 @@ type row struct {
 	at       int                    // the place of a blockRow
 	inside   bool                   // it belongs to a block
 	open     bool                   // for a curveRow: the large picture is there; for a toolRow: its controls are; for a toolSelectRow: it is selected
-	of       string                 // the field that a toolRow is for, if it is for one
+	of       api.FieldName          // the field that a toolRow is for, if it is for one
 	tool     string                 // which one a toolRow is, or has a toolButtonRow, a toolMenuRow, a toolSelectRow or a sectionRow
 	control  string                 // the ID of a button, a menu or a section of that, or what a toolSelectRow selects
 	low      float64                // where the slider of a number begins and ends; without one, both are 0
@@ -503,7 +503,7 @@ func format(v api.Value) string {
 	case api.KindStruct:
 		parts := make([]string, len(v.Fields))
 		for i, f := range v.Fields {
-			parts[i] = f.Name + ": " + format(f.Value)
+			parts[i] = string(f.Name) + ": " + format(f.Value)
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
 	}

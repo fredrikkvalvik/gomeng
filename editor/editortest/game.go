@@ -75,8 +75,8 @@ type run struct {
 	begun       int                          // how often one of them has begun
 	handles     []api.PreviewHandle          // in every preview
 	playing     bool
-	shown       []string       // the fields that a drag has shown other values of
-	look        api.ToolAnswer // what the tool that was used last looks like
+	shown       []api.FieldName // the fields that a drag has shown other values of
+	look        api.ToolAnswer  // what the tool that was used last looks like
 	toolsUsed   int
 	others      []beside
 	current     string          // the scene that the game has gone to, if that is not the open one
@@ -245,7 +245,7 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		r.selected = m.Entity
 	case protocol.Change:
 		if set, ok := m.Edit.(scene.SetField); ok && m.ID == 0 {
-			r.shown = append(r.shown, string(set.Field))
+			r.shown = append(r.shown, set.Field)
 		}
 		if err := g.apply(r, m.Edit); err != nil {
 			return []protocol.Message{protocol.Refused{ID: m.ID, Reason: err.Error()}}
@@ -469,14 +469,14 @@ func (r *run) setInScript(set scene.SetField) error {
 		}
 		set.Value = valueIn(fields, field)
 	}
-	if err := r.host.SetField(id, field, set.Value); err != nil {
+	if err := r.host.SetField(id, set.Field, set.Value); err != nil {
 		return fmt.Errorf("entity %s: %w", e, err)
 	}
 	return nil
 }
 
-func valueIn(fields []api.Field, name string) api.Value {
-	if at := slices.IndexFunc(fields, func(f api.Field) bool { return isField(f.Name, name) }); at >= 0 {
+func valueIn(fields []api.Field, shown string) api.Value {
+	if at := slices.IndexFunc(fields, func(f api.Field) bool { return isField(f.Name, shown) }); at >= 0 {
 		return fields[at].Value
 	}
 	return api.Value{}

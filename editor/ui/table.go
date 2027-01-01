@@ -27,14 +27,14 @@ type dataTable struct {
 func newDataTable(m *model, id string, name *fluidui.Property[string]) *dataTable {
 	d := &dataTable{m: m, name: name, opened: fluidui.Computed2(m.tables, name, tableIn), entryGrid: &entryGrid{
 		m: m.workbench, id: id, entry: fluidui.NewProperty(""), keyTitle: "Key", keyWidth: 90,
-		change: func(key, field string, v api.Value) error {
+		change: func(key string, field api.FieldName, v api.Value) error {
 			return m.editData(data.SetField{Table: name.Get(), Key: key, Field: field, Value: v})
 		},
 		rename: func(key, to string) error { return m.renameEntry(name.Get(), key, to) },
 		choose: func(key string) { m.lookAt(name.Get(), key) },
 		about:  func(key string) thing { return m.entryOf(name.Get(), key) },
-		place: func(key, field string) (session.Place, []string) {
-			return session.Place{Table: name.Get(), Key: key}, []string{field}
+		place: func(key string, field api.FieldName) (session.Place, []string) {
+			return session.Place{Table: name.Get(), Key: key}, []string{string(field)}
 		},
 		widths: map[string][]fluidui.DataGridColumnLayout{},
 	}}

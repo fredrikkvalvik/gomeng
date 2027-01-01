@@ -92,3 +92,25 @@ func MustComponentName(text string) ComponentName {
 
 // IsSet says if it is the name of any component.
 func (n ComponentName) IsSet() bool { return n != NoComponent }
+
+// FieldName is the name of a Field: that of a field of a struct, as it is in Go, or a key of a
+// map. In files, those of structs begin with a small letter.
+type FieldName string
+
+// NoField is for when no field is meant.
+const NoField FieldName = ""
+
+// The fields that the engine and the editor treat in their own way.
+const (
+	PositionField FieldName = "Position" // of a Transform and a Transform3D, like the next two
+	RotationField FieldName = "Rotation"
+	ScaleField    FieldName = "Scale"
+	NameField     FieldName = "Name" // of a Script; it also stands for the name of an entity
+)
+
+// NewFieldName returns the name in a text. Any text can be the key of a map, so only a struct
+// knows if it has such a field.
+func NewFieldName(text string) FieldName { return FieldName(text) }
+
+// IsSet says if it is the name of any field.
+func (n FieldName) IsSet() bool { return n != NoField }

@@ -245,7 +245,7 @@ func (s *Stage) Selected() (api.Entity, bool) {
 
 // Field puts a field of a script on an entity, as it is now, in what target
 // points to.
-func (s *Stage) Field(id api.EntityID, field string, target any) error {
+func (s *Stage) Field(id api.EntityID, field api.FieldName, target any) error {
 	e := s.g.Entity(id)
 	if e == nil {
 		return fmt.Errorf("there is no entity %s", id)
@@ -268,7 +268,7 @@ func (s *Stage) Field(id api.EntityID, field string, target any) error {
 }
 
 // SetField changes a field of a script on an entity.
-func (s *Stage) SetField(id api.EntityID, field string, to any) error {
+func (s *Stage) SetField(id api.EntityID, field api.FieldName, to any) error {
 	e := s.g.Entity(id)
 	if e == nil {
 		return fmt.Errorf("there is no entity %s", id)
@@ -287,7 +287,7 @@ func (s *Stage) SetField(id api.EntityID, field string, to any) error {
 		}
 		for _, f := range fields {
 			if f.Name == field {
-				_, err := s.g.setScriptField(s.g.worldOf(id), scene.SetField{Entity: id, Component: i, Field: scene.FieldName(field), Value: v})
+				_, err := s.g.setScriptField(s.g.worldOf(id), scene.SetField{Entity: id, Component: i, Field: field, Value: v})
 				return err
 			}
 		}

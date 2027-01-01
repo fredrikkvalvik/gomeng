@@ -110,7 +110,7 @@ func talkTo(t *testing.T, from session.Launcher, dir string) (all []answer) {
 	square := loaded.Entities()[0]
 	const sprite, mover = 0, 1
 	entity := square.ID()
-	set := func(component int, field scene.FieldName, v any) protocol.Change {
+	set := func(component int, field api.FieldName, v any) protocol.Change {
 		to := api.Value{}
 		if v != nil {
 			to, err = value.Of(v)

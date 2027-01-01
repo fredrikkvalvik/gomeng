@@ -16,7 +16,7 @@ func (s *Shapes) described(of reflect.Type, in string, f reflect.StructField, sh
 	if err != nil {
 		s.Problems = append(s.Problems, fmt.Sprintf("%s.%s: %v", of.Name(), f.Name, err))
 	}
-	return api.FieldShape{Name: f.Name, In: in, Shape: shape, Gizmo: s.gizmoOf(of, f, shape), Around: s.aroundOf(of, f), Optional: s.isOptional(of, f, shape), Limits: limits}
+	return api.FieldShape{Name: api.NewFieldName(f.Name), In: in, Shape: shape, Gizmo: s.gizmoOf(of, f, shape), Around: s.aroundOf(of, f), Optional: s.isOptional(of, f, shape), Limits: limits}
 }
 
 // limitsOf reads the tags that say between which values a number can be: least, above, most
@@ -87,10 +87,10 @@ func Numbers(v api.Value) (numbers []float64) {
 }
 
 // aroundOf returns the field that a size is around, or notes why it cannot be around it.
-func (s *Shapes) aroundOf(of reflect.Type, f reflect.StructField) string {
+func (s *Shapes) aroundOf(of reflect.Type, f reflect.StructField) api.FieldName {
 	around, tagged := f.Tag.Lookup("around")
 	if !tagged {
-		return ""
+		return api.NoField
 	}
 	middle, ok := of.FieldByName(around)
 	switch {
@@ -99,9 +99,9 @@ func (s *Shapes) aroundOf(of reflect.Type, f reflect.StructField) string {
 	case !ok || middle.Type != f.Type || around == f.Name:
 		s.Problems = append(s.Problems, fmt.Sprintf("%s.%s: the tag around must name another Vec2, not %q", of.Name(), f.Name, around))
 	default:
-		return around
+		return api.NewFieldName(around)
 	}
-	return ""
+	return api.NoField
 }
 
 // isOptional says if the tag of a field allows a reference to be empty, or notes why it

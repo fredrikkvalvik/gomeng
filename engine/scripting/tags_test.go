@@ -15,11 +15,12 @@ func TestGizmoTags(t *testing.T) {
 	got := map[string]string{}
 	note := func(of string, fields []api.FieldShape) {
 		for _, f := range fields {
+			path := of + "." + string(f.Name)
 			if f.Gizmo != "" {
-				got[of+"."+f.Name] = f.Gizmo
+				got[path] = f.Gizmo
 			}
 			if f.Shape.Kind == api.KindStruct {
-				got[of+"."+f.Name+".Deep"] = types.Structs[f.Shape.Struct].Fields[0].Gizmo
+				got[path+".Deep"] = types.Structs[f.Shape.Struct].Fields[0].Gizmo
 			}
 		}
 	}
@@ -63,7 +64,7 @@ func TestGizmoTags(t *testing.T) {
 func TestFieldsSayWhichStructTheyAreIn(t *testing.T) {
 	types, err := newHost(t).Types()
 	require.NoError(t, err)
-	in := func(at int, field string) string {
+	in := func(at int, field api.FieldName) string {
 		for _, f := range types.Structs[at].Fields {
 			if f.Name == field {
 				return f.In
@@ -92,11 +93,12 @@ func TestFilesByType(t *testing.T) {
 	got := map[string]string{}
 	note := func(of string, fields []api.FieldShape) {
 		for _, f := range fields {
+			path := of + "." + string(f.Name)
 			if f.Shape.Refers.IsFile() {
-				got[of+"."+f.Name] = f.Shape.Refers.What
+				got[path] = f.Shape.Refers.What
 			}
 			if f.Shape.Item != nil && f.Shape.Item.Refers.IsFile() {
-				got[of+"."+f.Name+"[]"] = f.Shape.Item.Refers.What
+				got[path+"[]"] = f.Shape.Item.Refers.What
 			}
 		}
 	}

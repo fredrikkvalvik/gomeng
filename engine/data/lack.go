@@ -49,8 +49,8 @@ func Lacks(types api.Types, known []api.FieldShape, fields, fresh []api.Field, h
 			}
 		case s.Shape.Kind == api.KindStruct:
 			for _, f := range s.Fields(types) {
-				inner, _ := s.step(types, f.Name)
-				look(inner, append(slices.Clone(path), f.Name))
+				inner, _ := s.step(types, string(f.Name))
+				look(inner, append(slices.Clone(path), string(f.Name)))
 			}
 		case s.Shape.Refers != (api.RefKind{}) && now.Kind == s.Shape.Kind: // Check has those of another one
 			to := Target{Kind: s.Shape.Refers, Name: now.String}

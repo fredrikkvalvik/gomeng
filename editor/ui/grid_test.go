@@ -15,7 +15,7 @@ import (
 // animation that plays.
 
 func TestCellsWithProblems(t *testing.T) {
-	g := &entryGrid{columns: []fluidui.DataGridColumn{{ID: keyColumn}, {ID: "Levels"}}, shown: session.Table{Problems: []data.Problem{
+	g := &entryGrid{columns: []fluidui.DataGridColumn{{ID: string(keyColumn)}, {ID: "Levels"}}, shown: session.Table{Problems: []data.Problem{
 		{Table: "towers", Key: "archer", Path: []string{"Levels", "item 1", "Cost"}},
 		{Table: "towers", Key: "wall", Text: "there is no field Color"},
 	}}}

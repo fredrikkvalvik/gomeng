@@ -22,7 +22,7 @@ func TestNamesAreThoseInGo(t *testing.T) {
 	for _, of := range []any{&Transform{}, &Transform3D{}} {
 		fields, err := value.Fields(of)
 		require.NoError(t, err)
-		for _, name := range []FieldName{PositionField, RotationField, ScaleField} {
+		for _, name := range []api.FieldName{api.PositionField, api.RotationField, api.ScaleField} {
 			assert.GreaterOrEqual(t, indexOf(fields, name), 0, "%T has no %s", of, name)
 		}
 	}

@@ -55,7 +55,9 @@ func TestSpots(t *testing.T) {
 		assert.False(t, ok, path)
 	}
 
-	changed := func(v api.Value, path ...string) api.Value { return fieldIn(s.With(types, path, v).Fields, path[0]) }
+	changed := func(v api.Value, path ...string) api.Value {
+		return fieldIn(s.With(types, path, v).Fields, api.FieldName(path[0]))
+	}
 	assert.Equal(t, list(of(api.Field{Name: "Damage", Value: whole(1)}, api.Field{Name: "Waits", Value: list(whole(2))})),
 		changed(list(whole(2)), "Levels", "0", "Waits"), "what it starts with goes into the file, as the list says all")
 	assert.Equal(t, of(api.Field{Name: "Waits", Value: list(whole(5), whole(9))}), changed(whole(9), "First", "Waits", "1"),

@@ -61,9 +61,9 @@ func (r Rename) apply(s *Scene) (undo Edit, err error) {
 	if err != nil {
 		return nil, err
 	}
-	undo = Rename{Entity: r.Entity, Name: EntityName(e.Name), Follow: !e.IsOwn(TransformIndex, NameField)}
+	undo = Rename{Entity: r.Entity, Name: EntityName(e.Name), Follow: !e.IsOwn(TransformIndex, api.NameField)}
 	e.Name = string(r.Name)
-	e.setOwn(TransformIndex, NameField, !r.Follow)
+	e.setOwn(TransformIndex, api.NameField, !r.Follow)
 	return undo, nil
 }
 
@@ -198,10 +198,10 @@ func (m MoveEntity) apply(s *Scene) (undo Edit, err error) {
 		e.placed = m.Link.clone()
 	case e.placed != nil: // it looks as before, so its size can have become its own
 		if e.Transform.Scale != before.Transform.Scale {
-			e.setOwn(TransformIndex, ScaleField, true)
+			e.setOwn(TransformIndex, api.ScaleField, true)
 		}
 		if in3D != nil && in3D.Scale != before.Transform3D.Scale {
-			e.setOwn(slices.IndexFunc(e.Components, func(c *Component) bool { return c.Data == in3D }), ScaleField, true)
+			e.setOwn(slices.IndexFunc(e.Components, func(c *Component) bool { return c.Data == in3D }), api.ScaleField, true)
 		}
 	}
 	s.entities = entities
@@ -277,7 +277,7 @@ func (s *Scene) Duplicate(entity api.EntityID) (add AddEntities, id api.EntityID
 		if err != nil {
 			return add, id, err
 		}
-		if member == e && e.IsOwn(TransformIndex, NameField) { // or else it has the name of its template
+		if member == e && e.IsOwn(TransformIndex, api.NameField) { // or else it has the name of its template
 			data.Name += " copy"
 		}
 		add.Entities = append(add.Entities, data)

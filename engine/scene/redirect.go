@@ -115,7 +115,7 @@ func (c ComponentData) settable() []api.Field {
 }
 
 // with returns the component with another value in one of those fields.
-func (c ComponentData) with(field FieldName, v api.Value) ComponentData {
+func (c ComponentData) with(field api.FieldName, v api.Value) ComponentData {
 	if c.Type == api.ScriptComponent {
 		field, v = "Fields", api.Value{Kind: api.KindStruct, Fields: setField(c.settable(), field, v)}
 	}

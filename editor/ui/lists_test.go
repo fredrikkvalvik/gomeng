@@ -48,7 +48,7 @@ func deep(v api.Value) any {
 	}
 	all := map[string]any{}
 	for _, f := range v.Fields {
-		all[f.Name] = deep(f.Value)
+		all[string(f.Name)] = deep(f.Value)
 	}
 	return all
 }

@@ -106,7 +106,7 @@ func (e *EntityData) SetPosition3D(place api.Vec3) {
 		for _, part := range []float64{place.X, place.Y, place.Z} {
 			at.List = append(at.List, api.Value{Kind: api.KindFloat, Float: part})
 		}
-		e.Components[i].Fields = setField(c.Fields, PositionField, at)
+		e.Components[i].Fields = setField(c.Fields, api.PositionField, at)
 	}
 }
 

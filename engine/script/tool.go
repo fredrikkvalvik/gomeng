@@ -236,7 +236,7 @@ func (t *Tool) did(kind api.ToolActKind, id string) ([]Vec3, bool) {
 // kept returns what the user has set a control to, or start.
 func (t *Tool) kept(label string, start api.Value) api.Value {
 	for _, k := range t.call.Kept {
-		if k.Name == t.group+label && k.Value.Kind == start.Kind {
+		if string(k.Name) == t.group+label && k.Value.Kind == start.Kind {
 			return k.Value
 		}
 	}

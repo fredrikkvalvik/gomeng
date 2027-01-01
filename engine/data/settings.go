@@ -95,7 +95,7 @@ func decodeSettings(root *toml.Table) ([]api.DataEntry, error) {
 	fields = renamed(fields, toml.UpperFirst)
 	place := func(f api.Field) int {
 		settings := reflect.TypeFor[api.GameSettings]()
-		if known, ok := settings.FieldByName(f.Name); ok {
+		if known, ok := settings.FieldByName(string(f.Name)); ok {
 			return known.Index[0]
 		}
 		return settings.NumField()

@@ -96,7 +96,7 @@ type workbench struct {
 
 	visit     func(at session.Place)                                 // goes where something is
 	rename    func(table, key, to string) error                      // nil if entries keep their key here
-	elsewhere func(table, field string) bool                         // the window has an editor of its own for a field of the selected entry; nil if it never has
+	elsewhere func(table string, field api.FieldName) bool           // the window has an editor of its own for a field of the selected entry; nil if it never has
 	onHeader  func(header row) bool                                  // hears a click on a header, and says if that has chosen something; can be nil
 	focused   func(id string)                                        // hears what gets the focus; can be nil
 	others    func() []row                                           // what the inspector shows while no table is open; called with mu held

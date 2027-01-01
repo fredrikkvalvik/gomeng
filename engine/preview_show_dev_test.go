@@ -35,7 +35,7 @@ func openBoard(t *testing.T) *board {
 	return &board{t, g, v, g.previews.of(0)}
 }
 
-func (b *board) edit(field string, to any) data.Edit {
+func (b *board) edit(field api.FieldName, to any) data.Edit {
 	b.t.Helper()
 	v, err := value.Of(to)
 	require.NoError(b.t, err)
@@ -43,7 +43,7 @@ func (b *board) edit(field string, to any) data.Edit {
 }
 
 // store changes the entry, as an edit in the editor does.
-func (b *board) store(field string, to any) {
+func (b *board) store(field api.FieldName, to any) {
 	b.t.Helper()
 	require.NoError(b.t, b.g.EditData(b.edit(field, to)))
 	b.change(func(w *editorlink.Preview) { w.Data++ })

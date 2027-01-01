@@ -323,13 +323,13 @@ func (g *Game) Selected() string {
 
 // Field puts an exported field of a script on an entity in what target points
 // to.
-func (g *Game) Field(e script.Entity, field string, target any) {
+func (g *Game) Field(e script.Entity, field api.FieldName, target any) {
 	g.t.Helper()
 	check(g.t, g.stage.Field(e.Ref().ID(), field, target))
 }
 
 // SetField changes an exported field of a script on an entity.
-func (g *Game) SetField(e script.Entity, field string, to any) {
+func (g *Game) SetField(e script.Entity, field api.FieldName, to any) {
 	g.t.Helper()
 	check(g.t, g.stage.SetField(e.Ref().ID(), field, to))
 }

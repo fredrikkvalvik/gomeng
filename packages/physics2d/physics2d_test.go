@@ -62,7 +62,7 @@ func (y yard) heard(e script.Entity) (touched, parted []string) {
 	for _, e := range y.Entities() {
 		y.known[e.Ref()] = y.Name(e)
 	}
-	named := func(field string) (names []string) {
+	named := func(field api.FieldName) (names []string) {
 		var refs []script.EntityRef
 		y.Field(e, field, &refs)
 		for _, ref := range refs {

@@ -202,7 +202,7 @@ func (s *Session) prepared(edits []data.Edit) (ready []documentEdit, err error) 
 	return ready, nil
 }
 
-func valueIn(fields []api.Field, name string) api.Value {
+func valueIn(fields []api.Field, name api.FieldName) api.Value {
 	if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name }); at >= 0 {
 		return fields[at].Value
 	}
@@ -212,7 +212,7 @@ func valueIn(fields []api.Field, name string) api.Value {
 // problemsIn returns the problems that are about one field of an entry.
 func problemsIn(problems []data.Problem, field data.SetField) (in []data.Problem) {
 	for _, p := range problems {
-		about := len(p.Path) > 0 && p.Path[0] == field.Field || len(p.Path) == 0
+		about := len(p.Path) > 0 && p.Path[0] == string(field.Field) || len(p.Path) == 0
 		if p.Table == field.Table && p.Key == field.Key && about {
 			in = append(in, p)
 		}

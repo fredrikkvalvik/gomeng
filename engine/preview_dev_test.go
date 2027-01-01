@@ -464,7 +464,7 @@ func TestAPreviewStartsOver(t *testing.T) {
 func TestAPreviewThatTakesTooLong(t *testing.T) {
 	skipIfShort(t)
 	g, v := previewed(t, "testdata/world")
-	set := func(field string, value api.Value) data.Edit {
+	set := func(field api.FieldName, value api.Value) data.Edit {
 		return data.SetField{Table: "ideas", Key: "crate", Field: field, Value: value}
 	}
 	require.NoError(t, g.EditData(set("Stuck", api.Value{Kind: api.KindBool, Bool: true})))

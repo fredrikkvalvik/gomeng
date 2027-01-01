@@ -16,7 +16,7 @@ import (
 )
 
 // keyColumn is the first one. No field has this name, because theirs have a capital.
-const keyColumn = "key"
+const keyColumn api.FieldName = "key"
 
 // entryGrid shows entries as rows that can be edited: those of the open table, or
 // what one of them has a list of. It is for the UI thread only.
@@ -28,14 +28,14 @@ type entryGrid struct {
 	keyTitle string
 	keyWidth float64
 	// These make an edit, or show why that is not possible.
-	change func(key, field string, v api.Value) error
+	change func(key string, field api.FieldName, v api.Value) error
 	rename func(key, to string) error // nil if the keys are not the user's
 	choose func(key string)           // what a click on an entry does; nil to only select it
 
 	about func(key string) thing // what commands are about if this has the focus; the key can be empty
 	// place returns the entry that a cell is in, and the path from there to its value; nil if no
 	// cell refers to anything.
-	place func(key, field string) (session.Place, []string)
+	place func(key string, field api.FieldName) (session.Place, []string)
 
 	grid    *fluidui.DataGrid // nil while there is no table
 	shown   session.Table
@@ -46,8 +46,9 @@ type entryGrid struct {
 
 // triedColor is the color that a cell shows while the user drags in the picker for it.
 type triedColor struct {
-	key, field string
-	color      api.HexColor
+	key   string
+	field api.FieldName
+	color api.HexColor
 }
 
 // rowsID is the part of the DataGrid that has the focus and scrolls.
@@ -152,7 +153,7 @@ func (g *entryGrid) cellText(f api.FieldShape, v api.Value) string {
 
 // newGrid makes a grid with a column for each field.
 func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
-	g.columns = []fluidui.DataGridColumn{{ID: keyColumn, Title: g.keyTitle, Width: g.keyWidth, Muted: true}}
+	g.columns = []fluidui.DataGridColumn{{ID: string(keyColumn), Title: g.keyTitle, Width: g.keyWidth, Muted: true}}
 	if t.ReadOnly == "" && g.rename != nil {
 		g.columns[0].Editor = fluidui.DataGridTextEditor
 	}
@@ -166,7 +167,7 @@ func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
 	for i, column := range g.columns {
 		if column.Editor != nil {
 			g.columns[i].Editor = func(id, text string) fluidui.Element {
-				if g.isLocked(g.grid.Selected(), column.ID) {
+				if g.isLocked(g.grid.Selected(), api.NewFieldName(column.ID)) {
 					return fluidui.Element{} // so no editor opens
 				}
 				return column.Editor(id, text)
@@ -182,7 +183,7 @@ func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
 	if layout == nil {
 		// Without a layout, the grid has no widths until it is first laid out, and
 		// a screen reader that asks for them before that crashes the editor.
-		layout = []fluidui.DataGridColumnLayout{{ID: keyColumn, Width: g.columns[0].Width}}
+		layout = []fluidui.DataGridColumnLayout{{ID: g.columns[0].ID, Width: g.columns[0].Width}}
 	}
 	grid := fluidui.NewDataGrid(fluidui.DataGridOptions{
 		Columns: g.columns, ColumnLayout: layout,
@@ -212,7 +213,7 @@ func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
 }
 
 func columnOf(f api.FieldShape) fluidui.DataGridColumn {
-	column := fluidui.DataGridColumn{ID: f.Name, Title: inWords(f.Name)}
+	column := fluidui.DataGridColumn{ID: string(f.Name), Title: inWords(f.Name)}
 	if f.Name == valueColumn {
 		column.Title = "Value"
 	}
@@ -293,7 +294,7 @@ func (g *entryGrid) makeEditable(column *fluidui.DataGridColumn, f api.FieldShap
 }
 
 // pickColor opens the picker for a cell.
-func (g *entryGrid) pickColor(key, field string) {
+func (g *entryGrid) pickColor(key string, field api.FieldName) {
 	g.m.colors.ask(colorSpot{
 		optional: true, focus: g.rowsID(),
 		bounds: func(ui *fluidui.UI) (fluidui.Rect, bool) {
@@ -308,7 +309,7 @@ func (g *entryGrid) pickColor(key, field string) {
 }
 
 // cellAt returns where a cell is in the window, or false if it is not there.
-func (g *entryGrid) cellAt(ui *fluidui.UI, key, field string) (fluidui.Rect, bool) {
+func (g *entryGrid) cellAt(ui *fluidui.UI, key string, field api.FieldName) (fluidui.Rect, bool) {
 	rows, ok := ui.Bounds(g.rowsID() + "::rows")
 	if g.grid == nil || !ok || !ui.Visible(g.rowsID()) {
 		return fluidui.Rect{}, false
@@ -317,7 +318,7 @@ func (g *entryGrid) cellAt(ui *fluidui.UI, key, field string) (fluidui.Rect, boo
 	cell := fluidui.Rect{X: rows.X, Y: rows.Y + float64(row*rowHeight), H: rowHeight}
 	for _, column := range g.grid.ColumnLayout() {
 		cell.W = column.Width
-		if column.ID == field {
+		if column.ID == string(field) {
 			return cell, row >= 0
 		}
 		cell.X += cell.W
@@ -359,8 +360,9 @@ func (g *entryGrid) menuEditor(id string, f api.FieldShape) fluidui.Element {
 }
 
 // commit is called with the text of a cell when the user is done with it.
-func (g *entryGrid) commit(key, column, text string) {
+func (g *entryGrid) commit(key, columnID, text string) {
 	defer g.fill()
+	column := api.NewFieldName(columnID)
 	if column == keyColumn {
 		if text != key {
 			_ = g.rename(key, text) // it shows the error
@@ -381,7 +383,7 @@ func (g *entryGrid) commit(key, column, text string) {
 	case text == "":
 		g.set(key, column, api.Value{})
 	default:
-		v, err := changed(column, kind, present, text)
+		v, err := changed(columnID, kind, present, text)
 		if err != nil {
 			g.m.report(err)
 			return
@@ -390,12 +392,12 @@ func (g *entryGrid) commit(key, column, text string) {
 	}
 }
 
-func (g *entryGrid) set(key, field string, v api.Value) {
+func (g *entryGrid) set(key string, field api.FieldName, v api.Value) {
 	_ = g.change(key, field, v) // it shows the error
 }
 
 // valueOf returns a value of an entry, and what counts if there is none.
-func (g *entryGrid) valueOf(key, field string) (value, start api.Value) {
+func (g *entryGrid) valueOf(key string, field api.FieldName) (value, start api.Value) {
 	if at := entryIndex(g.shown, key); at >= 0 {
 		value = valueIn(g.shown.Entries[at].Fields, field)
 	}
@@ -442,7 +444,7 @@ func (g *entryGrid) mayMove() bool {
 
 // isLocked says if a cell belongs to an entry that is open in another window. What a list
 // refers to is not in that entry.
-func (g *entryGrid) isLocked(key, column string) bool {
+func (g *entryGrid) isLocked(key string, column api.FieldName) bool {
 	return column != refersColumn && g.shown.Locked[key] != ""
 }
 
@@ -487,16 +489,17 @@ func (g *entryGrid) paintOver(ui *fluidui.UI) {
 }
 
 func (g *entryGrid) paintCell(r *fluidui.Renderer, cell fluidui.Rect, key string, column fluidui.DataGridColumn) {
-	at := slices.IndexFunc(g.shown.Fields, func(f api.FieldShape) bool { return f.Name == column.ID })
-	value, start := g.valueOf(key, column.ID)
-	if g.hasProblem(key, column.ID) {
+	field := api.NewFieldName(column.ID)
+	at := slices.IndexFunc(g.shown.Fields, func(f api.FieldShape) bool { return f.Name == field })
+	value, start := g.valueOf(key, field)
+	if g.hasProblem(key, field) {
 		r.WithOpacity(0.3, func() { r.Fill(cell, 0, r.Theme.Destructive) })
 	}
-	if g.isLocked(key, column.ID) {
+	if g.isLocked(key, field) {
 		defer r.WithOpacity(0.5, func() { r.Fill(cell, 0, r.Theme.Background) }) // which fades what is in it
 	}
 	if at >= 0 && kindOfShape(g.shown.Fields[at].Shape) == colorRow {
-		g.paintColor(r, swatchIn(cell), key, column.ID)
+		g.paintColor(r, swatchIn(cell), key, field)
 	}
 	if at < 0 || value.Kind != 0 {
 		return
@@ -505,7 +508,7 @@ func (g *entryGrid) paintCell(r *fluidui.Renderer, cell fluidui.Rect, key string
 }
 
 // paintColor shows the color of a cell, greyed if it is a starting value.
-func (g *entryGrid) paintColor(r *fluidui.Renderer, box fluidui.Rect, key, field string) {
+func (g *entryGrid) paintColor(r *fluidui.Renderer, box fluidui.Rect, key string, field api.FieldName) {
 	value, start := g.valueOf(key, field)
 	switch {
 	case g.tried.key == key && g.tried.field == field:
@@ -535,13 +538,13 @@ func (g *entryGrid) paintHint(r *fluidui.Renderer, cell fluidui.Rect, text strin
 
 // hasProblem says if something in a cell does not fit. A problem that is about no
 // column marks the key.
-func (g *entryGrid) hasProblem(key, column string) bool {
+func (g *entryGrid) hasProblem(key string, column api.FieldName) bool {
 	return slices.ContainsFunc(g.shown.Problems, func(p data.Problem) bool {
 		if p.Key != key {
 			return false
 		}
 		known := len(p.Path) > 0 && slices.ContainsFunc(g.columns, func(c fluidui.DataGridColumn) bool { return c.ID == p.Path[0] })
-		return known && p.Path[0] == column || !known && column == keyColumn
+		return known && p.Path[0] == string(column) || !known && column == keyColumn
 	})
 }
 

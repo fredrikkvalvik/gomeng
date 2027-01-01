@@ -28,8 +28,8 @@ type Placed struct {
 // OwnField is a field whose value was set in the scene, so that it does not follow the
 // template. The place of the entity at the top never does, and is not among them.
 type OwnField struct {
-	Component int       // index in Entity.Components, or TransformIndex
-	Field     FieldName // NameField, or as in SetField
+	Component int           // index in Entity.Components, or TransformIndex
+	Field     api.FieldName // api.NameField, or as in SetField
 }
 
 // KeptValue is a value for something that the template does not have. It stays in the
@@ -39,7 +39,7 @@ type KeptValue struct {
 	Component api.ComponentName // or empty for the entity itself and for a script
 	Script    string            // its name, for the field of a script
 	Nth       int               // which one it is if the entity has several, from 1; 0 is the first too
-	Field     FieldName
+	Field     api.FieldName
 	Value     api.Value
 	Why       string // what is wrong with it
 }
@@ -82,8 +82,8 @@ func (e EntityData) isTop() bool { return e.Placed != nil && e.Placed.Top == e.I
 
 // IsPlace says if a field is part of where an entity is, which never comes from the
 // template for the one at the top.
-func IsPlace(component api.ComponentName, field FieldName) bool {
-	return (!component.IsSet() || component == api.Transform3DComponent) && (field == PositionField || field == RotationField)
+func IsPlace(component api.ComponentName, field api.FieldName) bool {
+	return (!component.IsSet() || component == api.Transform3DComponent) && (field == api.PositionField || field == api.RotationField)
 }
 
 // Placed returns what links the entity to a template, or nil. Do not change it.
@@ -91,7 +91,7 @@ func (e *Entity) Placed() *Placed { return e.placed }
 
 // IsOwn says if the value of a field was set in the scene and not in the template. It is
 // also true for an entity that does not come from one.
-func (e *Entity) IsOwn(component int, field FieldName) bool {
+func (e *Entity) IsOwn(component int, field api.FieldName) bool {
 	if e.placed == nil || slices.Contains(e.placed.Own, OwnField{component, field}) {
 		return true
 	}
@@ -111,7 +111,7 @@ func (e *Entity) OwnFields(component int, fields []api.Field) []api.Field {
 	if e.placed == nil {
 		return fields
 	}
-	return slices.DeleteFunc(slices.Clone(fields), func(f api.Field) bool { return !e.IsOwn(component, FieldName(f.Name)) })
+	return slices.DeleteFunc(slices.Clone(fields), func(f api.Field) bool { return !e.IsOwn(component, f.Name) })
 }
 
 // LinkProblems says what is wrong with the placed templates: those that are not there,
@@ -267,10 +267,10 @@ func (t *Template) fillIn(link EntityData, types *Catalogue) []EntityData {
 // setKept puts a value from a file in its field, and returns the component that has it.
 func (e *EntityData) setKept(k KeptValue, types *Catalogue) (component int, err error) {
 	if k.Component == "" && k.Script == "" {
-		if k.Field == NameField {
+		if k.Field == api.NameField {
 			return TransformIndex, value.Into(k.Value, &e.Name)
 		}
-		return TransformIndex, value.SetField(&e.Transform, string(k.Field), k.Value)
+		return TransformIndex, value.SetField(&e.Transform, k.Field, k.Value)
 	}
 	left := max(1, k.Nth)
 	for i, c := range e.Components {
@@ -308,7 +308,7 @@ func link(parts []EntityData) (link EntityData) {
 			link, k.Part = e, ""
 			for i, c := range e.Components {
 				if c.Type == api.Transform3DComponent {
-					own = append(own, OwnField{i, PositionField}, OwnField{i, RotationField})
+					own = append(own, OwnField{i, api.PositionField}, OwnField{i, api.RotationField})
 				}
 			}
 		}
@@ -336,8 +336,8 @@ func link(parts []EntityData) (link EntityData) {
 	return link
 }
 
-func (e EntityData) transformValue(field FieldName) api.Value {
-	if field == NameField {
+func (e EntityData) transformValue(field api.FieldName) api.Value {
+	if field == api.NameField {
 		return api.Value{Kind: api.KindString, String: e.Name}
 	}
 	fields, err := value.Fields(&e.Transform)

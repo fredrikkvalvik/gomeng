@@ -107,7 +107,7 @@ func walk(types api.Types, path []string, known []api.FieldShape, fields []api.F
 	fields = slices.Clone(fields)
 	for i, f := range fields {
 		if at := slices.IndexFunc(known, func(s api.FieldShape) bool { return s.Name == f.Name }); at >= 0 {
-			fields[i].Value = look(append(slices.Clone(path), f.Name), known[at].Shape, f.Value)
+			fields[i].Value = look(append(slices.Clone(path), string(f.Name)), known[at].Shape, f.Value)
 		}
 	}
 	return fields

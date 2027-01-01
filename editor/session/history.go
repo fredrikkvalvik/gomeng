@@ -507,7 +507,6 @@ func withField(state *protocol.EntityState, edit scene.SetField) *protocol.Entit
 	if state == nil || state.ID != edit.Entity {
 		return state
 	}
-	field := string(edit.Field)
 	if edit.Value.Kind == 0 {
 		return nil // only the game knows the default that comes back
 	}
@@ -518,11 +517,11 @@ func withField(state *protocol.EntityState, edit scene.SetField) *protocol.Entit
 			return state
 		}
 		for _, f := range fields {
-			if f.Name == field {
+			if f.Name == edit.Field {
 				edit.Value = edit.Over(f.Value)
 			}
 		}
-		if err := value.SetField(&edited.Transform, field, edit.Value); err != nil {
+		if err := value.SetField(&edited.Transform, edit.Field, edit.Value); err != nil {
 			return state
 		}
 		return &edited
@@ -534,7 +533,7 @@ func withField(state *protocol.EntityState, edit scene.SetField) *protocol.Entit
 	c := &edited.Components[edit.Component]
 	c.Fields = slices.Clone(c.Fields)
 	for i := range c.Fields {
-		if c.Fields[i].Name == field {
+		if c.Fields[i].Name == edit.Field {
 			c.Fields[i].Value = edit.Over(c.Fields[i].Value)
 		}
 	}

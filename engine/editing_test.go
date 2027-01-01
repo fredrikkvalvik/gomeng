@@ -132,7 +132,7 @@ func TestStructureEditsReachTheScripts(t *testing.T) {
 
 func TestRefusedStructureEditsChangeNothing(t *testing.T) {
 	g, e := newMover(t)
-	text := func(name, s string) []api.Field {
+	text := func(name api.FieldName, s string) []api.Field {
 		return []api.Field{{Name: name, Value: api.Value{Kind: api.KindString, String: s}}}
 	}
 	before, err := g.current.scene.Document()
@@ -219,7 +219,7 @@ func TestAStepIsMadeWholeOrNotAtAll(t *testing.T) {
 			before := len(w.scene.Entities())
 			tree, id := w.scene.NewEntity("Tree", "")
 			first := w.scene.Entity("first1")
-			do := func(field scene.FieldName) scene.Edit {
+			do := func(field api.FieldName) scene.Edit {
 				return scene.SetField{Entity: "first1", Component: 0, Field: field, Value: textValue("new")}
 			}
 			layer := scene.SetField{Entity: id, Component: scene.TransformIndex, Field: "Layer", Value: api.Value{Kind: api.KindInt, Int: 7}}

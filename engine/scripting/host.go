@@ -24,7 +24,7 @@ type Host interface {
 	Receiving() (int, error)
 	Drop() error
 	Fields(id int) ([]api.Field, error)
-	SetField(id int, name string, v api.Value) error
+	SetField(id int, name api.FieldName, v api.Value) error
 	Types() (api.Types, error)
 	LoadData(data []api.DataTable) error
 	UseData() error

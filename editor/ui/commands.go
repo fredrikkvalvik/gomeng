@@ -598,7 +598,7 @@ func (m *model) typeKey(of thing) {
 	m.visit(of.at) // the table can be closed
 	m.ui.Load().Post(func() {
 		if d := m.showing(of.at.Table); d != nil && d.grid != nil {
-			m.report(d.grid.EditCell(of.at.Key, keyColumn))
+			m.report(d.grid.EditCell(of.at.Key, string(keyColumn)))
 		}
 	})
 }

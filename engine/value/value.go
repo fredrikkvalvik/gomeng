@@ -49,7 +49,7 @@ type reader struct {
 
 // SetField sets one exported field of the struct that ptr points to. If v does
 // not fit, the field keeps its value.
-func SetField(ptr any, name string, v api.Value) error {
+func SetField(ptr any, name api.FieldName, v api.Value) error {
 	s, err := structOf(ptr)
 	if err != nil {
 		return err
@@ -76,13 +76,13 @@ func (r reader) fieldsOf(s reflect.Value) ([]api.Field, error) {
 		if err != nil {
 			return nil, fmt.Errorf("field %s: %w", f.Name, err)
 		}
-		fields = append(fields, api.Field{Name: f.Name, Value: v})
+		fields = append(fields, api.Field{Name: api.NewFieldName(f.Name), Value: v})
 	}
 	return fields, nil
 }
 
-func setField(s reflect.Value, name string, v api.Value) error {
-	f, ok := s.Type().FieldByName(name)
+func setField(s reflect.Value, name api.FieldName, v api.Value) error {
+	f, ok := s.Type().FieldByName(string(name))
 	if !ok || !f.IsExported() {
 		return fmt.Errorf("there is no field %s", name)
 	}
@@ -90,7 +90,7 @@ func setField(s reflect.Value, name string, v api.Value) error {
 	if err := into(v, fresh); err != nil {
 		return fmt.Errorf("field %s: %w", name, err)
 	}
-	s.FieldByName(name).Set(fresh)
+	s.FieldByIndex(f.Index).Set(fresh)
 	return nil
 }
 
@@ -197,7 +197,7 @@ func (r reader) ofMap(v reflect.Value) (api.Value, error) {
 		if err != nil {
 			return api.Value{}, fmt.Errorf("key %s: %w", name, err)
 		}
-		fields = append(fields, api.Field{Name: name, Value: item})
+		fields = append(fields, api.Field{Name: api.NewFieldName(name), Value: item})
 	}
 	sort.Slice(fields, func(i, j int) bool { return fields[i].Name < fields[j].Name })
 	return api.Value{Kind: api.KindStruct, Fields: fields}, nil
@@ -314,9 +314,9 @@ func intoMap(fields []api.Field, target reflect.Value) error {
 			return fmt.Errorf("key %s: %w", f.Name, err)
 		}
 		key := reflect.New(t.Key()).Elem()
-		name := api.Value{Kind: api.KindString, String: f.Name}
+		name := api.Value{Kind: api.KindString, String: string(f.Name)}
 		if r, ok := key.Interface().(reference); ok {
-			name = r.RefersTo().Value(f.Name)
+			name = r.RefersTo().Value(name.String)
 		}
 		if err := into(name, key); err != nil {
 			return err

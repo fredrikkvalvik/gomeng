@@ -26,7 +26,7 @@ type Handle struct {
 	*Scope
 	x      *Entity
 	name   string
-	fields []string // that it can change
+	fields []api.FieldName // that it can change
 	now    grasp
 }
 
@@ -119,17 +119,17 @@ func (h *Handle) takeFlat(at *protocol.Placement, scale float64) (problem string
 	middle := at.Beside(api.Vec2{})
 	h.now = grasp{by: func(by api.Vec3) (api.Vec2, bool) { return at.Beside(api.Vec2{X: by.X, Y: by.Y}), true }}
 	if h.name == "move" && at.Outline != nil {
-		h.fields = []string{"Position"}
+		h.fields = []api.FieldName{api.PositionField}
 		return ""
 	}
 	sides, gap := api.Vec3{Y: -1}, float64(aboveBox)
-	h.fields = []string{"Rotation"}
+	h.fields = []api.FieldName{api.RotationField}
 	if h.name != "turn" {
 		var ok bool
 		if sides, ok = sidesIn(h.name, false); !ok {
 			return "there is no such handle in 2D"
 		}
-		gap, h.fields = besideBox, []string{"Scale", "Size"}
+		gap, h.fields = besideBox, []api.FieldName{api.ScaleField, "Size"}
 	}
 	var box scene.Rect
 	for i, a := range at.Areas {
@@ -168,7 +168,7 @@ func between(least, most, side float64) float64 { return (least+most)/2 + side*(
 func (h *Handle) takeIn3D(f *scene.Frame, scale float64) (problem string) {
 	point := 1 / (f.Pixels() * scale) // in metres
 	from := f.Transform.Position
-	h.fields = []string{"Position"}
+	h.fields = []api.FieldName{api.PositionField}
 	h.now = grasp{by: func(by api.Vec3) (api.Vec2, bool) { return f.Parent.See(from.Add(by)) }}
 	switch h.name {
 	case "move":
@@ -177,7 +177,7 @@ func (h *Handle) takeIn3D(f *scene.Frame, scale float64) (problem string) {
 		from = from.Add(scene.Axes()[h.name[len(h.name)-1]-'X'].Mul(alongArrow * point))
 		return ""
 	case "turn":
-		h.fields = []string{"Rotation"}
+		h.fields = []api.FieldName{api.RotationField}
 		h.now.around = func(degrees, away float64) (api.Vec2, bool) {
 			sin, cos := math.Sincos(degrees * math.Pi / 180)
 			return f.Parent.See(f.Transform.Position.Add(api.Vec3{X: cos, Z: -sin}.Mul(away * ringRadius * point)))
@@ -189,7 +189,7 @@ func (h *Handle) takeIn3D(f *scene.Frame, scale float64) (problem string) {
 	if !ok {
 		return "there is no such handle in the 3D world"
 	}
-	h.fields = []string{"Scale", "Size"}
+	h.fields = []api.FieldName{api.ScaleField, "Size"}
 	b := f.Covers
 	on := api.Vec3{X: between(b.Min.X, b.Max.X, sides.X), Y: between(b.Min.Y, b.Max.Y, sides.Y), Z: between(b.Min.Z, b.Max.Z, sides.Z)}
 	seen, _ := f.Own.See(on)
@@ -253,7 +253,7 @@ func (h *Handle) IsThere() (is bool) {
 	h.Scope.Hold(from, func(d *Drag) {
 		d.To(Beside(from, 7, 5))
 		e.Game.now(func(r *run) {
-			is = slices.ContainsFunc(r.shown, func(field string) bool { return slices.Contains(h.fields, field) })
+			is = slices.ContainsFunc(r.shown, func(field api.FieldName) bool { return slices.Contains(h.fields, field) })
 		})
 		if is {
 			e.Press("escape")

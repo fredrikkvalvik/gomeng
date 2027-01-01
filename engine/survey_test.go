@@ -12,7 +12,7 @@ import (
 )
 
 // near checks a field of the Surveyor that is a Vec2.
-func (h *hand) near(name string, x, y float64) {
+func (h *hand) near(name api.FieldName, x, y float64) {
 	h.t.Helper()
 	v := field(h.t, h.g, h.g.Entity("surveyor"), name)
 	var at api.Vec2

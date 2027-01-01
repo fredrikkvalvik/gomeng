@@ -81,7 +81,7 @@ func (c *Catalogue) FromDocument(doc Document) (s *Scene, warnings []string, err
 	}
 	s = &Scene{types: c, unknown: doc.Unknown, byID: make(map[api.EntityID]*Entity, len(doc.Entities))}
 	for _, f := range doc.Unknown {
-		warnings = append(warnings, "unknown field "+f.Name)
+		warnings = append(warnings, fmt.Sprintf("unknown field %s", f.Name))
 	}
 	for _, data := range doc.Entities {
 		e, unused, err := c.entity(data)
@@ -151,7 +151,7 @@ func (c *Catalogue) component(data ComponentData) (made *Component, warnings []s
 	}
 	for _, f := range data.Fields {
 		if err := value.SetField(made.Data, f.Name, f.Value); err != nil {
-			if advice, ok := gone[string(data.Type)+"."+f.Name]; ok {
+			if advice, ok := gone[string(data.Type)+"."+string(f.Name)]; ok {
 				err = fmt.Errorf("there is no field %s any more: %s", f.Name, advice)
 			}
 			warnings = append(warnings, fmt.Sprintf("component %s: %v", data.Type, err))

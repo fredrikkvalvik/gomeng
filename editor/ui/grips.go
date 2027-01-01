@@ -217,14 +217,10 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 		if p.held != nil {
 			v = p.held.now
 		}
-		name := active.field
-		if active.mark.box == nil { // or else a tool has said what to call it
-			name = inWords(name)
-		}
 		if active.turns {
 			v = active.turnedTo(v)
 		}
-		paintLabel(r, panel, p.hoveredAt, name+" "+format(v))
+		paintLabel(r, panel, p.hoveredAt, active.name+" "+format(v))
 	}
 }
 

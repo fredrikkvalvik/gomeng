@@ -15,9 +15,9 @@ import (
 // The columns of a list that are no fields of what is in it. No field has these names,
 // because theirs have no spaces and a capital.
 const (
-	refersColumn = "Refers to"
-	sharedColumn = "Also used by"
-	valueColumn  = "value" // for what has no fields, such as a number
+	refersColumn api.FieldName = "Refers to"
+	sharedColumn api.FieldName = "Also used by"
+	valueColumn  api.FieldName = "value" // for what has no fields, such as a number
 )
 
 // itemList shows what a list has as rows of a table that can be edited: structs, or the
@@ -101,7 +101,7 @@ func newItemList(m *workbench, id string, of target, path []string, name string)
 // itemTable makes the table for a list of anything but the parts of an entry.
 func itemTable(of target, path []string, list data.Spot, readOnly string) session.Table {
 	item := *list.Shape.Item
-	t := session.Table{Name: list.Name, ReadOnly: readOnly, Fields: []api.FieldShape{{Name: valueColumn, Shape: item}}}
+	t := session.Table{Name: string(list.Name), ReadOnly: readOnly, Fields: []api.FieldShape{{Name: valueColumn, Shape: item}}}
 	if isGroup(item) {
 		t.Fields = of.types.Structs[item.Struct].Fields
 	}
@@ -151,7 +151,7 @@ func refTable(to session.Table, items []api.Value, owner session.Place, uses []s
 		if at := entryIndex(to, item.String); at >= 0 {
 			e.Fields = append(e.Fields, to.Entries[at].Fields...)
 		} else {
-			t.Problems = append(t.Problems, data.Problem{Key: e.Key, Path: []string{refersColumn}})
+			t.Problems = append(t.Problems, data.Problem{Key: e.Key, Path: []string{string(refersColumn)}})
 		}
 		for _, p := range to.Problems {
 			if p.Key == item.String {
@@ -204,21 +204,21 @@ func (l *itemList) refers() bool {
 }
 
 // pathOf returns the path to a column of a row.
-func (l *itemList) pathOf(at int, column string) []string {
+func (l *itemList) pathOf(at int, column api.FieldName) []string {
 	path := slices.Concat(l.path, []string{strconv.Itoa(at)})
 	if column == valueColumn || column == refersColumn {
 		return path
 	}
-	return append(path, column)
+	return append(path, string(column))
 }
 
 // placeOf returns the entry that a cell is in, and what leads there from it. In a script, that
 // is no entry.
-func (l *itemList) placeOf(key, column string) (session.Place, []string) {
+func (l *itemList) placeOf(key string, column api.FieldName) (session.Place, []string) {
 	t := l.table.Get()
 	at := entryIndex(t, key)
 	if at >= 0 && l.refers() && column != refersColumn {
-		return session.Place{Table: t.Name, Key: valueIn(t.Entries[at].Fields, refersColumn).String}, []string{column}
+		return session.Place{Table: t.Name, Key: valueIn(t.Entries[at].Fields, refersColumn).String}, []string{string(column)}
 	}
 	return l.of.at.Place, l.pathOf(at, column)
 }
@@ -256,7 +256,7 @@ func (l *itemList) selectAt(at int) {
 }
 
 // set changes a cell: something in the list, or in an entry that it refers to.
-func (l *itemList) set(key, field string, v api.Value) error {
+func (l *itemList) set(key string, field api.FieldName, v api.Value) error {
 	t := l.table.Get()
 	at := entryIndex(t, key)
 	if at < 0 {

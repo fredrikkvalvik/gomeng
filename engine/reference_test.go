@@ -41,7 +41,7 @@ func TestReferencesAreEqualEverywhere(t *testing.T) {
 		equal = append(equal, v.String)
 	}
 	for _, f := range refs {
-		all = append(all, f.Name)
+		all = append(all, string(f.Name))
 	}
 	assert.Equal(t, all, equal)
 	assert.Empty(t, g.ScriptProblem())

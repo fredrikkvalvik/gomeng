@@ -29,7 +29,7 @@ func (noProject) ShowOverlays(session.Overlays)                                 
 func (noProject) ShowPreview(protocol.ShowPreview)                                            {}
 func (noProject) DrawThumbnail(string, int)                                                   {}
 func (noProject) Preview(scene.Edit)                                                          {}
-func (noProject) Follow(api.EntityID, int, scene.FieldName) error                             { return errNoProject }
+func (noProject) Follow(api.EntityID, int, api.FieldName) error                               { return errNoProject }
 func (noProject) FollowAll(api.EntityID) error                                                { return errNoProject }
 func (noProject) MakeTemplate(api.EntityID, api.TemplateRef) error                            { return errNoProject }
 func (noProject) Unlink(api.EntityID) error                                                   { return errNoProject }

@@ -16,7 +16,10 @@ import (
 type Comments map[commented]string
 
 // commented is a field by its name and what FieldShape.In says, or a type if there is no name.
-type commented struct{ in, name string }
+type commented struct {
+	in   string
+	name api.FieldName
+}
 
 // Of returns the comment of a field, or nothing if it has none.
 func (c Comments) Of(field api.FieldShape) string { return c[commented{field.In, field.Name}] }
@@ -107,7 +110,7 @@ func (c Comments) add(in string, of ast.Expr) {
 			text := commentOf(f.Doc, f.Comment)
 			for _, name := range f.Names {
 				if text != "" {
-					c[commented{in, name.Name}] = text
+					c[commented{in, api.NewFieldName(name.Name)}] = text
 				}
 				c.add(in+":"+name.Name, f.Type) // as value.Shapes calls a struct without a name
 			}

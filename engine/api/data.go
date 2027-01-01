@@ -73,12 +73,12 @@ type StructShape struct{ Fields []FieldShape }
 
 // FieldShape describes one field.
 type FieldShape struct {
-	Name  string
+	Name  FieldName
 	Shape Shape
 	Gizmo string // how the editor shows the field in the scene, or empty
 	// Around is for a GizmoSize: the field with the place that is in its middle, counted inside
 	// the entity like the size, or empty for the entity itself.
-	Around string
+	Around FieldName
 	// Optional means that a reference can be empty, or those in a list. For all others that
 	// is a mistake.
 	Optional bool
@@ -188,4 +188,4 @@ type BlockKind struct {
 }
 
 // BlockKindField is the field of a block's Value that has the name of its kind.
-const BlockKindField = "Kind"
+const BlockKindField FieldName = "Kind"

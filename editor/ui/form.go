@@ -125,11 +125,12 @@ func (m *workbench) showEntry(t session.Table) []row {
 		if f.addTools(known.Shape.Tools, on.ofField(known.Name)); len(known.Shape.Tools) > 0 && !f.readOnly {
 			continue // they show the value
 		}
+		rowKey := place + "/" + string(known.Name)
 		if m.elsewhere != nil && m.elsewhere(t.Name, known.Name) {
-			f.add(rowSpec{key: place + "/" + known.Name, name: inWords(known.Name), comment: m.comments.Get().Of(known), kind: readOnlyRow, value: valueIn(t.Entries[at].Fields, known.Name)})
+			f.add(rowSpec{key: rowKey, name: inWords(known.Name), comment: m.comments.Get().Of(known), kind: readOnlyRow, value: valueIn(t.Entries[at].Fields, known.Name)})
 			continue
 		}
-		f.addField(on, []string{known.Name}, rowSpec{key: place + "/" + known.Name, owner: owner, optional: true})
+		f.addField(on, []string{string(known.Name)}, rowSpec{key: rowKey, owner: owner, optional: true})
 	}
 	if owner != gameSettings {
 		m.showUses(f, place)
@@ -157,7 +158,7 @@ func (f *form) addField(of target, path []string, as rowSpec) {
 		as.kind = groupRow
 		f.add(as)
 		for _, inner := range known.Fields(of.types) {
-			f.addField(of, slices.Concat(path, []string{inner.Name}), rowSpec{key: as.key + "/" + inner.Name, owner: as.owner, inside: true, optional: as.optional})
+			f.addField(of, slices.Concat(path, []string{string(inner.Name)}), rowSpec{key: as.key + "/" + string(inner.Name), owner: as.owner, inside: true, optional: as.optional})
 		}
 		return
 	}
@@ -182,7 +183,7 @@ func isGroup(shape api.Shape) bool {
 // placeOfEntry is what the keys of an entry's rows begin with.
 func placeOfEntry(at session.Place) string { return "data/" + at.Table + "/" + at.Key }
 
-func (m *workbench) setEntryField(at session.Place, field string, v api.Value) error {
+func (m *workbench) setEntryField(at session.Place, field api.FieldName, v api.Value) error {
 	return m.editData(data.SetField{Table: at.Table, Key: at.Key, Field: field, Value: v})
 }
 
@@ -191,7 +192,7 @@ func entryIndex(t session.Table, key string) int {
 }
 
 // valueIn returns the value of a field, without a kind if it is not there.
-func valueIn(fields []api.Field, name string) api.Value {
+func valueIn(fields []api.Field, name api.FieldName) api.Value {
 	if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name }); at >= 0 {
 		return fields[at].Value
 	}

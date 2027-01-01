@@ -42,7 +42,8 @@ func TableOf(edit Edit) string { return edit.table() }
 
 // SetField changes one field of an entry.
 type SetField struct {
-	Table, Key, Field string
+	Table, Key string
+	Field      api.FieldName
 	// Value is the whole new value, also of a list. One without a kind takes the
 	// field out of the file, so that the type's own default counts again.
 	Value api.Value
@@ -196,8 +197,8 @@ func free(t *api.DataTable, key string) error {
 
 // PlaceOf returns where a field belongs in an entry that does not have it: before
 // the first one that comes later in the type.
-func PlaceOf(shape api.StructShape, e api.DataEntry, field string) int {
-	order := func(name string) int {
+func PlaceOf(shape api.StructShape, e api.DataEntry, field api.FieldName) int {
+	order := func(name api.FieldName) int {
 		return slices.IndexFunc(shape.Fields, func(f api.FieldShape) bool { return f.Name == name })
 	}
 	for i, f := range e.Fields {

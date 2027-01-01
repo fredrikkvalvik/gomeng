@@ -83,7 +83,7 @@ value = { entity = "f" }
 }
 
 // pointsTo returns the IDs that a field of the script of an entity points to.
-func pointsTo(t *testing.T, s *Scene, entity api.EntityID, field FieldName) []api.EntityID {
+func pointsTo(t *testing.T, s *Scene, entity api.EntityID, field api.FieldName) []api.EntityID {
 	t.Helper()
 	e := s.byID[entity]
 	require.NotNil(t, e, entity)

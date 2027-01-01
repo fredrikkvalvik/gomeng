@@ -69,7 +69,7 @@ func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Fie
 			c.fail(path, "there is no field %s", f.Name)
 			continue
 		}
-		path := append(slices.Clone(path), f.Name)
+		path := append(slices.Clone(path), string(f.Name))
 		before := len(c.problems)
 		c.value(path, known[at].Shape, f.Value)
 		if len(c.problems) > before {

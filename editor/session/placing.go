@@ -163,6 +163,6 @@ func linkOf(current *scene.Scene, e *scene.Entity) *Link {
 }
 
 // IsOwn says if a field of the selected entity does not follow the template.
-func (l *Link) IsOwn(component int, field scene.FieldName) bool {
+func (l *Link) IsOwn(component int, field api.FieldName) bool {
 	return slices.Contains(l.Own, scene.OwnField{Component: component, Field: field})
 }

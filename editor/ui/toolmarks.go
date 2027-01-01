@@ -176,7 +176,7 @@ func (p *gripped) toolGizmos() (all []gizmo) {
 				continue
 			}
 			at := mark.Points[0]
-			g := gizmo{id: "tool/" + v.box.name + "/" + mark.ID, mark: markOf{v.box, mark.ID, mark.Name}, field: mark.Label, chosen: slices.Contains(v.selected, mark.Name), corner: mark.Square, turns: mark.Turns, echoes: true, faint: v.isFaint(mark.ID)}
+			g := gizmo{id: "tool/" + v.box.name + "/" + mark.ID, mark: markOf{v.box, mark.ID, mark.Name}, name: mark.Label, chosen: slices.Contains(v.selected, mark.Name), corner: mark.Square, turns: mark.Turns, echoes: true, faint: v.isFaint(mark.ID)}
 			place := vector3Of
 			switch {
 			case mark.Along:

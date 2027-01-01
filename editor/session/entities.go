@@ -137,7 +137,7 @@ func put(e *scene.EntityData, parent *scene.Entity, at Spot) ([]scene.ComponentD
 		if err != nil {
 			return nil, fmt.Errorf("store the place of a new entity: %w", err)
 		}
-		in3D.Fields = []api.Field{{Name: string(scene.PositionField), Value: v}}
+		in3D.Fields = []api.Field{{Name: api.PositionField, Value: v}}
 		return []scene.ComponentData{in3D}, nil
 	}
 	if parent != nil && parent.Is3D() {
@@ -216,8 +216,8 @@ func (s *Session) templateOf(current *scene.Scene, entity api.EntityID) (*scene.
 }
 
 // Follow makes a field of an entity follow its template again. The component is an index,
-// or scene.TransformIndex, also for scene.NameField.
-func (s *Session) Follow(entity api.EntityID, component int, field scene.FieldName) error {
+// or scene.TransformIndex, also for api.NameField.
+func (s *Session) Follow(entity api.EntityID, component int, field api.FieldName) error {
 	return s.edit(func(current *scene.Scene) (scene.Edit, error) {
 		t, err := s.templateOf(current, entity)
 		if err != nil {

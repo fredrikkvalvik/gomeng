@@ -29,7 +29,7 @@ func RegisterBlock(name string, typ reflect.Type, fresh func() any) error {
 	if typ.Kind() != reflect.Struct {
 		return fmt.Errorf("the block %s is not a struct", name)
 	}
-	if _, taken := typ.FieldByName(api.BlockKindField); taken {
+	if _, taken := typ.FieldByName(string(api.BlockKindField)); taken {
 		return fmt.Errorf("the block %s cannot have a field %s, because files have its name there", name, api.BlockKindField)
 	}
 	for _, k := range blockKinds {

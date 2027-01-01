@@ -31,7 +31,7 @@ func (p typist) holds(keys ...api.Key) {
 	p.g.step(1. / 60)
 }
 
-func (p typist) list(id api.EntityID, name string) (words []string) {
+func (p typist) list(id api.EntityID, name api.FieldName) (words []string) {
 	p.t.Helper()
 	for _, v := range field(p.t, p.g, p.g.Entity(id), name).List {
 		words = append(words, v.String)

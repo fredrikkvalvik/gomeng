@@ -63,7 +63,7 @@ func TestDataOfAPackage(t *testing.T) {
 	logs := logged(t)
 	g := weathered(t)
 	caster := g.Entity("caster")
-	get := func(name string) api.Value { return field(t, g, caster, name) }
+	get := func(name api.FieldName) api.Value { return field(t, g, caster, name) }
 	g.step(1)
 	assert.EqualValues(t, 2, get("Parts").Int)
 	assert.Equal(t, 2., get("Times").Float, "a block that says nothing has what the package says")

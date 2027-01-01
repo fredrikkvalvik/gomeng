@@ -157,7 +157,7 @@ func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
 // setScriptField passes an edit on if it is about a running script. Then it returns what
 // undoes that.
 func (g *game) setScriptField(w *world, edit scene.SetField) (undo func() error, err error) {
-	e, field := w.scene.Entity(edit.Entity), string(edit.Field)
+	e, field := w.scene.Entity(edit.Entity), edit.Field
 	if e == nil || edit.Component < 0 || edit.Component >= len(e.Components) {
 		return nil, nil // it is not, or the scene says what is wrong
 	}

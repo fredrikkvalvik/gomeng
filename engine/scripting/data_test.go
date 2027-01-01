@@ -225,11 +225,11 @@ func TestDataTypes(t *testing.T) {
 
 	fields := func(at int) (all []api.FieldShape) { return types.Structs[at].Fields }
 	monster := fields(monsters.Struct)
-	var names []string
+	var names []api.FieldName
 	for _, f := range monster {
 		names = append(names, f.Name)
 	}
-	assert.Equal(t, []string{"Title", "Health", "Speed", "Flies", "Size", "Mood", "Friend", "Weapon", "Drops"}, names)
+	assert.Equal(t, []api.FieldName{"Title", "Health", "Speed", "Flies", "Size", "Mood", "Friend", "Weapon", "Drops"}, names)
 	assert.True(t, monster[4].Shape.Vec2)
 	assert.Equal(t, []string{"calm", "angry"}, monster[5].Shape.Choices)
 	assert.Equal(t, api.RefKind{What: api.RefData, Table: "monsters"}, monster[6].Shape.Refers)
@@ -241,9 +241,9 @@ func TestDataTypes(t *testing.T) {
 	assert.Equal(t, drops.Item.Struct, then.Item.Struct, "it holds itself")
 
 	animations := fields(sheets.Struct)[7]
-	assert.Equal(t, "Animations", animations.Name)
+	assert.Equal(t, api.FieldName("Animations"), animations.Name)
 	assert.Equal(t, []string{"crisp", "smooth"}, fields(sheets.Struct)[4].Shape.Choices)
-	assert.Equal(t, "Directions", fields(animations.Shape.Item.Struct)[5].Name)
+	assert.Equal(t, api.FieldName("Directions"), fields(animations.Shape.Item.Struct)[5].Name)
 }
 
 func TestScriptTypes(t *testing.T) {
@@ -254,7 +254,7 @@ func TestScriptTypes(t *testing.T) {
 		fields[s.Name] = s.Fields
 	}
 	assert.Equal(t, []api.FieldShape{{Name: "Enemy", In: scriptsPath + ".Reader", Shape: api.Shape{Kind: api.KindString, Refers: api.RefKind{What: api.RefData, Table: "monsters"}}}}, fields["Reader"])
-	assert.Equal(t, "Note", fields["Plain"][0].Name)
+	assert.Equal(t, api.FieldName("Note"), fields["Plain"][0].Name)
 	require.NotEmpty(t, fields["Kinds"], "it has a map, which is left out")
 	for _, f := range fields["Kinds"] {
 		if f.Shape.Kind == api.KindStruct {

@@ -48,7 +48,7 @@ const (
 type gizmo struct {
 	id     string // different for every gizmo that can be shown at the same time
 	mark   markOf // the handle of a tool that it is for, if it is for one
-	field  string // its name, for the user
+	name   string // for the user
 	kind   string
 	value  api.Value
 	unset  bool                // the value is what the field starts with
@@ -119,12 +119,12 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	}
 	playing := m.playing.Get()
 	entity := at.Entity
-	gizmoOf := func(component int, field, kind string, v api.Value) gizmo {
+	gizmoOf := func(component int, field api.FieldName, kind string, v api.Value) gizmo {
 		edit := func(v api.Value) scene.Edit {
-			return scene.SetField{Entity: entity, Component: component, Field: scene.FieldName(field), Value: v}
+			return scene.SetField{Entity: entity, Component: component, Field: field, Value: v}
 		}
 		return gizmo{
-			id: fmt.Sprintf("%s/%d/%s", entity, component, field), field: field, kind: kind, value: inFloats(v), echoes: true,
+			id: fmt.Sprintf("%s/%d/%s", entity, component, field), name: inWords(field), kind: kind, value: inFloats(v), echoes: true,
 			preview: func(v api.Value) { m.session().Preview(edit(v)) },
 			change:  func(v api.Value) { _ = m.edit(edit(v)) }, // edit shows the error
 		}
@@ -155,7 +155,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 				}
 				all = append(all, g)
 			case !in3D: // or it would be on the picture of the entity, not in the world
-				g.measure(shapes, func(field string) api.Value { return valueIn(c.Fields, field) })
+				g.measure(f.Name, shapes, func(field api.FieldName) api.Value { return valueIn(c.Fields, field) })
 				if g.faint = i != handled; g.faint {
 					g.change = nil
 				}
@@ -168,36 +168,39 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 		return all
 	}
 	if in3D {
-		for _, kind := range [][2]string{{gizmoMove3D, "Position"}, {gizmoTurn3D, "Rotation"}, {gizmoStretch3D, "Scale"}} {
-			g := gizmoOf(transform3D, kind[1], kind[0], valueIn(m.state.Components[transform3D].Fields, kind[1]))
+		for _, of := range []struct {
+			kind  string
+			field api.FieldName
+		}{{gizmoMove3D, api.PositionField}, {gizmoTurn3D, api.RotationField}, {gizmoStretch3D, api.ScaleField}} {
+			g := gizmoOf(transform3D, of.field, of.kind, valueIn(m.state.Components[transform3D].Fields, of.field))
 			g.step = m.snapping.of(at)
 			all = append(all, g)
 		}
 		return all
 	}
 	if at.Outline != nil && !at.Placed {
-		g := gizmoOf(scene.TransformIndex, "Position", gizmoMove, valueOf(m.state.Transform.Position))
+		g := gizmoOf(scene.TransformIndex, api.PositionField, gizmoMove, valueOf(m.state.Transform.Position))
 		g.step = m.snapping.of(at)
 		all = append(all, g)
 	}
 	if !fixed {
-		for _, kind := range [][2]string{{gizmoScale, "Scale"}, {gizmoRotate, "Rotation"}} {
-			v := valueIn(transformFields(m.state.Transform), kind[1])
-			all = append(all, gizmoOf(scene.TransformIndex, kind[1], kind[0], v))
-		}
+		fields := transformFields(m.state.Transform)
+		all = append(all,
+			gizmoOf(scene.TransformIndex, api.ScaleField, gizmoScale, valueIn(fields, api.ScaleField)),
+			gizmoOf(scene.TransformIndex, api.RotationField, gizmoRotate, valueIn(fields, api.RotationField)))
 	}
 	return all
 }
 
 // measure finds out how the gizmo of a field goes with the others of its struct: a size can be
 // around a point, which then counts inside the entity too.
-func (g *gizmo) measure(fields []api.FieldShape, now func(field string) api.Value) {
+func (g *gizmo) measure(field api.FieldName, fields []api.FieldShape, now func(field api.FieldName) api.Value) {
 	for _, f := range fields {
 		switch {
-		case f.Around == "":
-		case f.Name == g.field:
+		case !f.Around.IsSet():
+		case f.Name == field:
 			g.middle = vectorOf(inFloats(now(f.Around)))
-		case f.Around == g.field:
+		case f.Around == field:
 			g.own = true
 		}
 	}
@@ -214,12 +217,12 @@ func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
 	of, _ := m.entryTarget(owner)
 	add := func(place string, of target, siblings []api.FieldShape, path ...string) {
 		known, _ := of.all.At(of.types, path...)
-		g := gizmo{id: place + "/" + known.Name, field: known.Name, kind: known.Gizmo, value: inFloats(known.Now()), unset: known.Value.Kind == 0}
+		g := gizmo{id: place + "/" + string(known.Name), name: inWords(known.Name), kind: known.Gizmo, value: inFloats(known.Now()), unset: known.Value.Kind == 0}
 		if g.kind == "" || g.value.Kind == 0 {
 			return
 		}
-		g.measure(siblings, func(field string) api.Value {
-			sibling, _ := of.all.At(of.types, append(slices.Clone(path[:len(path)-1]), field)...)
+		g.measure(known.Name, siblings, func(field api.FieldName) api.Value {
+			sibling, _ := of.all.At(of.types, append(slices.Clone(path[:len(path)-1]), string(field))...)
 			return sibling.Now()
 		})
 		if whyReadOnly(t, key) == "" {
@@ -230,13 +233,14 @@ func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
 	}
 	place := placeOfEntry(owner)
 	for _, known := range t.Fields {
+		name := string(known.Name) // in a path
 		shape, ok := blockShape(known.Shape)
 		if !ok {
-			add(place, of, t.Fields, known.Name)
+			add(place, of, t.Fields, name)
 			continue
 		}
-		in := blockField{owner: owner, path: known.Name, list: known.Shape.Kind == api.KindList}
-		field, _ := of.all.At(of.types, known.Name)
+		in := blockField{owner: owner, path: name, list: known.Shape.Kind == api.KindList}
+		field, _ := of.all.At(of.types, name)
 		for i, b := range blocksOf(field.Now()) {
 			kind, ok := data.BlockKind(*t.Types, shape, b)
 			if !ok {
@@ -244,8 +248,8 @@ func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
 			}
 			inside := t.Types.Structs[kind.Struct].Fields
 			for _, inner := range inside {
-				path := slices.Concat([]string{known.Name}, in.step(i))
-				add(placeOfBlock(place+"/"+known.Name, i, b), whileKind(of, path, kind.Name), inside, slices.Concat(path, []string{inner.Name})...)
+				path := slices.Concat([]string{name}, in.step(i))
+				add(placeOfBlock(place+"/"+name, i, b), whileKind(of, path, kind.Name), inside, slices.Concat(path, []string{string(inner.Name)})...)
 			}
 		}
 	}

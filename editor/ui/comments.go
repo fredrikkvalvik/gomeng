@@ -66,7 +66,7 @@ func (g *entryGrid) titles(fields []api.FieldShape) []fluidui.Element {
 		if f.In == "" {
 			continue // it is no field in the code
 		}
-		title := fluidui.FlexRow().ID(g.id+"-title/"+f.Name).Absolute(fluidui.Px(0), fluidui.Length{}, fluidui.Length{}, fluidui.Px(0)).
+		title := fluidui.FlexRow().ID(g.id+"-title/"+string(f.Name)).Absolute(fluidui.Px(0), fluidui.Length{}, fluidui.Length{}, fluidui.Px(0)).
 			WithTooltipOptions(commentTips).WithTabStop(func() bool { return false })
 		title.Widget.OnPointer = func(event fluidui.PointerEvent) bool { return g.onHeader(title.Widget, event) }
 		title = bind(title, g.m.comments, fluidui.Target[project.Comments]{

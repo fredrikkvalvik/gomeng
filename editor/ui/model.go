@@ -31,7 +31,7 @@ type controls interface {
 	Touch(entity api.EntityID, at []api.Vec2, touched func(places []api.Vec3))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
-	Follow(entity api.EntityID, component int, field scene.FieldName) error
+	Follow(entity api.EntityID, component int, field api.FieldName) error
 	FollowAll(entity api.EntityID) error
 	Unlink(entity api.EntityID) error
 	MakeTemplate(entity api.EntityID, as api.TemplateRef) error
@@ -180,7 +180,7 @@ func newModel() *model {
 	m.inside.Watch(func(bool) { m.clearSearch() }) // it was about the other list
 	m.sheet = fluidui.Computed2(m.data.opened, m.data.entry, sheetIn)
 	m.sheets = newSheetEditor(m)
-	m.elsewhere = func(table, field string) bool { return table == api.SheetTable && field == "Animations" }
+	m.elsewhere = func(table string, field api.FieldName) bool { return table == api.SheetTable && field == "Animations" }
 	m.selected.Watch(func(id api.EntityID) {
 		m.session().Select(id)
 		m.newScript.entity.Set(api.NoEntity) // it was for the one before
@@ -262,7 +262,7 @@ func (m *model) showEntity() []row {
 		name := of.Field
 		low, high := sliderOf(known)
 		ofScript := of.Component != scene.TransformIndex && state.Components[of.Component].Script != ""
-		form.add(rowSpec{limits: limitsOf(known), low: low, high: high, strict: ofScript, link: m.linkRow(state, of), key: key, name: inWords(string(name)), comment: m.comments.Get().Of(known), kind: kind, options: optionsFor(known.Shape, v), refers: known.Shape.Refers, required: !known.Optional, value: v, change: func(v api.Value) error {
+		form.add(rowSpec{limits: limitsOf(known), low: low, high: high, strict: ofScript, link: m.linkRow(state, of), key: key, name: inWords(name), comment: m.comments.Get().Of(known), kind: kind, options: optionsFor(known.Shape, v), refers: known.Shape.Refers, required: !known.Optional, value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
 		}, changeItem: func(v api.Value, item int) error {
 			made := edit(v)
@@ -274,29 +274,28 @@ func (m *model) showEntity() []row {
 		}})
 	}
 	// known has the shapes of the fields, as far as there are any.
-	add := func(component int, known []api.FieldShape, name string, v api.Value) {
+	add := func(component int, known []api.FieldShape, name api.FieldName, v api.Value) {
 		kind, shape := kindOf(v), api.FieldShape{}
 		if at := slices.IndexFunc(known, func(f api.FieldShape) bool { return f.Name == name }); at >= 0 {
 			shape = known[at]
 			kind = kindOfShape(shape.Shape)
 		}
-		field := scene.FieldName(name)
-		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), scene.OwnField{Component: component, Field: field}, kind, v, shape, func(v api.Value) scene.Edit {
-			return scene.SetField{Entity: entity, Component: component, Field: field, Value: v}
+		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), scene.OwnField{Component: component, Field: name}, kind, v, shape, func(v api.Value) scene.Edit {
+			return scene.SetField{Entity: entity, Component: component, Field: name, Value: v}
 		})
 	}
 	header := func(component int, label, comment, script string, overlays []string) {
 		form.header(row{label: label, comment: comment, script: script, entity: state.ID, component: component, overlays: overlays, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
-	show(string(entity)+"/name", scene.OwnField{Component: scene.TransformIndex, Field: scene.NameField}, stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
+	show(string(entity)+"/name", scene.OwnField{Component: scene.TransformIndex, Field: api.NameField}, stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
 		return scene.Rename{Entity: entity, Name: scene.EntityName(v.String)}
 	})
 	form.rows = append(form.rows, m.templateRows(state.ID)...)
 	header(scene.TransformIndex, "Transform", m.comments.Get().OfType(scene.TransformFields()[0].In), "", nil)
 	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == api.Transform3DComponent })
 	for _, f := range transformFields(state.Transform) {
-		if in3D && slices.Contains([]string{"Position", "Rotation", "Scale"}, f.Name) {
+		if in3D && slices.Contains([]api.FieldName{api.PositionField, api.RotationField, api.ScaleField}, f.Name) {
 			continue // its Transform3D has those that count
 		}
 		add(scene.TransformIndex, scene.TransformFields(), f.Name, f.Value)
@@ -341,9 +340,9 @@ func (m *model) showEntity() []row {
 			})
 		}
 		for _, f := range c.Fields {
-			inner, ok := on.all.At(on.types, f.Name)
+			inner, ok := on.all.At(on.types, string(f.Name))
 			if ok && c.Script != "" && len(inner.Shape.Tools) == 0 && (isItems(inner.Shape) || isGroup(inner.Shape)) {
-				form.addField(on, []string{f.Name}, rowSpec{key: on.place + "/" + f.Name, link: m.linkRow(state, scene.OwnField{Component: i, Field: scene.FieldName(f.Name)})})
+				form.addField(on, []string{string(f.Name)}, rowSpec{key: on.place + "/" + string(f.Name), link: m.linkRow(state, scene.OwnField{Component: i, Field: f.Name})})
 				continue
 			}
 			add(i, known, f.Name, f.Value)
@@ -365,8 +364,8 @@ func (m *model) scriptTarget(i int, known []api.FieldShape, in3D bool) target {
 	return target{
 		at: session.ToolPlace{Place: session.Place{Entity: id}, Component: i}, in3D: in3D, place: fmt.Sprintf("%s/%d", id, i),
 		all: data.SpotOf(known, c.Fields, nil), types: m.types,
-		set: func(field string, v api.Value) error {
-			return m.edit(scene.SetField{Entity: id, Component: i, Field: scene.FieldName(field), Value: v})
+		set: func(field api.FieldName, v api.Value) error {
+			return m.edit(scene.SetField{Entity: id, Component: i, Field: field, Value: v})
 		},
 		now: func() (target, bool) {
 			if m.state == nil || m.state.ID != id || i >= len(m.state.Components) || m.state.Components[i].Script != c.Script {

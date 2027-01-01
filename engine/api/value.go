@@ -29,6 +29,6 @@ type Value struct {
 
 // Field is one named value: a field of a script, a component or a struct.
 type Field struct {
-	Name  string
+	Name  FieldName
 	Value Value
 }

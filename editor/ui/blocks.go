@@ -93,7 +93,7 @@ func (f *form) addBlocks(of target, path []string, known data.Spot, as rowSpec) 
 			continue
 		}
 		for _, field := range of.types.Structs[kind.Struct].Fields {
-			f.addField(whileKind(of, place, kind.Name), slices.Concat(place, []string{field.Name}), rowSpec{key: key + "/" + field.Name, owner: as.owner, inside: true, optional: true})
+			f.addField(whileKind(of, place, kind.Name), slices.Concat(place, []string{string(field.Name)}), rowSpec{key: key + "/" + string(field.Name), owner: as.owner, inside: true, optional: true})
 		}
 	}
 }

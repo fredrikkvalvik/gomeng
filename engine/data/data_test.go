@@ -34,12 +34,12 @@ func TestKeepsAFileAsItIs(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, entries, 2)
 	assert.Equal(t, "ogre", entries[0].Key)
-	var names []string
+	var names []api.FieldName
 	for _, f := range entries[0].Fields {
 		names = append(names, f.Name)
 	}
-	assert.Equal(t, []string{"Title", "Health", "Armor", "Levels", "Size"}, names, "in the order of the file")
-	assert.Equal(t, "Damage", entries[0].Fields[3].Value.List[0].Fields[0].Name)
+	assert.Equal(t, []api.FieldName{"Title", "Health", "Armor", "Levels", "Size"}, names, "in the order of the file")
+	assert.Equal(t, api.FieldName("Damage"), entries[0].Fields[3].Value.List[0].Fields[0].Name)
 	assert.Equal(t, monsters, string(Encode("monsters", entries)))
 }
 

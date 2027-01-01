@@ -106,7 +106,7 @@ func TestOnlyTheModeInUseRuns(t *testing.T) {
 	done, err = h.RunTool(call)
 	require.NoError(t, err)
 	require.Len(t, done.Changed, 1)
-	assert.Equal(t, "Spots", done.Changed[0].Name)
+	assert.Equal(t, api.FieldName("Spots"), done.Changed[0].Name)
 	assert.Equal(t, "0 spots, selected [1]", done.Controls[3].Label, "the panels run after the mode")
 }
 

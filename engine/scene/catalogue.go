@@ -41,7 +41,7 @@ type strictField struct {
 func strictIn(t reflect.Type, fields []api.FieldShape) (strict []strictField) {
 	for _, known := range fields {
 		if known.Limits != nil || known.Shape.Choices != nil || known.Shape.Color || known.Shape.Refers != (api.RefKind{}) {
-			f, _ := t.FieldByName(known.Name)
+			f, _ := t.FieldByName(string(known.Name))
 			strict = append(strict, strictField{known, f.Index[0]})
 		}
 	}
@@ -294,7 +294,7 @@ func (c *Catalogue) complete(name api.ComponentName, stored []api.Field) []api.F
 		if at >= 0 {
 			f.Value = asFloats(t.fields[at].Shape, f.Value)
 		}
-		all = setField(all, FieldName(f.Name), f.Value)
+		all = setField(all, f.Name, f.Value)
 	}
 	return all
 }

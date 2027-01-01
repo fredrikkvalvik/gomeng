@@ -308,7 +308,7 @@ func (m *Manager) Fields(id int) ([]api.Field, error) { return m.host.Fields(id)
 
 // SetField changes one exported field of an attached script. A value without a
 // kind brings back the default from the script's code.
-func (m *Manager) SetField(id int, name string, v api.Value) error {
+func (m *Manager) SetField(id int, name api.FieldName, v api.Value) error {
 	if v.Kind == 0 {
 		var err error
 		if v, err = m.defaultOf(id, name); err != nil {
@@ -319,7 +319,7 @@ func (m *Manager) SetField(id int, name string, v api.Value) error {
 }
 
 // defaultOf looks at a new script of the same kind, which nothing has changed.
-func (m *Manager) defaultOf(id int, name string) (v api.Value, err error) {
+func (m *Manager) defaultOf(id int, name api.FieldName) (v api.Value, err error) {
 	a := m.find(id)
 	if a == nil {
 		return v, fmt.Errorf("there is no script %d", id)

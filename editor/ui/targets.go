@@ -17,21 +17,21 @@ type target struct {
 	all      data.Spot
 	types    api.Types
 	problems []data.Problem // of the table that it is in
-	set      func(field string, v api.Value) error
+	set      func(field api.FieldName, v api.Value) error
 	now      func() (target, bool) // as it is later, or false if it is gone; called with the mu of the workbench held
 }
 
 // toolName tells apart what can be open. It is the same for all entries of a table.
-func (o target) toolName(tool api.ToolType) string { return tool.ID + "/" + o.at.Field }
+func (o target) toolName(tool api.ToolType) string { return tool.ID + "/" + string(o.at.Field) }
 
 // value returns all that counts of a field.
-func (o target) value(field string) api.Value {
-	inner, _ := o.all.At(o.types, field)
+func (o target) value(field api.FieldName) api.Value {
+	inner, _ := o.all.At(o.types, string(field))
 	return filled(inner.Value, inner.Start)
 }
 
 // ofField returns the target for the tools of a field.
-func (o target) ofField(name string) target {
+func (o target) ofField(name api.FieldName) target {
 	o.at.Field = name
 	return o
 }
@@ -46,7 +46,7 @@ func (m *workbench) entryTarget(of session.Place) (target, bool) {
 	o := target{
 		at: session.ToolPlace{Place: of}, place: placeOfEntry(of), problems: t.Problems,
 		all: data.SpotOf(t.Fields, t.Entries[at].Fields, t.Fresh),
-		set: func(field string, v api.Value) error { return m.setEntryField(of, field, v) },
+		set: func(field api.FieldName, v api.Value) error { return m.setEntryField(of, field, v) },
 		now: func() (target, bool) { return m.entryTarget(of) },
 	}
 	if t.Types != nil {
@@ -68,8 +68,8 @@ func (m *workbench) changeAt(of target, path []string, change func(now data.Spot
 	if !ok {
 		return nil
 	}
-	whole := of.all.With(of.types, path, change(inner))
-	return of.set(path[0], valueIn(whole.Fields, path[0]))
+	whole, field := of.all.With(of.types, path, change(inner)), api.NewFieldName(path[0])
+	return of.set(field, valueIn(whole.Fields, field))
 }
 
 // filled is orStart for the fields of a struct too, which can be missing one by one.

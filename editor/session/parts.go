@@ -55,7 +55,7 @@ func (s *Session) has(p Part) bool {
 	return slices.ContainsFunc(s.data.tables, func(t *table) bool { return t.Name == p.Table && hasEntry(t.Entries, p.Key) })
 }
 
-func fieldOf(e api.DataEntry, name string) api.Value {
+func fieldOf(e api.DataEntry, name api.FieldName) api.Value {
 	if at := slices.IndexFunc(e.Fields, func(f api.Field) bool { return f.Name == name }); at >= 0 {
 		return e.Fields[at].Value
 	}
@@ -144,10 +144,10 @@ func (w *Workbench) AddPart(table, owner string, path ...string) (key string, er
 		}
 		// refer makes the edits for a new entry and for what refers to it now.
 		refer := func(to string, made api.DataEntry, place int, v api.Value) []data.Edit {
-			whole := all.With(types, path, v)
+			whole, field := all.With(types, path, v), api.NewFieldName(path[0])
 			return []data.Edit{
 				data.Add{Table: to, Entry: made, At: place},
-				data.SetField{Table: table, Key: owner, Field: path[0], Value: fieldOf(api.DataEntry{Fields: whole.Fields}, path[0])},
+				data.SetField{Table: table, Key: owner, Field: field, Value: fieldOf(api.DataEntry{Fields: whole.Fields}, field)},
 			}
 		}
 		shape := known.Shape

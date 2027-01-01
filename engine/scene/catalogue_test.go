@@ -1,6 +1,7 @@
 package scene
 
 import (
+	"fmt"
 	"math"
 	"reflect"
 	"slices"
@@ -14,7 +15,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
-func shapeOf(t *testing.T, fields []api.FieldShape, name string) api.FieldShape {
+func shapeOf(t *testing.T, fields []api.FieldShape, name api.FieldName) api.FieldShape {
 	t.Helper()
 	at := slices.IndexFunc(fields, func(f api.FieldShape) bool { return f.Name == name })
 	require.GreaterOrEqual(t, at, 0, name)
@@ -46,7 +47,7 @@ func TestSizesHaveAGizmo(t *testing.T) {
 	for _, name := range EngineTypes().Names() {
 		for _, f := range EngineTypes().Fields(name) {
 			if f.Gizmo != "" {
-				gizmos[string(name)+"."+f.Name] = f.Gizmo
+				gizmos[fmt.Sprintf("%s.%s", name, f.Name)] = f.Gizmo
 			}
 		}
 	}

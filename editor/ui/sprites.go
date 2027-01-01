@@ -91,7 +91,7 @@ func nameOfSprite(s api.Sprite) string {
 // spriteFields are the fields of a Sprite that a choice decides about. The others stay as
 // they are.
 func spriteFields(s api.Sprite) []api.Field {
-	text := func(name, s string) api.Field {
+	text := func(name api.FieldName, s string) api.Field {
 		return api.Field{Name: name, Value: api.Value{Kind: api.KindString, String: s}}
 	}
 	return []api.Field{text("Image", s.Image.String()), text("Sheet", s.Sheet.String()), text("Animation", s.Animation.String()), whole("Frame", s.Frame)}
@@ -102,7 +102,7 @@ func spriteEdits(entity api.EntityID, component int, before, after []api.Field) 
 	var all scene.Together
 	for _, f := range after {
 		if !reflect.DeepEqual(f.Value, valueIn(before, f.Name)) {
-			all.Edits = append(all.Edits, scene.SetField{Entity: entity, Component: component, Field: scene.FieldName(f.Name), Value: f.Value})
+			all.Edits = append(all.Edits, scene.SetField{Entity: entity, Component: component, Field: f.Name, Value: f.Value})
 		}
 	}
 	return all

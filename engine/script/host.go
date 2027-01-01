@@ -151,7 +151,7 @@ func (h *Host) Fields(id int) (fields []api.Field, err error) {
 }
 
 // SetField sets one exported field of a script.
-func (h *Host) SetField(id int, name string, v api.Value) (err error) {
+func (h *Host) SetField(id int, name api.FieldName, v api.Value) (err error) {
 	defer catch(&err)
 	in, err := h.get(id)
 	if err != nil {

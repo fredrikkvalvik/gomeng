@@ -62,7 +62,7 @@ func newSmall(t testing.TB, do string) *game {
 }
 
 // setFirst sets a field of the script on the entity First.
-func setFirst(t testing.TB, g *game, field scene.FieldName, to api.Value) {
+func setFirst(t testing.TB, g *game, field api.FieldName, to api.Value) {
 	t.Helper()
 	require.NoError(t, g.Apply(scene.SetField{Entity: "first1", Component: 0, Field: field, Value: to}))
 }
@@ -81,7 +81,7 @@ func isEntity(t *testing.T, want, got api.EntityID, why ...any) {
 }
 
 // field returns a field of the first script on an entity, as it is now.
-func field(t *testing.T, g *game, e *scene.Entity, name string) api.Value {
+func field(t *testing.T, g *game, e *scene.Entity, name api.FieldName) api.Value {
 	t.Helper()
 	require.NotNil(t, e)
 	fields, err := g.ScriptFields(e.Components[0])
@@ -91,7 +91,7 @@ func field(t *testing.T, g *game, e *scene.Entity, name string) api.Value {
 			return f.Value
 		}
 	}
-	require.Fail(t, "no field "+name)
+	require.Fail(t, "no field "+string(name))
 	return api.Value{}
 }
 

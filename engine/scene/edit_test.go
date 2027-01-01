@@ -16,7 +16,7 @@ func TestApply(t *testing.T) {
 	sprite := &Component{Type: "Sprite", Data: &Sprite{}, unknown: []api.Field{{Name: "Image", Value: valueOf(t, 7)}}}
 	unregistered := &Component{Type: "Glow"}
 	e.Components = []*Component{{Type: "Script", Data: script}, sprite, unregistered}
-	apply := func(component int, field FieldName, v any) error {
+	apply := func(component int, field api.FieldName, v any) error {
 		_, err := s.Apply(SetField{Entity: e.id, Component: component, Field: field, Value: valueOf(t, v)})
 		return err
 	}
@@ -84,7 +84,7 @@ func TestTogetherChangesAllOrNothing(t *testing.T) {
 	walk := api.RefTo[api.AnimationRef]("hero/walk")
 	sprite := &Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: walk}
 	e.Components = []*Component{{Type: "Sprite", Data: sprite}}
-	set := func(field FieldName, v any) SetField {
+	set := func(field api.FieldName, v any) SetField {
 		return SetField{Entity: e.id, Field: field, Value: valueOf(t, v)}
 	}
 

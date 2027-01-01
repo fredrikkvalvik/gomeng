@@ -16,9 +16,9 @@ import (
 // ToolPlace is the value that a tool of the game is used on: an entry of data or a script,
 // or a field of one of them.
 type ToolPlace struct {
-	Place            // with a Table and a Key, or with an Entity of the scene that is shown
-	Component int    // the script of the Entity
-	Field     string // empty for all of it
+	Place                   // with a Table and a Key, or with an Entity of the scene that is shown
+	Component int           // the script of the Entity
+	Field     api.FieldName // empty for all of it
 }
 
 // UseTool lets a tool of the game act on a value, and calls answered later with what the
@@ -152,7 +152,7 @@ func (w *Workbench) mayTryTool(at ToolPlace, _ []api.Field, answer api.ToolAnswe
 // takeOverTool makes a step of what a tool has done. fields is what the value had before.
 func (w *Workbench) takeOverTool(at ToolPlace, fields []api.Field, answer api.ToolAnswer) (err error) {
 	changed := answer.Changed
-	if at.Field != "" && len(changed) > 0 {
+	if at.Field.IsSet() && len(changed) > 0 {
 		for _, f := range changed {
 			fields = withValue(fields, f)
 		}
@@ -183,7 +183,7 @@ func (s *Session) stepOfTool(at ToolPlace, changed []api.Field, answer api.ToolA
 		if s.scene == nil {
 			return st, errNotStarted
 		}
-		st.do = append(st.do, sceneEdit{s.scene, scene.SetField{Entity: at.Entity, Component: at.Component, Field: scene.FieldName(f.Name), Value: f.Value}})
+		st.do = append(st.do, sceneEdit{s.scene, scene.SetField{Entity: at.Entity, Component: at.Component, Field: f.Name, Value: f.Value}})
 	}
 	under, err := s.underTool(at, answer)
 	if err != nil {
@@ -258,7 +258,7 @@ func (s *Session) underTool(at ToolPlace, answer api.ToolAnswer) (edits []scene.
 
 // placeAt returns the edit that moves an entity, relative to its parent.
 func placeAt(e *scene.Entity, to api.Vec3) scene.Edit {
-	set := scene.SetField{Entity: e.ID(), Component: scene.TransformIndex, Field: scene.PositionField}
+	set := scene.SetField{Entity: e.ID(), Component: scene.TransformIndex, Field: api.PositionField}
 	place := any(rounded(api.Vec2{X: to.X, Y: to.Y}))
 	for i, c := range e.Components {
 		if _, ok := c.Data.(*scene.Transform3D); ok {

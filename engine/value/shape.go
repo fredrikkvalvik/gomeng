@@ -236,14 +236,14 @@ func (takes filter) fill(v api.Value, target reflect.Value) {
 		}
 	case target.Kind() == reflect.Struct && v.Kind == api.KindStruct && !isVector:
 		for _, f := range v.Fields {
-			field, ok := target.Type().FieldByName(f.Name)
+			field, ok := target.Type().FieldByName(string(f.Name))
 			if !ok || !field.IsExported() || !takes(field, f.Value) {
 				continue
 			}
 			fresh := reflect.New(field.Type).Elem()
-			fresh.Set(target.FieldByName(f.Name))
+			fresh.Set(target.FieldByIndex(field.Index))
 			takes.fill(f.Value, fresh)
-			target.FieldByName(f.Name).Set(fresh)
+			target.FieldByIndex(field.Index).Set(fresh)
 		}
 	case target.Kind() == reflect.Slice && v.Kind == api.KindList && target.Type().Elem().Kind() == reflect.Interface:
 		list := reflect.MakeSlice(target.Type(), 0, len(v.List))

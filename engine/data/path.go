@@ -82,19 +82,20 @@ func (s Spot) step(types api.Types, name string) (Spot, bool) {
 		}
 		return item, true
 	}
-	inner := Spot{Name: name, Value: fieldIn(s.Value.Fields, name), Start: fieldIn(s.Start.Fields, name)}
+	field := api.NewFieldName(name)
+	inner := Spot{Name: field, Value: fieldIn(s.Value.Fields, field), Start: fieldIn(s.Start.Fields, field)}
 	if s.Shape.Kind == 0 {
 		return inner, inner.Value.Kind != 0
 	}
 	known := s.Fields(types)
-	at := slices.IndexFunc(known, func(f api.FieldShape) bool { return f.Name == name })
+	at := slices.IndexFunc(known, func(f api.FieldShape) bool { return f.Name == field })
 	if at < 0 {
 		return Spot{}, false
 	}
 	inner.FieldShape = known[at]
 	if s.Shape.Block > 0 {
 		kind, _ := BlockKind(types, s.Shape, now) // it has the fields
-		inner.Start = fieldIn(kind.Fresh, name)
+		inner.Start = fieldIn(kind.Fresh, field)
 	}
 	if inner.Start.Kind == 0 {
 		inner.Start = EmptyOf(inner.Shape)
@@ -120,7 +121,7 @@ func (s Spot) With(types api.Types, path []string, to api.Value) api.Value {
 		whole = s.Start
 	}
 	if whole.Kind != api.KindList {
-		whole.Fields = WithField(whole.Fields, path[0], to)
+		whole.Fields = WithField(whole.Fields, api.NewFieldName(path[0]), to)
 	} else if ok {
 		at, _ := strconv.Atoi(path[0]) // or there would be no such place
 		whole.List = slices.Clone(whole.List)
@@ -131,7 +132,7 @@ func (s Spot) With(types api.Types, path []string, to api.Value) api.Value {
 
 // WithField returns fields with another value for one of them, or without it if the
 // value has no kind.
-func WithField(fields []api.Field, name string, v api.Value) []api.Field {
+func WithField(fields []api.Field, name api.FieldName, v api.Value) []api.Field {
 	at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name })
 	fields = slices.Clone(fields)
 	switch {
@@ -159,7 +160,7 @@ func EmptyOf(shape api.Shape) api.Value {
 	return v
 }
 
-func fieldIn(fields []api.Field, name string) api.Value {
+func fieldIn(fields []api.Field, name api.FieldName) api.Value {
 	if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name }); at >= 0 {
 		return fields[at].Value
 	}

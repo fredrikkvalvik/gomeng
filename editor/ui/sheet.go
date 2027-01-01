@@ -94,7 +94,9 @@ func newSheetEditor(m *model) *sheetEditor {
 		m: m.workbench, id: animationsID, entry: fluidui.NewProperty(placeKey(0)), keyTitle: "#", keyWidth: 40,
 		widths: map[string][]fluidui.DataGridColumnLayout{},
 	}}
-	s.change = func(key, field string, v api.Value) error { return s.set(key, api.Field{Name: field, Value: v}) }
+	s.change = func(key string, field api.FieldName, v api.Value) error {
+		return s.set(key, api.Field{Name: field, Value: v})
+	}
 	s.about = s.row
 	s.views, s.controls = map[string]*flatView{}, newViewControls(m.workbench, sheetID, s)
 	m.dir.Watch(func(string) { s.views = map[string]*flatView{} })
@@ -402,7 +404,7 @@ func (s *sheetEditor) stopDrag() bool {
 	return true
 }
 
-func whole(name string, n int) api.Field {
+func whole(name api.FieldName, n int) api.Field {
 	return api.Field{Name: name, Value: api.Value{Kind: api.KindInt, Int: int64(n)}}
 }
 

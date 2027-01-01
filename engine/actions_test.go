@@ -53,7 +53,7 @@ func (p typist) acts(actions string) {
 	require.NoError(p.t, p.g.SetData([]api.DataTable{{Name: api.ActionTable, Entries: entries}}))
 }
 
-func (p typist) vector(id api.EntityID, name string) (at []float64) {
+func (p typist) vector(id api.EntityID, name api.FieldName) (at []float64) {
 	p.t.Helper()
 	for _, v := range field(p.t, p.g, p.g.Entity(id), name).List {
 		at = append(at, v.Float)

@@ -141,7 +141,7 @@ func TestDataOfAPackageOverAReload(t *testing.T) {
 	w.write("data/gusts.toml", gusts)
 	w.write("data/days.toml", days)
 	require.NoError(t, w.start(), w.logs.String())
-	is := func(name string) api.Value { return field(t, w.game, w.Entity("teller"), name) }
+	is := func(name api.FieldName) api.Value { return field(t, w.game, w.Entity("teller"), name) }
 	until := func(done func() bool) {
 		t.Helper()
 		require.Eventually(t, func() bool { w.scripts.Reload(w.spawnWished); w.step(1. / 60); return done() }, 20*time.Second, 5*time.Millisecond, w.logs.String())

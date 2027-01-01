@@ -14,7 +14,7 @@ func EngineFields(t reflect.Type) ([]api.FieldShape, error) {
 	shapes := NewShapes()
 	fields := shapes.FieldsOf(t)
 	for i, known := range fields {
-		f, _ := t.FieldByName(known.Name)
+		f, _ := t.FieldByName(string(known.Name))
 		fields[i].Hidden = f.Tag.Get("hidden") == "true"
 	}
 	if len(shapes.Problems) > 0 {

@@ -200,7 +200,7 @@ func TestWhatIsNotThere(t *testing.T) {
 
 	// Other edits still work, also to what lacks something.
 	const nobody = `there is no sheet \"nobody\"`
-	set := func(field scene.FieldName, to api.Value) error {
+	set := func(field api.FieldName, to api.Value) error {
 		return h.g.Apply(scene.SetField{Entity: nobody, Component: 0, Field: field, Value: to})
 	}
 	require.NoError(t, h.g.Apply(scene.Rename{Entity: nobody, Name: "Somebody"}))

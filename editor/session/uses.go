@@ -313,7 +313,7 @@ func (s *Session) redirecting(from data.Target, to string) (changes []data.Edit,
 					return nil, nil, err
 				}
 				for _, f := range data.Redirect(types, known, e.OwnFields(i, fields), from.Kind, names) {
-					edits = append(edits, sceneEdit{doc, scene.SetField{Entity: e.ID(), Component: i, Field: scene.FieldName(f.Name), Value: f.Value}})
+					edits = append(edits, sceneEdit{doc, scene.SetField{Entity: e.ID(), Component: i, Field: f.Name, Value: f.Value}})
 				}
 			}
 		}

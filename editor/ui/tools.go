@@ -74,8 +74,8 @@ type toolbox struct {
 	// The game answers one use at a time. Until then, a newer look replaces one that waits.
 	waiting bool
 	queue   []toolUse
-	held    *toolAsked      // what the tool was used on when the drag began that goes on
-	tried   map[string]bool // the fields that the drag has changed in the running game
+	held    *toolAsked             // what the tool was used on when the drag began that goes on
+	tried   map[api.FieldName]bool // the fields that the drag has changed in the running game
 }
 
 // toolUse is something to send to the game.
@@ -98,7 +98,7 @@ func (f *form) addTools(tools []api.ToolType, of target) {
 	if f.folded || f.readOnly {
 		return
 	}
-	field, _ := of.all.At(of.types, of.at.Field)
+	field, _ := of.all.At(of.types, string(of.at.Field))
 	comment := f.m.comments.Get().Of(field.FieldShape)
 	for _, tool := range tools {
 		box := f.m.tools.named(of.toolName(tool))
@@ -194,7 +194,7 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of ta
 		inner, _ := data.Spot{Value: c.Value}.At(api.Types{}, c.Path...)
 		now := orStart(inner.Value, data.EmptyOf(c.Shape))
 		f.add(rowSpec{
-			key: place + c.ID, name: inWords(c.Label), comment: f.m.comments.Get().Of(api.FieldShape{In: c.In, Name: c.Label}), kind: kindOfShape(c.Shape), inside: !box.stays, refers: c.Shape.Refers,
+			key: place + c.ID, name: inWords(c.Label), comment: f.m.comments.Get().Of(api.FieldShape{In: c.In, Name: api.NewFieldName(c.Label)}), kind: kindOfShape(c.Shape), inside: !box.stays, refers: c.Shape.Refers,
 			options: optionsFor(c.Shape, now), value: now,
 			change: func(v api.Value) error {
 				f.m.changeRemembered(box.name, c.ID, v)
@@ -204,15 +204,15 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of ta
 		return
 	}
 	path := c.Path
-	if of.at.Field != "" {
-		path = slices.Concat([]string{of.at.Field}, path)
+	if of.at.Field.IsSet() {
+		path = slices.Concat([]string{string(of.at.Field)}, path)
 	}
 	known, ok := of.all.At(of.types, path...)
 	if !ok {
 		return // the answer is from before the scripts changed
 	}
 	if box.stays && len(path) == 1 && len(known.Shape.Tools) > 0 {
-		on := of.ofField(path[0])
+		on := of.ofField(known.Name)
 		on.place = place // the inspector has them too
 		f.addTools(known.Shape.Tools, on)
 		return
@@ -291,7 +291,7 @@ func (m *workbench) actTool(box *toolbox, act api.ToolAct, try bool) {
 			ask = box.of
 		}
 		ask.call.Selected = box.selected
-		box.held, box.tried = &ask, map[string]bool{}
+		box.held, box.tried = &ask, map[api.FieldName]bool{}
 	}
 	box.add(toolUse{act: act, try: try})
 	m.mu.Unlock()
@@ -320,7 +320,7 @@ func (m *workbench) showTry(box *toolbox, ask toolAsked, use toolUse, answer api
 // tryFields shows other values for the fields of what a tool is used on. What was tried
 // before, and is not among them, goes back.
 func (m *workbench) tryFields(box *toolbox, ask toolAsked, changed []api.Field) {
-	if field := ask.at.Field; field != "" {
+	if field := ask.at.Field; field.IsSet() {
 		now := ask.call.Fields
 		for _, f := range changed {
 			now = data.WithField(slices.Clone(now), f.Name, f.Value)
@@ -343,11 +343,11 @@ func (m *workbench) tryFields(box *toolbox, ask toolAsked, changed []api.Field) 
 func (m *model) tryOnEntity(box *toolbox, ask toolAsked, changed []api.Field) {
 	var all scene.Together
 	set := func(f api.Field) {
-		all.Edits = append(all.Edits, scene.SetField{Entity: ask.at.Entity, Component: ask.at.Component, Field: scene.FieldName(f.Name), Value: f.Value})
+		all.Edits = append(all.Edits, scene.SetField{Entity: ask.at.Entity, Component: ask.at.Component, Field: f.Name, Value: f.Value})
 	}
 	m.mu.Lock()
 	for _, f := range ask.call.Fields {
-		if ask.at.Field == "" && box.tried[f.Name] && valueIn(changed, f.Name).Kind == 0 {
+		if !ask.at.Field.IsSet() && box.tried[f.Name] && valueIn(changed, f.Name).Kind == 0 {
 			set(f)
 		}
 	}
@@ -400,7 +400,7 @@ func (m *workbench) keepControl(name, id string, v api.Value) {
 	if m.tools.kept == nil {
 		m.tools.kept = map[string][]api.Field{}
 	}
-	m.tools.kept[name] = data.WithField(slices.Clone(m.tools.kept[name]), id, v)
+	m.tools.kept[name] = data.WithField(slices.Clone(m.tools.kept[name]), api.NewFieldName(id), v)
 	m.mu.Unlock()
 	m.refresh()
 }
@@ -412,7 +412,7 @@ func (m *workbench) changeRemembered(name, id string, v api.Value) {
 	if box := m.tools.named(name); box != nil {
 		if at := slices.IndexFunc(box.look.Controls, func(c api.ToolControl) bool { return c.ID == id }); at >= 0 {
 			c := box.look.Controls[at]
-			m.tools.remember(box.sharedAs(box.of.at), api.Field{Name: c.Remembered, Value: data.Spot{Value: c.Value}.With(api.Types{}, c.Path, v)})
+			m.tools.remember(box.sharedAs(box.of.at), api.Field{Name: api.NewFieldName(c.Remembered), Value: data.Spot{Value: c.Value}.With(api.Types{}, c.Path, v)})
 		}
 	}
 	m.mu.Unlock()
@@ -455,7 +455,7 @@ func toolElement(m *workbench, r row) fluidui.Element {
 		look = fluidui.Secondary
 	}
 	button := fluidui.Button(r.label).ID(r.key).Variant(look).Height(fluidui.Px(rowHeight)).Grow(1).OnClick(func() { m.openTool(r.tool) })
-	if r.of == "" {
+	if !r.of.IsSet() {
 		return lineOf(r, button)
 	}
 	return lineOf(r, rowLabel(m, row{label: inWords(r.of), comment: r.comment}), button)

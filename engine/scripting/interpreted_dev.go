@@ -36,6 +36,7 @@ func init() {
 			"MustEntityID":      reflect.ValueOf(api.MustEntityID),
 			"NewComponentName":  reflect.ValueOf(api.NewComponentName),
 			"MustComponentName": reflect.ValueOf(api.MustComponentName),
+			"NewFieldName":      reflect.ValueOf(api.NewFieldName),
 		},
 		Vars: map[string]reflect.Value{
 			"ActionLeft":    reflect.ValueOf(&api.ActionLeft),
@@ -86,6 +87,7 @@ func init() {
 			"Kind":       reflect.TypeFor[api.Kind](),
 			"Value":      reflect.TypeFor[api.Value](),
 			"Field":      reflect.TypeFor[api.Field](),
+			"FieldName":  reflect.TypeFor[api.FieldName](),
 			"Snapshot":   reflect.TypeFor[api.Snapshot](),
 			"Timer":      reflect.TypeFor[api.Timer](),
 			"Color":      reflect.TypeFor[api.Color](),
@@ -308,7 +310,7 @@ func (h *Interpreted) Fields(id int) ([]api.Field, error) {
 	return call1[[]api.Field](h, "Fields", id)
 }
 
-func (h *Interpreted) SetField(id int, name string, v api.Value) error {
+func (h *Interpreted) SetField(id int, name api.FieldName, v api.Value) error {
 	return h.call("SetField", id, name, v)
 }
 

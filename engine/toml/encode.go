@@ -2,6 +2,7 @@ package toml
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -25,7 +26,7 @@ func (w *Writer) Field(key, value string) { fmt.Fprintf(w, "%s = %s\n", keyText(
 func (w *Writer) Fields(fields []api.Field) {
 	for _, f := range fields {
 		if f.Value.Kind != 0 {
-			w.Field(f.Name, rows(f.Value))
+			w.Field(string(f.Name), rows(f.Value))
 		}
 	}
 }
@@ -91,12 +92,12 @@ func structText(fields []api.Field, text func(api.Value) string) string {
 			}
 			return 1
 		}
-		return strings.Compare(a.Name, b.Name)
+		return cmp.Compare(a.Name, b.Name)
 	})
 	var items []string
 	for _, f := range fields {
 		if f.Value.Kind != 0 {
-			items = append(items, keyText(f.Name)+" = "+text(f.Value))
+			items = append(items, keyText(string(f.Name))+" = "+text(f.Value))
 		}
 	}
 	if len(items) == 0 {

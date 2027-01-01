@@ -35,7 +35,7 @@ func (edit SetLinks) apply(s *Scene) (undo Edit, err error) {
 
 // setOwn notes that the value of a field is the entity's own, or that it follows the
 // template. It does nothing for an entity without one, or for its place.
-func (e *Entity) setOwn(component int, field FieldName, own bool) {
+func (e *Entity) setOwn(component int, field api.FieldName, own bool) {
 	if e.placed == nil || e.placed.Top == e.id && IsPlace(e.typeOf(component), field) {
 		return
 	}
@@ -179,8 +179,7 @@ func (s *Scene) Swap(entity api.EntityID, t *Template, from api.TemplateRef) ([]
 		was := before.Components[slices.IndexFunc(before.Components, func(c ComponentData) bool { return c.Type == api.Transform3DComponent })]
 		fields := slices.Clone(c.Fields)
 		for j, f := range fields {
-			name := FieldName(f.Name)
-			if at := indexOf(was.Fields, name); at >= 0 && IsPlace(c.Type, name) {
+			if at := indexOf(was.Fields, f.Name); at >= 0 && IsPlace(c.Type, f.Name) {
 				fields[j] = was.Fields[at]
 			}
 		}
@@ -211,15 +210,14 @@ func (s *Scene) Swap(entity api.EntityID, t *Template, from api.TemplateRef) ([]
 		member := slices.Contains(family, other)
 		for i, c := range data.Components {
 			for _, f := range c.settable() {
-				name := FieldName(f.Name)
 				v, changed := redirectedValue(f.Value, partOf)
 				switch {
 				case member && slices.ContainsFunc(PointsTo(f.Value), outside):
 					part := &add.Entities[slices.IndexFunc(add.Entities, func(p EntityData) bool { return p.Placed.Part == other.id })]
-					part.Components[i] = part.Components[i].with(name, v)
-					part.Placed.setOwn(OwnField{i, name}, true)
+					part.Components[i] = part.Components[i].with(f.Name, v)
+					part.Placed.setOwn(OwnField{i, f.Name}, true)
 				case !member && changed:
-					edits = append(edits, SetField{Entity: other.id, Component: i, Field: name, Value: v})
+					edits = append(edits, SetField{Entity: other.id, Component: i, Field: f.Name, Value: v})
 				}
 			}
 		}
@@ -267,7 +265,7 @@ func (s *Scene) Unlink(entity api.EntityID) (Edit, error) {
 
 // Follow returns the edit that makes a field follow the template again. t is the template
 // of the entity.
-func (s *Scene) Follow(t *Template, entity api.EntityID, component int, field FieldName) (Edit, error) {
+func (s *Scene) Follow(t *Template, entity api.EntityID, component int, field api.FieldName) (Edit, error) {
 	e, err := s.find(entity)
 	if err != nil {
 		return nil, err
@@ -282,7 +280,7 @@ func (s *Scene) Follow(t *Template, entity api.EntityID, component int, field Fi
 	part := t.placed(e.placed.Top)[at]
 	if component == TransformIndex {
 		v := part.transformValue(field)
-		if field == NameField {
+		if field == api.NameField {
 			return Rename{Entity: entity, Name: EntityName(v.String), Follow: true}, nil
 		}
 		return SetField{Entity: entity, Component: component, Field: field, Value: v, Follow: true}, nil

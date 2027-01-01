@@ -3,10 +3,10 @@
 package toml
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 	"unicode"
 	"unicode/utf8"
 
@@ -137,22 +137,22 @@ func fieldsFromLibrary(table map[string]any) ([]api.Field, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", key, err)
 		}
-		fields = append(fields, api.Field{Name: key, Value: v})
+		fields = append(fields, api.Field{Name: api.NewFieldName(key), Value: v})
 	}
-	slices.SortFunc(fields, func(a, b api.Field) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(fields, func(a, b api.Field) int { return cmp.Compare(a.Name, b.Name) })
 	return fields, nil
 }
 
 // LowerFirst turns the name of a Go field into that in a file.
-func LowerFirst(s string) string { return mapFirst(s, unicode.ToLower) }
+func LowerFirst(name api.FieldName) api.FieldName { return mapFirst(name, unicode.ToLower) }
 
 // UpperFirst is the reverse of LowerFirst.
-func UpperFirst(s string) string { return mapFirst(s, unicode.ToUpper) }
+func UpperFirst(name api.FieldName) api.FieldName { return mapFirst(name, unicode.ToUpper) }
 
-func mapFirst(s string, change func(rune) rune) string {
-	r, size := utf8.DecodeRuneInString(s)
+func mapFirst(name api.FieldName, change func(rune) rune) api.FieldName {
+	r, size := utf8.DecodeRuneInString(string(name))
 	if size == 0 {
-		return s
+		return name
 	}
-	return string(change(r)) + s[size:]
+	return api.NewFieldName(string(change(r)) + string(name[size:]))
 }

@@ -167,7 +167,7 @@ func TestADragShowsInThePreviewAtOnce(t *testing.T) {
 			drag.To(editortest.InPreview(3.5, 0))
 			tried, ok := e.Game.Preview().Try.(data.SetField)
 			require.True(t, ok)
-			assert.Equal(t, "Range", tried.Field)
+			assert.Equal(t, api.FieldName("Range"), tried.Field)
 			assert.Equal(t, 3.5, tried.Value.Float)
 			e.Press("escape")
 			assert.Nil(t, e.Game.Preview().Try)

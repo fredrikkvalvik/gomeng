@@ -67,7 +67,7 @@ type (
 		{"Tested", "A"}:           "",
 	} {
 		in := "a.b/game.v2." + field[0]
-		assert.Equal(t, want, comments.Of(api.FieldShape{In: in, Name: field[1]}), "%s", field)
+		assert.Equal(t, want, comments.Of(api.FieldShape{In: in, Name: api.FieldName(field[1])}), "%s", field)
 		assert.Equal(t, "a.b/game.v2", PackageOf(in))
 	}
 	assert.Empty(t, PackageOf(""))

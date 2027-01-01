@@ -11,8 +11,8 @@ var smallWords = []string{"A", "An", "And", "At", "By", "For", "From", "In", "Of
 
 // inWords returns the name of a field as people write it: "End Color" for EndColor, "In 3D" for
 // In3D and "Size over Life" for SizeOverLife. Only what the user reads has it.
-func inWords(name string) string {
-	letters := []rune(name)
+func inWords[S ~string](name S) string {
+	letters := []rune(string(name))
 	var words []string
 	begin := 0
 	for i := 1; i < len(letters); i++ {
