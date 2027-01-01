@@ -74,6 +74,34 @@ func TestNoGameBehindATable(t *testing.T) {
 	})
 }
 
+func TestBackToTheSceneWithoutAGame(t *testing.T) {
+	editortest.Run(t, nil, func(t *testing.T, e *editortest.Editor) {
+		e.Outside.GoFails = "scripts/walker.go:7: undefined: speed"
+		openSlowly(e)
+		e.Panel("Project", func(list *editortest.Scope) {
+			before := []string{"Game settings", "Scenes", "  boss", "  main", "Data", "  towers"}
+			assert.Equal(t, before, list.Tree(), "while the game is built")
+			e.Wait(13 * time.Second)
+			list.Click("towers")
+			assert.False(t, e.Sees("Try Again"))
+			list.Click("boss")
+			assert.True(t, e.Sees("Try Again"))
+			assert.True(t, e.Sees("undefined: speed"))
+			list.Click("towers")
+			list.DoubleClick("boss")
+			assert.True(t, e.Sees("Try Again"))
+
+			e.Outside.GoFails = ""
+			e.Click("Try Again")
+			e.Wait(16 * time.Second)
+			assert.Equal(t, []string{"Boss"}, e.Game.Entities(), "the game begins with what the user has chosen")
+			e.Click("Show the project")
+			assert.True(t, list.IsSelected("boss"))
+			assert.Equal(t, before[:5], list.Tree()[:5], "and below them, the game adds the tables that have no file")
+		})
+	})
+}
+
 func TestARebuildCoversNothing(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		e.Outside.BuildTakes = 5 * time.Second

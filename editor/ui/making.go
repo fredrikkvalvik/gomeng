@@ -341,6 +341,9 @@ func (l *projectList) newGroup(of thing) {
 }
 
 func (l *projectList) canGroup(of thing) error {
+	if err := l.m.isOpen(of); err != nil {
+		return err
+	}
 	if l.m.search.Get() != "" {
 		return errors.New("empty the search first")
 	}
