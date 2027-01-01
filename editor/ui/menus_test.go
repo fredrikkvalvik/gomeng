@@ -141,6 +141,18 @@ Gate
 	assert.Len(t, notes, 1, "Fit has no shortcut, because the editor needs it")
 }
 
+// Without a preview, the window has only the inspector, and no panels.
+func TestTheMenuViewWithoutPanels(t *testing.T) {
+	m := newModel()
+	w := &entryWorkbench{workbench: newWorkbench(m.shared, session.Place{Table: "waves", Key: "first"})}
+	w.register(m)
+	view := menuBar(w.workbench, m).FindByLabel(string(viewMenu))
+	assert.Equal(t, `Show the Selection (F)
+Show Everything (Shift+F)
+Fit in the Window  Cmd+0
+`, written(view.GetSubmenu(), ""))
+}
+
 func TestTheSectionsDecideTheOrderInTheMenus(t *testing.T) {
 	w := newWorkbench(newShared(), session.Place{})
 	w.addCommands(lookSection, command{label: "Look"})

@@ -292,8 +292,10 @@ func menuBar(m *workbench, main *model) *application.Menu {
 		view.AddSeparator()
 		add(view.AddSubmenu(string(overlayMenu)), overlays)
 	}
-	view.AddSeparator()
-	add(view, m.menuItemsIn(panelMenu))
+	if panels := m.menuItemsIn(panelMenu); len(panels) > 0 {
+		view.AddSeparator()
+		add(view, panels)
+	}
 	for _, of := range m.thingMenus {
 		add(menu.AddSubmenu(string(of.name)), m.menuItemsIn(of.name))
 	}
