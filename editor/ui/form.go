@@ -292,8 +292,8 @@ func (m *model) renameEntry(id api.DataID, to api.EntryKey) error {
 	if len(uses) == 0 || closed || to.Check() != nil || data.EntryIndex(m.tableNamed(id.Table).Entries, to) >= 0 {
 		return m.renameNow(id, to)
 	}
-	m.question.Set(fmt.Sprintf("This changes %s to %s in %s. If the game is playing, it starts over.", id.Key, to, enumerate(uses)))
-	m.ask(m.renaming, func() { _ = m.renameNow(id, to) }) // it shows the error
+	m.questions.text.Set(fmt.Sprintf("This changes %s to %s in %s. If the game is playing, it starts over.", id.Key, to, enumerate(uses)))
+	m.ask(m.questions.renaming, func() { _ = m.renameNow(id, to) }) // it shows the error
 	return nil
 }
 

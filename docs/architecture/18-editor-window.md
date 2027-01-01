@@ -9,7 +9,7 @@
 - What another window owns is locked. `whyReadOnly` says so for an entry, and the form, the grids, the gizmos and the tools ask it. The session refuses such edits by itself, so this only decides what one sees.
 - `window.go` connects the main window to the rest of the computer: `Outside` is what the editor needs from there, and `Run` fills it in with Wails.
 - Which system it is comes in with `Outside.System`, so `editortest.RunOn` can test the keys of each.
-- `afterSaving` does something that would lose unsaved edits, such as opening another project, after asking about them. `mayLeave` does the same for closing the main window, and closes the others with it.
+- `questions.go` has the dialogs that the user must answer before something goes on. `ask` opens one and keeps what comes after the answer. `afterSaving` does something that would lose unsaved edits, such as opening another project, after asking about them. `mayLeave` does the same for closing the main window, and closes the others with it.
 - `shared.session()` is the open project's session, or `noProject`, which does nothing. `switchTo` replaces it. `workbench.session()` has only what every window may do, the interface `work`; `model.session()` has all of it.
 
 ## Elements, panels and frames

@@ -1,11 +1,8 @@
 package ui
 
 import (
-	"errors"
 	"fmt"
 	"slices"
-	"strconv"
-	"strings"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -547,9 +544,9 @@ func (m *model) duplicateEntry(of thing) {
 	for i, p := range parts {
 		lines[i] = p.Title()
 	}
-	m.question.Set(fmt.Sprintf("Only %s uses %s. If the copy shares them, a change to them counts for both.", original.Key, enumerate(lines)))
-	m.share = copied(false)
-	m.ask(m.copying, copied(true))
+	m.questions.text.Set(fmt.Sprintf("Only %s uses %s. If the copy shares them, a change to them counts for both.", original.Key, enumerate(lines)))
+	m.questions.share = copied(false)
+	m.ask(m.questions.copying, copied(true))
 }
 
 func (m *model) selectNewEntry(id api.DataID, err error) {
@@ -606,55 +603,6 @@ func (m *model) typeKey(of thing) {
 	})
 }
 
-// save writes everything that has changed, and first counts what the user is
-// typing. It reports false if that failed or needs a decision.
-func (m *model) save() bool {
-	if !m.finishAllTyping() {
-		return false
-	}
-	m.goesOn = false
-	err := m.session().Save(false)
-	if err != nil {
-		m.toFront() // which asks or says what is wrong
-	}
-	if errors.Is(err, session.ErrChangedOnDisk) {
-		m.conflict.Set(true)
-		return false
-	}
-	m.report(err)
-	return err == nil
-}
-
-// enumerate puts names in a sentence. A dialog has no room for very many, and it has
-// no lines of its own for them.
-func enumerate(names []string) string {
-	const most = 8
-	if more := len(names) - most; more > 1 {
-		names = append(slices.Clone(names[:most]), strconv.Itoa(more)+" more")
-	}
-	last := len(names) - 1
-	if last == 0 {
-		return names[0]
-	}
-	return strings.Join(names[:last], "; ") + " and " + names[last]
-}
-
-// mayLeave says if the editor can close now, and closes the other windows. If not, it asks the
-// user, and the answer closes it.
-func (m *model) mayLeave() bool {
-	typing := slices.ContainsFunc(m.workbenches(), func(w *workbench) bool { return w.inField.Load() || w.typingInCell() })
-	if m.left.Load() || !m.unsaved.Get() && !typing && !m.tree.renaming.Get().IsSet() {
-		m.closeWindows()
-		return true
-	}
-	// What is being typed only counts on the UI thread, and may be the only edit.
-	m.ui.Load().Post(func() {
-		m.toFront()
-		m.afterSaving(m.leave)
-	})
-	return false
-}
-
 // finishTyping is that of every workbench, and also for the names that are typed in the lists.
 func (m *model) finishTyping() bool {
 	m.tree.finish()
@@ -676,97 +624,5 @@ func (m *model) openScene(file paths.InGame) bool {
 func (m *model) deleteScene(of thing) {
 	if m.finishTyping() {
 		m.report(m.session().DeleteScene(of.at.Scene))
-	}
-}
-
-// afterSaving does something that would lose unsaved edits. If there are any, the user
-// decides about them first.
-func (m *model) afterSaving(next func()) {
-	if !m.finishAllTyping() {
-		return
-	}
-	if m.unsaved.Get() {
-		m.askToSave(next)
-		return
-	}
-	next()
-}
-
-func (m *model) askToSave(next func()) { m.ask(m.leaving, next) }
-
-// ask opens a question. The answer can be to do what is next. An open finder is back after it.
-func (m *model) ask(question *fluidui.Property[bool], next func()) {
-	m.mu.Lock()
-	m.next = next
-	m.mu.Unlock()
-	if m.finder.open.Get() {
-		m.finder.stepAside(question)
-		return
-	}
-	question.Set(true)
-}
-
-// goOn does what ask was waiting to do.
-func (m *model) goOn() {
-	m.mu.Lock()
-	next := m.next
-	m.mu.Unlock()
-	next()
-}
-
-func (m *model) leave() {
-	m.left.Store(true)
-	m.quit()
-}
-
-// dialogs are the questions the window can ask.
-func dialogs(m *model) []fluidui.Element {
-	const (
-		leavingID  elementID = "leaving"
-		conflictID elementID = "conflict"
-		renamingID elementID = "renaming"
-		copyingID  elementID = "copying"
-		clearingID elementID = "clearing"
-	)
-	question := func(id elementID, title, text string, open *fluidui.Property[bool], answers ...fluidui.Element) fluidui.Element {
-		dialogID, cancelID := string(id), string(id+"-cancel")
-		cancel := fluidui.Button("Cancel").ID(cancelID).Variant(fluidui.Outline).CloseTarget(dialogID)
-		row := []fluidui.Element{cancel}
-		for _, answer := range answers {
-			row = append(row, answer.CloseTarget(dialogID))
-		}
-		return fluidui.AlertDialog(fluidui.FlexRow(row...).Gap(2 * space).Justify(fluidui.JustifyEnd)).
-			ID(dialogID).Title(title).Description(text).CancelID(cancelID).BindOpen(open)
-	}
-	return []fluidui.Element{
-		exportDialog(m),
-		newProjectDialog(m),
-		settingsDialog(m),
-		finderDialog(m),
-		componentPickerDialog(m),
-		question(leavingID, "Save your edits?", "Some of them are not saved yet, and would be lost.", m.leaving,
-			fluidui.Button("Don't save").ID(string(leavingID+"-discard")).Variant(fluidui.Destructive).OnClick(m.goOn),
-			fluidui.Button("Save").ID(string(leavingID+"-save")).OnClick(func() {
-				if m.save() {
-					m.goOn()
-				} else {
-					m.goesOn = m.conflict.Get()
-				}
-			})),
-		question(conflictID, "Files have changed on disk", "Something else has changed what you have edited too. Loading a file ends your edits to it. Edits to other files stay.", m.conflict,
-			fluidui.Button("Load from disk").ID(string(conflictID+"-load")).Variant(fluidui.Destructive).OnClick(func() { m.report(m.session().Revert()) }),
-			fluidui.Button("Keep my edits").ID(string(conflictID+"-replace")).OnClick(func() {
-				err := m.session().Save(true)
-				if m.report(err); err == nil && m.goesOn {
-					m.goOn()
-				}
-			})),
-		question(renamingID, "Rename everywhere?", "", m.renaming,
-			fluidui.Button("Rename").ID(string(renamingID+"-go")).OnClick(m.goOn)).BindDescription(m.question),
-		question(copyingID, "Copy what belongs to it too?", "", m.copying,
-			fluidui.Button("Share").ID(string(copyingID+"-share")).Variant(fluidui.Outline).OnClick(func() { m.share() }),
-			fluidui.Button("Copy too").ID(string(copyingID+"-go")).OnClick(m.goOn)).BindDescription(m.question),
-		question(clearingID, "Clear the build cache?", "", m.clearing,
-			fluidui.Button("Clear").ID(string(clearingID+"-go")).Variant(fluidui.Destructive).OnClick(m.goOn)).BindDescription(m.question),
 	}
 }

@@ -81,16 +81,7 @@ type model struct {
 	sceneInMiddle fluidui.Ref[bool]
 	sheet         fluidui.Ref[openSheet]
 
-	// The dialogs that are open.
-	leaving  *fluidui.Property[bool] // about unsaved edits; next has what comes after
-	conflict *fluidui.Property[bool]
-	goesOn   bool                      // keeping the edits in a conflict ends what leaving has asked about; for the UI thread only
-	renaming *fluidui.Property[bool]   // what else changes; next does it
-	copying  *fluidui.Property[bool]   // whether to copy the parts too
-	clearing *fluidui.Property[bool]   // whether to clear the build cache
-	question *fluidui.Property[string] // what those three say
-	share    func()                    // the other answer to copying, for the UI thread only
-
+	questions questions
 	exporting exporting
 	creating  newProject
 	browser   *fileBrowser
@@ -121,7 +112,6 @@ type model struct {
 	panelTables map[api.TableName]*dataTable // those that a panel shows; for the UI thread only
 
 	// The mu of the workbench guards these.
-	next     func()                // what to do when unsaved edits are saved or given up
 	state    *protocol.EntityState // what the rows show while no table is open
 	handled  handled               // the component of that with the gizmos
 	name     string                // of that entity
@@ -138,12 +128,7 @@ func newModel() *model {
 		hasEntity:    fluidui.NewProperty(false),
 		brushText:    fluidui.NewProperty(""),
 		middle:       fluidui.NewProperty(api.NoTable),
-		leaving:      fluidui.NewProperty(false),
-		conflict:     fluidui.NewProperty(false),
-		renaming:     fluidui.NewProperty(false),
-		copying:      fluidui.NewProperty(false),
-		clearing:     fluidui.NewProperty(false),
-		question:     fluidui.NewProperty(""),
+		questions:    newQuestions(),
 		exporting:    newExporting(),
 		creating:     newNewProject(),
 		outside:      fluidui.NewProperty(false),

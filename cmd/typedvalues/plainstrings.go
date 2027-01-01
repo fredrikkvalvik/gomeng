@@ -86,6 +86,7 @@ var plainStrings = []string{
 	"editor/ui/preview.go",
 	"editor/ui/project.go",
 	"editor/ui/projects.go",
+	"editor/ui/questions.go",
 	"editor/ui/reference.go",
 	"editor/ui/sections.go",
 	"editor/ui/shared.go",

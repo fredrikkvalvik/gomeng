@@ -126,8 +126,8 @@ func (m *model) askToClearCache() {
 	if m.report(err); err != nil {
 		return
 	}
-	m.question.Set("This removes " + megabytes(size) + " of games that the editor has built. Those of an open editor stay.")
-	m.ask(m.clearing, m.clearCache)
+	m.questions.text.Set("This removes " + megabytes(size) + " of games that the editor has built. Those of an open editor stay.")
+	m.ask(m.questions.clearing, m.clearCache)
 }
 
 func (m *model) clearCache() {
