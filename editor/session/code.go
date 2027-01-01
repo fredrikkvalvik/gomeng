@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
@@ -41,7 +42,7 @@ func CodeIn(text string) (at CodeLine, ok bool) {
 
 // ScriptCode returns where the type of a script is in the code of the game. The code need
 // not compile.
-func (s *Session) ScriptCode(name string) (at CodeLine, err error) {
+func (s *Session) ScriptCode(name api.ScriptName) (at CodeLine, err error) {
 	file, line, err := project.FindScript(s.dir, name)
 	if err == nil && !file.IsSet() {
 		err = fmt.Errorf("the script %s is not in the code of this game", name)

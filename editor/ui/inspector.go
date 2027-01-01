@@ -80,9 +80,9 @@ type row struct {
 	template api.TemplateRef // the one that the field can follow, or that a templateRow is about
 
 	// For a header, and the last two for a palette.
-	folded    bool   // the rows below it are left out
-	readOnly  bool   // the component cannot be removed; for a spriteRow, a referenceRow and a colorRow, nothing else can be chosen
-	script    string // the name of the script that the header is for, if it is for one
+	folded    bool           // the rows below it are left out
+	readOnly  bool           // the component cannot be removed; for a spriteRow, a referenceRow and a colorRow, nothing else can be chosen
+	script    api.ScriptName // the one that the header is for, if it is for one
 	entity    api.EntityID
 	component int      // its index, or scene.TransformIndex
 	overlays  []string // the names of those for the component

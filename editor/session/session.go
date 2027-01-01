@@ -46,7 +46,7 @@ type View struct {
 	Entities   []Entity
 	Selected   *protocol.EntityState // nil if nothing is selected
 	Link       *Link                 // nil if that does not come from a placed template
-	Scripts    []string              // the names of the scripts there are
+	Scripts    []api.ScriptName      // those that there are
 	Project    string                // the name of the game's directory
 	Dir        paths.OnDisk          // the directory itself
 	Scenes     []paths.InGame        // that there are
@@ -140,9 +140,9 @@ type Session struct {
 	moving      bool                       // a new game is taking over from game
 	selected    api.EntityID
 	live        *protocol.EntityState
-	reload      bool           // the game that takes over must load the scene again
-	behind      bool           // game could not load the scene, so it still has the one before
-	scripts     []string       // their names
+	reload      bool // the game that takes over must load the scene again
+	behind      bool // game could not load the scene, so it still has the one before
+	scripts     []api.ScriptName
 	awaited     *awaitedScript // nil if there is none
 	changes     []change       // sent to game, or for the one that takes over
 	lastID      int
@@ -676,7 +676,7 @@ func (s *Session) update(change func()) {
 func mainOf(e *scene.Entity) string {
 	for _, c := range e.Components {
 		if script, ok := c.Data.(*scene.Script); ok {
-			return script.Name
+			return string(script.Name)
 		}
 	}
 	if len(e.Components) == 0 {

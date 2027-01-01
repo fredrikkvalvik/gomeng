@@ -12,7 +12,7 @@ import (
 
 // awaitedScript is a new script that an entity gets as soon as the game has it.
 type awaitedScript struct {
-	name   string
+	name   api.ScriptName
 	scene  paths.InGame
 	entity api.EntityID
 	until  time.Time
@@ -84,6 +84,6 @@ func (s *Session) give(script *awaitedScript) {
 }
 
 // ScriptComponent returns the component with a script, by its name.
-func ScriptComponent(name string) scene.ComponentData {
-	return scene.ComponentData{Type: api.ScriptComponent, Fields: []api.Field{{Name: api.NameField, Value: api.Value{Kind: api.KindString, String: name}}}}
+func ScriptComponent(name api.ScriptName) scene.ComponentData {
+	return scene.ComponentData{Type: api.ScriptComponent, Fields: []api.Field{{Name: api.NameField, Value: api.Value{Kind: api.KindString, String: string(name)}}}}
 }

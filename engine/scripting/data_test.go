@@ -245,7 +245,7 @@ func TestDataTypes(t *testing.T) {
 func TestScriptTypes(t *testing.T) {
 	types, err := newHost(t).Types()
 	require.NoError(t, err)
-	fields := map[string][]api.FieldShape{}
+	fields := map[api.ScriptName][]api.FieldShape{}
 	for _, s := range types.Scripts {
 		fields[s.Name] = s.Fields
 	}

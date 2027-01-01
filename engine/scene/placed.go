@@ -38,7 +38,7 @@ type OwnField struct {
 type KeptValue struct {
 	Part      api.EntityID      // the one in the template, or empty for the one at the top
 	Component api.ComponentName // or empty for the entity itself and for a script
-	Script    string            // its name, for the field of a script
+	Script    api.ScriptName    // for the field of a script
 	Nth       int               // which one it is if the entity has several, from 1; 0 is the first too
 	Field     api.FieldName
 	Value     api.Value
@@ -46,7 +46,7 @@ type KeptValue struct {
 }
 
 func (k KeptValue) String() string {
-	parts := slices.DeleteFunc([]string{string(k.Part), string(k.Component), k.Script, string(k.Field)}, func(s string) bool { return s == "" })
+	parts := slices.DeleteFunc([]string{string(k.Part), string(k.Component), string(k.Script), string(k.Field)}, func(s string) bool { return s == "" })
 	return strings.Join(parts, ", ")
 }
 
@@ -260,7 +260,7 @@ func (t *Template) fillIn(link EntityData, types *Catalogue) []EntityData {
 		if err != nil {
 			k.Why = err.Error()
 			top.Placed.Kept = append(top.Placed.Kept, k)
-		} else if e != top || !IsPlace(k.Component, k.Field) || k.Script != "" {
+		} else if e != top || !IsPlace(k.Component, k.Field) || k.Script.IsSet() {
 			e.Placed.setOwn(OwnField{component, k.Field}, true)
 		}
 	}
@@ -269,7 +269,7 @@ func (t *Template) fillIn(link EntityData, types *Catalogue) []EntityData {
 
 // setKept puts a value from a file in its field, and returns the component that has it.
 func (e *EntityData) setKept(k KeptValue, types *Catalogue) (component int, err error) {
-	if !k.Component.IsSet() && k.Script == "" {
+	if !k.Component.IsSet() && !k.Script.IsSet() {
 		if k.Field == api.NameField {
 			return TransformIndex, value.Into(k.Value, &e.Name)
 		}
@@ -283,7 +283,7 @@ func (e *EntityData) setKept(k KeptValue, types *Catalogue) (component int, err 
 		if left--; left > 0 {
 			continue
 		}
-		if k.Script == "" && types.Has(c.Type) && find(c.Fields, k.Field).Kind == 0 {
+		if !k.Script.IsSet() && types.Has(c.Type) && find(c.Fields, k.Field).Kind == 0 {
 			return 0, errors.New("the component has no such field")
 		}
 		e.Components[i] = c.with(k.Field, k.Value)
@@ -293,11 +293,11 @@ func (e *EntityData) setKept(k KeptValue, types *Catalogue) (component int, err 
 }
 
 // names returns the type of a component or, for a script, its name instead.
-func (c ComponentData) names() (component api.ComponentName, script string) {
+func (c ComponentData) names() (component api.ComponentName, script api.ScriptName) {
 	if c.Type == api.ScriptComponent {
-		return api.NoComponent, find(c.Fields, api.NameField).String
+		return api.NoComponent, api.NewScriptName(find(c.Fields, api.NameField).String)
 	}
-	return c.Type, ""
+	return c.Type, api.NoScript
 }
 
 // link returns what a file has about a placed template. parts are its entities, with the

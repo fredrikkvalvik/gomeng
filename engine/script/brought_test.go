@@ -5,6 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // Here this package is one that calls Compile.
@@ -39,7 +41,7 @@ func TestAPackageThatBreaksARule(t *testing.T) {
 
 	defer delete(registry, "Lamp")
 	Register(func() Script { return &lamp{} })
-	assert.Equal(t, []string{"Lamp"}, Bring().Scripts, "which scripting refuses")
+	assert.Equal(t, []api.ScriptName{"Lamp"}, Bring().Scripts, "which scripting refuses")
 }
 
 // A dev build hands over only what is from a compiled package.

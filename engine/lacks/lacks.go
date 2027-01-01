@@ -50,7 +50,7 @@ func In(s *scene.Scene, types api.Types, has func(data.Target) bool) (all []Lack
 // NameOf is what the user calls a component: a script goes by its own name.
 func NameOf(c *scene.Component) string {
 	if script, ok := c.Data.(*scene.Script); ok {
-		return script.Name
+		return string(script.Name)
 	}
 	return string(c.Type)
 }

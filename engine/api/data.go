@@ -111,7 +111,7 @@ type DataType struct {
 // PreviewScript is the name of the script that shows an entry of data, for the editor.
 // It is in every game, but not among the names of its scripts. Its fields are those of
 // preview in engine/script.
-const PreviewScript = "(preview)"
+const PreviewScript ScriptName = "(preview)"
 
 // PreviewHandle is a place in a preview that the user can drag.
 type PreviewHandle struct {
@@ -122,7 +122,7 @@ type PreviewHandle struct {
 
 // ScriptType is what the fields of a script can hold.
 type ScriptType struct {
-	Name string
+	Name ScriptName
 	// Fields has only those that can be described. A map, for example, cannot.
 	Fields  []FieldShape
 	Tools   []ToolType

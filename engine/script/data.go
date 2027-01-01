@@ -135,7 +135,7 @@ func addTable(added *dataTable) {
 
 // bothKinds is the problem with a type that is registered as a script and as data. A Ref to it
 // could mean an entity or an entry.
-func bothKinds(typ reflect.Type, script string, table TableName) string {
+func bothKinds(typ reflect.Type, script api.ScriptName, table TableName) string {
 	return fmt.Sprintf("script: %s is registered as the script %s and as the type of data %s: use two types", fullName(typ), script, table)
 }
 

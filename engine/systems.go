@@ -235,7 +235,7 @@ func (s systemGame) Each(wanted api.Wanted, do func(on api.Entity, component any
 		for e, c := range with(w.scene, wanted) {
 			var data any
 			switch {
-			case wanted.Script != "":
+			case wanted.Script.IsSet():
 			case s.game.overlays.asking, scene.EngineTypes().Has(c.Type): // a change has to be checked, or must not count
 				copied := reflect.New(reflect.TypeOf(wanted.Component))
 				copied.Elem().Set(reflect.ValueOf(c.Data).Elem())
@@ -255,8 +255,8 @@ func (s systemGame) One(wanted api.Wanted) (api.Entity, bool) {
 		var found *scene.Entity
 		for e := range with(w.scene, wanted) {
 			if found != nil && e != found {
-				what := wanted.Script
-				if what == "" {
+				what := string(wanted.Script)
+				if !wanted.Script.IsSet() {
 					what = reflect.TypeOf(wanted.Component).String()
 				}
 				s.game.warnOnce("a script looks for the one "+what+", but there are several", found)
@@ -271,11 +271,11 @@ func (s systemGame) One(wanted api.Wanted) (api.Entity, bool) {
 	return nil, false
 }
 
-func (s systemGame) Add(script string, position api.Vec2) api.EntityRef {
+func (s systemGame) Add(script api.ScriptName, position api.Vec2) api.EntityRef {
 	s.game.changes()
 	id := s.game.newID()
-	e := scene.EntityData{ID: id, Name: script, Transform: scene.NewTransform(), Components: []scene.ComponentData{{
-		Type: api.ScriptComponent, Fields: []api.Field{{Name: api.NameField, Value: api.Value{Kind: api.KindString, String: script}}},
+	e := scene.EntityData{ID: id, Name: string(script), Transform: scene.NewTransform(), Components: []scene.ComponentData{{
+		Type: api.ScriptComponent, Fields: []api.Field{{Name: api.NameField, Value: api.Value{Kind: api.KindString, String: string(script)}}},
 	}}}
 	e.Transform.Position = position
 	s.game.wishes.spawn = append(s.game.wishes.spawn, newborn{entities: []scene.EntityData{e}})
@@ -287,7 +287,7 @@ func (s systemGame) Add(script string, position api.Vec2) api.EntityRef {
 func with(s *scene.Scene, wanted api.Wanted) iter.Seq2[*scene.Entity, *scene.Component] {
 	return func(yield func(*scene.Entity, *scene.Component) bool) {
 		var typ reflect.Type
-		if wanted.Script == "" {
+		if !wanted.Script.IsSet() {
 			typ = reflect.PointerTo(reflect.TypeOf(wanted.Component))
 		}
 		for _, e := range s.Entities() {

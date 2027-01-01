@@ -8,6 +8,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
@@ -64,7 +65,7 @@ type shared struct {
 	project       *fluidui.Property[contents]
 	scenes        *fluidui.Property[[]paths.InGame]
 	templates     *fluidui.Property[[]paths.InGame]
-	scripts       *fluidui.Property[[]string]
+	scripts       *fluidui.Property[[]api.ScriptName]
 	addable       *fluidui.Property[[]addable]
 	files         *fluidui.Property[[]session.File]
 	hasScene      *fluidui.Property[bool]
@@ -92,7 +93,7 @@ func newShared() *shared {
 		project:       fluidui.NewProperty(contents{}),
 		scenes:        fluidui.NewProperty([]paths.InGame(nil)),
 		templates:     fluidui.NewProperty([]paths.InGame(nil)),
-		scripts:       fluidui.NewProperty([]string(nil)),
+		scripts:       fluidui.NewProperty([]api.ScriptName(nil)),
 		addable:       fluidui.NewProperty([]addable(nil)),
 		files:         fluidui.NewProperty([]session.File(nil)),
 		hasScene:      fluidui.NewProperty(false),

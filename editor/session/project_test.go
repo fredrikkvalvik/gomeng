@@ -103,7 +103,7 @@ func TestTheRealGame(t *testing.T) {
 	}
 
 	// What the code says comes from the example and from the engine, wherever Go has them.
-	said := func(v View, script string, field api.FieldName) string {
+	said := func(v View, script api.ScriptName, field api.FieldName) string {
 		for _, s := range v.Types.Scripts {
 			for _, f := range s.Fields {
 				if s.Name == script && f.Name == field {
@@ -166,7 +166,7 @@ func TestTheRealGame(t *testing.T) {
 	require.Eventually(t, hasLogged("started"), 10*time.Second, 10*time.Millisecond)
 	require.Eventually(t, hasLogged("printed"), 10*time.Second, 10*time.Millisecond)
 	line := v.log()[slices.Index(texts(v.log()), "started")]
-	assert.Equal(t, "Mover", line.Script)
+	assert.Equal(t, api.ScriptName("Mover"), line.Script)
 	assert.EqualValues(t, other, line.Entity)
 	require.NoError(t, session.OpenScene(mainScene))
 
@@ -181,7 +181,7 @@ func TestTheRealGame(t *testing.T) {
 	wait("scripts fixed", func(v View) bool { return v.Problem == "" })
 
 	// The game takes in scripts that the editor makes, also in a package that is new to it.
-	for typed, name := range map[string]string{"big bird": "BigBird", "enemies/Boss": "Boss"} {
+	for typed, name := range map[string]api.ScriptName{"big bird": "BigBird", "enemies/Boss": "Boss"} {
 		count := len(v.view().Selected.Components)
 		made, err := session.NewScript(typed, id)
 		require.NoError(t, err)

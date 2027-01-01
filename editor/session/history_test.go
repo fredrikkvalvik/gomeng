@@ -109,7 +109,7 @@ func TestRefusedEditsTakeWhatDependsOnThemAlong(t *testing.T) {
 	for _, refused := range []protocol.Refused{{ID: added.ID, Reason: "no room"}, {ID: lost.ID, Reason: "there is no entity"}} {
 		require.NoError(t, p.conn.Send(refused))
 	}
-	require.NoError(t, p.conn.Send(protocol.Scripts{Names: []string{"Mover"}})) // tells that both have been handled
+	require.NoError(t, p.conn.Send(protocol.Scripts{Names: []api.ScriptName{"Mover"}})) // tells that both have been handled
 	view := s.waitFor(t, "handled", func(v View) bool { return len(v.Scripts) == 1 })
 	assert.Equal(t, "no room", view.Problem, "the first reason explains the rest")
 	assert.Equal(t, []string{"Tower", "Child"}, s.names())

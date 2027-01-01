@@ -104,7 +104,7 @@ func (g *game) listOverlays() {
 	for _, s := range scripts.Scripts {
 		if s.Overlay {
 			all = append(all, overlay{
-				Name: s.Name, Script: true, key: "script " + s.Name,
+				Name: string(s.Name), Script: true, key: "script " + string(s.Name),
 				draw: func(l *lines) error { return g.drawScripts(s.Name, l) },
 			})
 		}
@@ -155,7 +155,7 @@ func overlayTypes(all []overlay) (types []api.OverlayType) {
 func (o overlay) isFor(e *scene.Entity) bool {
 	return slices.ContainsFunc(e.Components, func(c *scene.Component) bool {
 		if s, ok := c.Data.(*scene.Script); ok {
-			return o.Script && s.Name == o.Name
+			return o.Script && string(s.Name) == o.Name
 		}
 		return slices.Contains(o.Components, c.Type)
 	})
@@ -197,7 +197,7 @@ func (g *game) askOverlays() {
 }
 
 // drawScripts draws the overlay of a script for every entity that has it.
-func (g *game) drawScripts(name string, l *lines) error {
+func (g *game) drawScripts(name api.ScriptName, l *lines) error {
 	for _, w := range g.worlds() {
 		for e, c := range with(w.scene, api.Wanted{Script: name}) {
 			id, attached := w.scripts[c]

@@ -65,7 +65,7 @@ type (
 	// Scripts says which scripts there are. It is sent when that changes.
 	Scripts struct {
 		Problem string // what is wrong with them now, or nothing
-		Names   []string
+		Names   []api.ScriptName
 	}
 
 	// Types describes the types of data and the fields of scripts. It is sent when
@@ -86,8 +86,8 @@ type (
 		Time   time.Time
 		Level  slog.Level
 		Text   string
-		Script string       // the name of the script it is from, if it is from one
-		Entity api.EntityID // the one it is about, if it is about one
+		Script api.ScriptName // the one it is from, if it is from one
+		Entity api.EntityID   // the one it is about, if it is about one
 	}
 
 	// Paused means that the user closed the game's window, which pauses it.
@@ -293,8 +293,8 @@ type EntityName struct {
 // ComponentState is one component in an EntityState.
 type ComponentState struct {
 	Type   api.ComponentName
-	Script string      // for a Script component, the script's name
-	Fields []api.Field // for a Script component, the fields of the script itself
+	Script api.ScriptName // for a Script component
+	Fields []api.Field    // for a Script component, the fields of the script itself
 }
 
 func (Hello) message()          {}

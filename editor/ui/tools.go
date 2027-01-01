@@ -501,7 +501,7 @@ func (m *workbench) toolsOfData(table api.TableName) []api.ToolType {
 }
 
 // toolsOfScript returns the tools for a script. Call it with mu held.
-func (m *workbench) toolsOfScript(name string) []api.ToolType {
+func (m *workbench) toolsOfScript(name api.ScriptName) []api.ToolType {
 	if at := slices.IndexFunc(m.types.Scripts, func(t api.ScriptType) bool { return t.Name == name }); at >= 0 {
 		return m.types.Scripts[at].Tools
 	}

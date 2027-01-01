@@ -318,7 +318,7 @@ func (f *finder) everything() []found {
 		}
 	}
 	for _, name := range m.scripts.Get() {
-		all = append(all, found{id: "script:" + name, name: name, detail: "script", mark: scriptMark, do: func() { m.openScript(name) }})
+		all = append(all, found{id: "script:" + string(name), name: string(name), detail: "script", mark: scriptMark, do: func() { m.openScript(name) }})
 	}
 	for _, file := range m.files.Get() {
 		name := string(file.Path.Base())

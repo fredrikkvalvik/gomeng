@@ -28,7 +28,7 @@ type fakeGame struct {
 	others  []Other
 	loadErr error
 	problem string
-	names   []string
+	names   []api.ScriptName
 	types   *api.Types
 	data    []api.DataTable
 	outline *scene.Outline
@@ -76,7 +76,7 @@ func (g *fakeGame) Look(e *scene.Entity) scene.Matrix { return g.View(e).Mul(e.W
 
 func (g *fakeGame) ScriptProblem() string { return g.problem }
 
-func (g *fakeGame) ScriptNames() []string { return g.names }
+func (g *fakeGame) ScriptNames() []api.ScriptName { return g.names }
 
 func (g *fakeGame) Types() *api.Types { return g.types }
 
@@ -258,7 +258,7 @@ func TestLoadAndSave(t *testing.T) {
 
 func TestScriptsAreSentWhenTheyChange(t *testing.T) {
 	game, link, _, received, _ := connect(t)
-	for _, want := range []protocol.Scripts{{Names: []string{"Mover"}}, {Problem: "oops", Names: []string{"Mover"}}, {}} {
+	for _, want := range []protocol.Scripts{{Names: []api.ScriptName{"Mover"}}, {Problem: "oops", Names: []api.ScriptName{"Mover"}}, {}} {
 		game.problem, game.names = want.Problem, want.Names
 		require.NoError(t, link.Update())
 		require.NoError(t, link.Update())

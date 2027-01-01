@@ -13,9 +13,8 @@ type Brought struct {
 	Workbenches []BroughtWorkbench
 	Previews    []BroughtPreview
 
-	// Scripts has the names of scripts. Such a package cannot have any, so the game does not
-	// start.
-	Scripts []string
+	// Scripts is for the scripts. Such a package cannot have any, so the game does not start.
+	Scripts []ScriptName
 }
 
 // BroughtData is a type of data.

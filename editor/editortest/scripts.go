@@ -32,7 +32,7 @@ func (r *run) loadScripts(dir paths.OnDisk) ([]protocol.Message, error) {
 	r.written = nil
 	err = project.WalkCode(dir, func(file paths.InGame, code []byte) error {
 		for _, found := range scriptName.FindAllSubmatch(code, -1) {
-			if name := string(found[1]); !slices.Contains(names, name) && file.IsIn(filekind.ScriptDir) {
+			if name := api.NewScriptName(string(found[1])); !slices.Contains(names, name) && file.IsIn(filekind.ScriptDir) {
 				r.written = append(r.written, name)
 				types.Scripts = append(types.Scripts, api.ScriptType{Name: name})
 			}
@@ -53,7 +53,7 @@ func (r *run) types() (api.Types, error) {
 	types.Overlays = []api.OverlayType{{Name: "Areas", Components: []api.ComponentName{api.AreaComponent, api.ButtonComponent}}, {Name: "Hidden"}}
 	for _, s := range types.Scripts {
 		if s.Overlay {
-			types.Overlays = append(types.Overlays, api.OverlayType{Name: s.Name, Script: true})
+			types.Overlays = append(types.Overlays, api.OverlayType{Name: string(s.Name), Script: true})
 		}
 	}
 	slices.SortFunc(types.Overlays, func(a, b api.OverlayType) int { return strings.Compare(a.Name, b.Name) })

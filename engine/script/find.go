@@ -35,7 +35,7 @@ func All[T any](in InGame) iter.Seq2[Entity, *T] {
 // wanted says what a type is: a script has the methods of one.
 func wanted[T any]() api.Wanted {
 	if s, ok := any(new(T)).(Script); ok {
-		return api.Wanted{Script: s.ScriptName()}
+		return api.Wanted{Script: nameOf(s)}
 	}
 	var like T
 	return api.Wanted{Component: like}

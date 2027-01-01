@@ -173,7 +173,7 @@ type Game interface {
 	// ScriptProblem says what is wrong with the scripts now, or nothing.
 	ScriptProblem() string
 	// ScriptNames returns the names of all scripts the game has.
-	ScriptNames() []string
+	ScriptNames() []api.ScriptName
 	// WindowPosition is where the game's window is on the screen.
 	WindowPosition() image.Point
 }

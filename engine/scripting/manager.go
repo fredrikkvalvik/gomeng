@@ -23,8 +23,8 @@ import (
 type Manager struct {
 	source        source
 	host          Host
-	names         []string     // of the scripts in host
-	systems       []api.Loader // of host
+	names         []api.ScriptName // of the scripts in host
+	systems       []api.Loader     // of host
 	replace       SystemReplacer
 	attached      []*attachment // in the order they run
 	lastID        int
@@ -276,7 +276,7 @@ func (m *Manager) RunTool(call api.ToolCall) (api.ToolAnswer, error) { return m.
 // Attach creates the named script for the entity behind ctx and sets its
 // fields. The script starts at the next Begin or Update. The other methods know it by
 // the ID this returns.
-func (m *Manager) Attach(name string, fields []api.Field, ctx api.Context) (id int, err error) {
+func (m *Manager) Attach(name api.ScriptName, fields []api.Field, ctx api.Context) (id int, err error) {
 	a := &attachment{id: m.lastID + 1, ctx: ctx, last: api.Snapshot{Script: name, Fields: fields}}
 	if err := m.host.Create(a.id, name, ctx); err != nil {
 		return 0, err
@@ -380,7 +380,7 @@ func (m *Manager) Handles(entity api.EntityID, message any) bool {
 }
 
 // Names returns the names of all scripts there are, sorted.
-func (m *Manager) Names() []string { return m.names }
+func (m *Manager) Names() []api.ScriptName { return m.names }
 
 // use makes host the one that runs the scripts.
 func (m *Manager) use(host Host) {

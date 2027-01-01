@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -43,7 +44,7 @@ func (h logHandler) Handle(ctx context.Context, r slog.Record) error {
 		case isEntity:
 			m.Entity = e.ID()
 		case a.Key == "script":
-			m.Script = v.String()
+			m.Script = api.NewScriptName(v.String())
 		case a.Key == "error" || a.Key == "detail":
 			text.WriteString(": " + v.String())
 		default:

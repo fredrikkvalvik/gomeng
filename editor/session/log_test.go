@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -57,7 +58,7 @@ func TestTheGameLogs(t *testing.T) {
 	s, p := running(t)
 	require.NoError(t, p.conn.Send(protocol.Log{Level: slog.LevelInfo, Text: "hello\nthere", Script: "Mover", Entity: s.id}))
 	lines := s.waitForLog(t, "hello", "there")
-	assert.Equal(t, "Mover", lines[1].Script)
+	assert.Equal(t, api.ScriptName("Mover"), lines[1].Script)
 	assert.Equal(t, s.id, lines[1].Entity)
 
 	p.quit <- errors.New("exit status 2")

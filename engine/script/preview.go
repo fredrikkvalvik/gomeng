@@ -143,7 +143,7 @@ type shownThing struct {
 	coming   bool // it is new, so it may not be there in the next update
 }
 
-func (p *preview) ScriptName() string { return api.PreviewScript }
+func (p *preview) ScriptName() string { return string(api.PreviewScript) }
 
 func (p *preview) Start(ctx Context) {
 	p.memory.kept = p.Remembered
@@ -305,7 +305,7 @@ func (c previewContext) Add(s Script, position Vec2) EntityRef {
 		panic("the preview of a package that calls script.Compile cannot use Add, because it has no scripts")
 	}
 	c.of.spawns()
-	made := c.Game().Add(s.ScriptName(), position)
+	made := c.Game().Add(nameOf(s), position)
 	c.Context.(scriptContext).host.given[made] = s
 	return made
 }

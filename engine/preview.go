@@ -359,7 +359,7 @@ func (p *previewer) document() (scene.Document, error) {
 	return scene.Document{Format: scene.Format, Entities: []scene.EntityData{{
 		ID: p.middle, Name: "Preview", Transform: scene.NewTransform(),
 		Components: []scene.ComponentData{{Type: api.ScriptComponent, Fields: []api.Field{
-			text(api.NameField, api.PreviewScript),
+			text(api.NameField, string(api.PreviewScript)),
 			{Name: api.FieldsField, Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
 				text(tableField, string(p.wanted.Of.Table)), text(keyField, string(p.wanted.Of.Key)),
 				{Name: movedField, Value: moved}, {Name: rememberedField, Value: remembered}, {Name: selectionField, Value: selection},

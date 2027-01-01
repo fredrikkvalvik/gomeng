@@ -34,8 +34,8 @@ func explained(m *workbench, name fluidui.Element, comment string) fluidui.Eleme
 
 // componentComment returns what the code says about a type of component, or about a script if
 // that has a name.
-func componentComment(said project.Comments, components *scene.Catalogue, scripts []api.ScriptType, component api.ComponentName, script string) string {
-	if script == "" {
+func componentComment(said project.Comments, components *scene.Catalogue, scripts []api.ScriptType, component api.ComponentName, script api.ScriptName) string {
+	if !script.IsSet() {
 		return said.OfType(components.In(component))
 	}
 	if at := slices.IndexFunc(scripts, func(t api.ScriptType) bool { return t.Name == script }); at >= 0 {

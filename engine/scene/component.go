@@ -49,7 +49,7 @@ type (
 
 // Script runs one of the game's scripts on the entity.
 type Script struct {
-	Name   string    // the name of the script, as its ScriptName returns it
+	Name   api.ScriptName
 	Fields api.Value // the values of the script's exported fields, as a struct
 }
 

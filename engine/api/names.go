@@ -75,6 +75,19 @@ func MustComponentName(text string) ComponentName {
 // IsSet says if it is the name of any component.
 func (n ComponentName) IsSet() bool { return n != NoComponent }
 
+// ScriptName is what the method ScriptName of a script returns: scene files have it, as the Name
+// of a component Script.
+type ScriptName string
+
+// NoScript is for what is no script.
+const NoScript ScriptName = ""
+
+// NewScriptName returns the name in a text. Only the game knows if it has such a script.
+func NewScriptName(text string) ScriptName { return ScriptName(text) }
+
+// IsSet says if it is the name of any script.
+func (n ScriptName) IsSet() bool { return n != NoScript }
+
 // FieldName is the name of a Field: that of a field of a struct, as it is in Go, or a key of a
 // map. In files, those of structs begin with a small letter.
 type FieldName string

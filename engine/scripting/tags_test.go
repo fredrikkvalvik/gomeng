@@ -107,7 +107,7 @@ func TestFilesByType(t *testing.T) {
 		note(string(d.Name), types.Structs[d.Struct].Fields)
 	}
 	for _, s := range types.Scripts {
-		note(s.Name, s.Fields)
+		note(string(s.Name), s.Fields)
 	}
 	assert.Equal(t, map[string]api.RefType{"sheets.Image": "image", "stock.One": "template", "stock.Many[]": "template", "Filer.One": "template", "Filer.Many[]": "template", "Filer.Noise": "sound", "Filer.Level": "scene", "Digger.Hole": "template", "tagged.Picture": "image", "tagged.Shot": "template", "tagged.Shots[]": "template", "Tagged.Noise": "sound", "Tagged.Hums[]": "sound", "Tagged.Bell": "sound"}, got)
 }

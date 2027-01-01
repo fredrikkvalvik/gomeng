@@ -51,7 +51,7 @@ func TestEveryMessageArrives(t *testing.T) {
 		Ready{Problem: "no"},
 		Refused{ID: 3, Reason: "no"},
 		Scripts{},
-		Scripts{Problem: "no", Names: []string{"Mover"}},
+		Scripts{Problem: "no", Names: []api.ScriptName{"Mover"}},
 		Others{Scene: "scenes/battle.toml", Entities: []EntityName{{ID: "b", Name: "Enemy", Parent: "a"}}},
 		Saved{State: game, Window: image.Pt(3, 4)},
 		Begin{},

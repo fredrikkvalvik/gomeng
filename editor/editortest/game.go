@@ -66,7 +66,7 @@ type run struct {
 	data        []api.DataTable
 	host        *script.Host
 	scripts     map[*scene.Component]int // the IDs in host
-	written     []string                 // the names of the scripts that are only in the project's files
+	written     []api.ScriptName         // those that are only in the project's files
 	selected    api.EntityID
 	show        protocol.Show
 	standsStill bool // what the editor shows, see protocol.StandStill

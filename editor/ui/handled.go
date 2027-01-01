@@ -26,7 +26,7 @@ type handled struct {
 // componentKind is what a component is, so that it is found again after others came or went.
 type componentKind struct {
 	component api.ComponentName
-	script    string
+	script    api.ScriptName
 }
 
 func componentKindOf(c protocol.ComponentState) componentKind { return componentKind{c.Type, c.Script} }

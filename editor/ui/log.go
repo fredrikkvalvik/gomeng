@@ -112,6 +112,6 @@ func logRow(line session.LogLine) fluidui.Element {
 	return fluidui.FlexRow(
 		fluidui.Text(line.Time.Format("15:04:05")).FontSize(11).Muted().NoShrink(),
 		text,
-		fluidui.Text(line.Script).FontSize(11).Muted().NoShrink(),
+		fluidui.Text(string(line.Script)).FontSize(11).Muted().NoShrink(),
 	).Gap(2 * space).Align(fluidui.AlignCenter)
 }

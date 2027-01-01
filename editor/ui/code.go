@@ -7,6 +7,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // codeOpener opens code in the user's own editor, and has the dialog that asks for the
@@ -28,7 +29,7 @@ func newCodeOpener() *codeOpener {
 	}
 }
 
-func (m *workbench) openScript(name string) {
+func (m *workbench) openScript(name api.ScriptName) {
 	m.openCode(func() (session.CodeLine, error) { return m.shared.session().ScriptCode(name) })
 }
 
@@ -140,7 +141,7 @@ func megabytes(bytes int64) string { return fmt.Sprintf("%.1f MB", float64(bytes
 // clickHeader folds what is below a header, unless the click has only chosen the component or the section. A
 // double click on the header of a script opens that, and leaves it folded or not as it was.
 func (m *workbench) clickHeader(r row) {
-	if double := m.clicks.isDouble(r.key); double && r.script != "" {
+	if double := m.clicks.isDouble(r.key); double && r.script.IsSet() {
 		if m.toggled {
 			m.toggle(r.label)
 		}

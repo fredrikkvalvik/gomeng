@@ -65,13 +65,16 @@ func Decode(data []byte, v any) error {
 	return gob.NewDecoder(bytes.NewReader(data)).Decode(v)
 }
 
-var registry = map[string]func() Script{}
+var registry = map[api.ScriptName]func() Script{}
+
+// nameOf returns the name of a script, which is plain text only where a game says it.
+func nameOf(s Script) api.ScriptName { return api.NewScriptName(s.ScriptName()) }
 
 // Register makes a script type available. Call it from init, once per script.
 func Register(create func() Script) {
 	made := create()
-	name := made.ScriptName()
-	if name == "" {
+	name := nameOf(made)
+	if !name.IsSet() {
 		panic("script: ScriptName is empty")
 	}
 	if _, has := reflect.TypeOf(made).MethodByName("Update"); has {

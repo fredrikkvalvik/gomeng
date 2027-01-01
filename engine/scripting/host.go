@@ -8,8 +8,8 @@ import "github.com/fredrikkvalvik/gomeng/engine/api"
 // *script.Host itself; dev builds use one that lives inside the interpreter.
 type Host interface {
 	Systems() ([]api.Loader, error)
-	Names() ([]string, error)
-	Create(id int, name string, ctx api.Context) error
+	Names() ([]api.ScriptName, error)
+	Create(id int, name api.ScriptName, ctx api.Context) error
 	Remove(id int) error
 	Stop(id int) error
 	Start(id int) error

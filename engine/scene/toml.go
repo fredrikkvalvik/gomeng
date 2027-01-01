@@ -73,7 +73,7 @@ func writeLink(w *toml.Writer, e EntityData) {
 	if e.Transform.Rotation != 0 {
 		w.Field("rotation", toml.Float(e.Transform.Rotation))
 	}
-	isDirect := func(k KeptValue) bool { return !k.Part.IsSet() && !k.Component.IsSet() && k.Script == "" }
+	isDirect := func(k KeptValue) bool { return !k.Part.IsSet() && !k.Component.IsSet() && !k.Script.IsSet() }
 	for _, k := range e.Placed.Kept {
 		if isDirect(k) {
 			w.Fields(toml.FileNames([]api.Field{{Name: k.Field, Value: k.Value}}))
@@ -89,8 +89,8 @@ func writeLink(w *toml.Writer, e EntityData) {
 			w.Field("part", toml.String(string(k.Part)))
 		}
 		field := toml.LowerFirst(k.Field)
-		if k.Script != "" {
-			w.Field("script", toml.String(k.Script))
+		if k.Script.IsSet() {
+			w.Field("script", toml.String(string(k.Script)))
 			field = k.Field
 		} else if k.Component.IsSet() {
 			w.Field("component", toml.String(string(k.Component)))
@@ -125,7 +125,7 @@ func decodeLink(e EntityData, t *toml.Table) (EntityData, error) {
 		ot.Take("script", &k.Script)
 		ot.Take("nth", &k.Nth)
 		ot.Take("field", &k.Field)
-		if k.Script == "" {
+		if !k.Script.IsSet() {
 			k.Field = toml.UpperFirst(k.Field)
 		}
 		k.Value = find(ot.Rest(), ownValue)

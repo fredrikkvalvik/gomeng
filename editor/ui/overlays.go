@@ -71,9 +71,9 @@ func (m *model) followOverlays(v session.View) {
 }
 
 // overlaysFor returns the names of the overlays for a component. Call it with mu held.
-func (m *model) overlaysFor(component api.ComponentName, script string) (names []string) {
+func (m *model) overlaysFor(component api.ComponentName, script api.ScriptName) (names []string) {
 	for _, t := range m.types.Overlays {
-		if script != "" && t.Script && t.Name == script || slices.Contains(t.Components, component) {
+		if script.IsSet() && t.Script && t.Name == string(script) || slices.Contains(t.Components, component) {
 			names = append(names, t.Name)
 		}
 	}

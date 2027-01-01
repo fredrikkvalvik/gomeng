@@ -22,7 +22,7 @@ import (
 // made.
 type addable struct {
 	component api.ComponentName // api.ScriptComponent for the last two
-	script    string            // the name of the script, if there is one
+	script    api.ScriptName    // if there is one
 	group     string            // see scene.Catalogue.Groups
 	comment   string            // what the code says about it
 	mark      mark
@@ -31,8 +31,8 @@ type addable struct {
 // title is what the user calls it.
 func (a addable) title() string {
 	switch {
-	case a.script != "":
-		return a.script
+	case a.script.IsSet():
+		return string(a.script)
 	case a.component == api.ScriptComponent:
 		return "New Script…"
 	}
@@ -53,7 +53,7 @@ func addablesOf(v session.View) (all []addable) {
 	for _, group := range v.Components.Groups() {
 		for _, name := range group.Types {
 			if name != api.ScriptComponent {
-				all = append(all, addable{component: name, group: group.Name, comment: componentComment(v.Comments, v.Components, nil, name, ""), mark: componentMark(v.Components, name)})
+				all = append(all, addable{component: name, group: group.Name, comment: componentComment(v.Comments, v.Components, nil, name, api.NoScript), mark: componentMark(v.Components, name)})
 				continue
 			}
 			for _, script := range v.Scripts {
@@ -92,7 +92,7 @@ type addableCard struct {
 }
 
 func (c addableCard) id() string {
-	return componentPickerID + "/" + string(c.component) + "/" + c.script
+	return componentPickerID + "/" + string(c.component) + "/" + string(c.script)
 }
 
 // addableCards returns what has all words of a search in its name, its group or its comment. A
@@ -343,7 +343,7 @@ func (m *model) addComponent(a addable) {
 	}
 	entity, component := state.ID, scene.ComponentData{Type: a.component}
 	if a.component == api.ScriptComponent {
-		if a.script == "" {
+		if !a.script.IsSet() {
 			m.newScript.begin(state.ID)
 			return
 		}

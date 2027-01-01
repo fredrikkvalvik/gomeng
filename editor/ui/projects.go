@@ -57,7 +57,7 @@ func (noProject) DuplicateEntry(api.DataID, bool) (api.EntryKey, error) {
 }
 func (noProject) RenameEntry(api.DataID, api.EntryKey) error { return errNoProject }
 func (noProject) Uses() ([]session.Use, error)               { return nil, errNoProject }
-func (noProject) ScriptCode(string) (session.CodeLine, error) {
+func (noProject) ScriptCode(api.ScriptName) (session.CodeLine, error) {
 	return session.CodeLine{}, errNoProject
 }
 func (noProject) NewScript(string, api.EntityID) (project.Script, error) {

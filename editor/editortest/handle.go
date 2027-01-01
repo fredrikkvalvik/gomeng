@@ -46,8 +46,8 @@ func (x *Entity) Handles(component string) {
 	}
 	x.ask(func(_ *run, in *scene.Entity) {
 		for _, c := range in.Components {
-			if s, ok := c.Data.(*scene.Script); ok && s.Name == component {
-				component = "Script: " + s.Name
+			if s, ok := c.Data.(*scene.Script); ok && string(s.Name) == component {
+				component = "Script: " + component
 				return
 			}
 		}

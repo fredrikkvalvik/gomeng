@@ -120,7 +120,7 @@ type View struct {
 
 // Snapshot is everything that survives a script reload or a game restart.
 type Snapshot struct {
-	Script string  // the name from Script.ScriptName
+	Script ScriptName
 	Fields []Field // exported fields
 	State  []byte  // from Stateful.SaveState; nil when not implemented
 	Timers []Timer // what it waits for

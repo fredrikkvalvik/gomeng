@@ -94,7 +94,7 @@ type Game interface {
 	// more. Use script.Find.
 	One(wanted Wanted) (Entity, bool)
 	// Add makes an entity that has only a script, by its name. Use the Add of a Preview.
-	Add(script string, position Vec2) EntityRef
+	Add(script ScriptName, position Vec2) EntityRef
 	// System returns the system of a type that the game loads, or the part of the engine
 	// that is the interface of that type, such as Running. It is nil if there is none.
 	// Packages use script.Loaded.
@@ -105,8 +105,8 @@ type Game interface {
 
 // Wanted is what to look for among entities: a script, or else a component.
 type Wanted struct {
-	Script    string // the ScriptName
-	Component any    // a value of its type
+	Script    ScriptName
+	Component any // a value of its type
 }
 
 // InGameWrapper and SubjectWrapper let the interpreted Context of a script be an InGame and a

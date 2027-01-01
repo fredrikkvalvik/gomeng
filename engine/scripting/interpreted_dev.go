@@ -42,6 +42,7 @@ func init() {
 			"NewEntryKey":       reflect.ValueOf(api.NewEntryKey),
 			"NewRefName":        reflect.ValueOf(api.NewRefName),
 			"NewGizmo":          reflect.ValueOf(api.NewGizmo),
+			"NewScriptName":     reflect.ValueOf(api.NewScriptName),
 			"PathTo":            reflect.ValueOf(api.PathTo),
 		},
 		Vars: map[string]reflect.Value{
@@ -179,6 +180,7 @@ func init() {
 			"PreviewHandle":     reflect.TypeFor[api.PreviewHandle](),
 			"FieldShape":        reflect.TypeFor[api.FieldShape](),
 			"Gizmo":             reflect.TypeFor[api.Gizmo](),
+			"ScriptName":        reflect.TypeFor[api.ScriptName](),
 			"BlockShape":        reflect.TypeFor[api.BlockShape](),
 			"BlockKind":         reflect.TypeFor[api.BlockKind](),
 			"Shape":             reflect.TypeFor[api.Shape](),
@@ -284,9 +286,11 @@ func (h *Interpreted) Close() error { return h.plugin.Close() }
 
 func (h *Interpreted) Systems() ([]api.Loader, error) { return call1[[]api.Loader](h, "Systems") }
 
-func (h *Interpreted) Names() ([]string, error) { return call1[[]string](h, "Names") }
+func (h *Interpreted) Names() ([]api.ScriptName, error) {
+	return call1[[]api.ScriptName](h, "Names")
+}
 
-func (h *Interpreted) Create(id int, name string, ctx api.Context) error {
+func (h *Interpreted) Create(id int, name api.ScriptName, ctx api.Context) error {
 	return h.call("Create", id, name, ctx)
 }
 

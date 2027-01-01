@@ -256,7 +256,7 @@ func (g *game) EditData(edit data.Edit) error { return g.scripts.EditData(edit) 
 func (g *game) RunTool(call api.ToolCall) (api.ToolAnswer, error) { return g.scripts.RunTool(call) }
 
 // ScriptNames returns the names of all scripts the game has.
-func (g *game) ScriptNames() []string { return g.scripts.Names() }
+func (g *game) ScriptNames() []api.ScriptName { return g.scripts.Names() }
 
 // WindowPosition is where the game's window is on the screen.
 func (g *game) WindowPosition() image.Point { return window.Position() }

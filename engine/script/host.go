@@ -3,7 +3,7 @@ package script
 import (
 	"fmt"
 	"reflect"
-	"sort"
+	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
@@ -58,18 +58,18 @@ func NewHost(systems ...Loader) *Host {
 func (h *Host) Systems() ([]Loader, error) { return h.systems, nil }
 
 // Names lists the registered scripts, sorted.
-func (h *Host) Names() ([]string, error) {
-	names := []string{}
+func (h *Host) Names() ([]api.ScriptName, error) {
+	names := []api.ScriptName{}
 	for name := range registry {
 		names = append(names, name)
 	}
-	sort.Strings(names)
+	slices.Sort(names)
 	return names, nil
 }
 
 // Create makes a new instance of the named script under the given ID, for the
 // entity behind ctx. It replaces the script that had the ID, if any.
-func (h *Host) Create(id int, name string, ctx api.Context) (err error) {
+func (h *Host) Create(id int, name api.ScriptName, ctx api.Context) (err error) {
 	defer catch(&err)
 	create, ok := registry[name]
 	if name == api.PreviewScript {
@@ -167,7 +167,7 @@ func (h *Host) Save(id int) (snap api.Snapshot, err error) {
 	if err != nil {
 		return snap, err
 	}
-	snap.Script = in.script.ScriptName()
+	snap.Script = nameOf(in.script)
 	if snap.Fields, err = h.Fields(id); err != nil {
 		return snap, err
 	}
@@ -198,7 +198,7 @@ func (h *Host) Restore(id int, snap api.Snapshot, ctx api.Context) (warnings []s
 		}
 	}
 	for _, w := range h.live[id].restoreTimers(snap.Timers) {
-		warnings = append(warnings, snap.Script+": "+w)
+		warnings = append(warnings, fmt.Sprintf("%s: %s", snap.Script, w))
 	}
 	return warnings, nil
 }

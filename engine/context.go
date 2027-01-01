@@ -233,7 +233,7 @@ func (g *game) forScripts(e *scene.Entity) (api.Entity, bool) { return scriptEnt
 // scriptContext is the Context of one script on an entity.
 type scriptContext struct {
 	scriptEntity
-	script string
+	script api.ScriptName
 }
 
 func (c scriptContext) Log(msg string) { c.game.logger().Info(msg, "script", c.script, "entity", c) }

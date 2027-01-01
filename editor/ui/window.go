@@ -526,8 +526,8 @@ func headerElement(m *workbench, r row, more ...fluidui.Element) fluidui.Element
 // componentHeader is headerElement for a component, or for an entry of a table.
 func componentHeader(m *model, r row) fluidui.Element {
 	more := overlayButtons(m, r)
-	if r.script != "" {
-		more = append(more, iconButton(r.key+"/code", "square-pen", "Open the code of "+r.script, func() { m.openScript(r.script) }).
+	if r.script.IsSet() {
+		more = append(more, iconButton(r.key+"/code", "square-pen", "Open the code of "+string(r.script), func() { m.openScript(r.script) }).
 			WithTabStop(func() bool { return false }))
 	}
 	if r.to != (session.Place{}) {

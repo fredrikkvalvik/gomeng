@@ -58,7 +58,7 @@ type controls interface {
 	DuplicateEntry(original api.DataID, withParts bool) (key api.EntryKey, err error)
 	RenameEntry(id api.DataID, to api.EntryKey) error
 	Uses() ([]session.Use, error)
-	ScriptCode(name string) (session.CodeLine, error)
+	ScriptCode(name api.ScriptName) (session.CodeLine, error)
 	NewScript(typed string, entity api.EntityID) (project.Script, error)
 	OpenCode(command string, at session.CodeLine) error
 	OpenEntry(of api.DataID, out session.Output) (*session.Workbench, error)
@@ -264,7 +264,7 @@ func (m *model) showEntity() []row {
 		}
 		name := of.Field
 		low, high := sliderOf(known)
-		ofScript := of.Component != scene.TransformIndex && state.Components[of.Component].Script != ""
+		ofScript := of.Component != scene.TransformIndex && state.Components[of.Component].Script.IsSet()
 		form.add(rowSpec{limits: limitsOf(known), low: low, high: high, strict: ofScript, link: m.linkRow(state, of), key: key, name: inWords(name), comment: m.comments.Get().Of(known), kind: kind, options: optionsFor(known.Shape, v), refers: known.Shape.Refers, required: !known.Optional, value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
 		}, changeItem: func(v api.Value, item int) error {
@@ -287,7 +287,7 @@ func (m *model) showEntity() []row {
 			return scene.SetField{Entity: entity, Component: component, Field: name, Value: v}
 		})
 	}
-	header := func(component int, label, comment, script string, overlays []string) {
+	header := func(component int, label, comment string, script api.ScriptName, overlays []string) {
 		form.header(row{label: label, comment: comment, script: script, entity: state.ID, component: component, overlays: overlays, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
@@ -295,7 +295,7 @@ func (m *model) showEntity() []row {
 		return scene.Rename{Entity: entity, Name: scene.EntityName(v.String)}
 	})
 	form.rows = append(form.rows, m.templateRows(state.ID)...)
-	header(scene.TransformIndex, "Transform", m.comments.Get().OfType(scene.TransformFields()[0].In), "", nil)
+	header(scene.TransformIndex, "Transform", m.comments.Get().OfType(scene.TransformFields()[0].In), api.NoScript, nil)
 	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == api.Transform3DComponent })
 	for _, f := range transformFields(state.Transform) {
 		if in3D && slices.Contains([]api.FieldName{api.PositionField, api.RotationField, api.ScaleField}, f.Name) {
@@ -305,8 +305,8 @@ func (m *model) showEntity() []row {
 	}
 	for i, c := range state.Components {
 		label := m.components.Title(c.Type)
-		if c.Script != "" {
-			label += ": " + c.Script
+		if c.Script.IsSet() {
+			label += ": " + string(c.Script)
 		}
 		header(i, label, componentComment(m.comments.Get(), m.components, m.types.Scripts, c.Type, c.Script), c.Script, m.overlaysFor(c.Type, c.Script))
 		if c.Type == api.TilemapComponent {
@@ -331,7 +331,7 @@ func (m *model) showEntity() []row {
 			form.rows = append(form.rows, row{kind: problemRow, key: fmt.Sprintf("%s/%d/problem", state.ID, i), label: "The game has no " + string(c.Type)})
 		}
 		known := m.components.Fields(c.Type)
-		if c.Script != "" {
+		if c.Script.IsSet() {
 			known = m.scriptFields(c.Script)
 		}
 		on := m.scriptTarget(i, known, in3D)
@@ -344,7 +344,7 @@ func (m *model) showEntity() []row {
 		}
 		for _, f := range c.Fields {
 			inner, ok := on.all.At(on.types, api.PathTo(f.Name))
-			if ok && c.Script != "" && len(inner.Shape.Tools) == 0 && (isItems(inner.Shape) || isGroup(inner.Shape)) {
+			if ok && c.Script.IsSet() && len(inner.Shape.Tools) == 0 && (isItems(inner.Shape) || isGroup(inner.Shape)) {
 				form.addField(on, api.PathTo(f.Name), rowSpec{key: on.place + "/" + string(f.Name), link: m.linkRow(state, scene.OwnField{Component: i, Field: f.Name})})
 				continue
 			}
@@ -381,7 +381,7 @@ func (m *model) scriptTarget(i int, known []api.FieldShape, in3D bool) target {
 
 // scriptFields describes the fields of a script, if its name is not empty and the
 // game has it. Call it with mu held.
-func (m *model) scriptFields(name string) []api.FieldShape {
+func (m *model) scriptFields(name api.ScriptName) []api.FieldShape {
 	if at := slices.IndexFunc(m.types.Scripts, func(t api.ScriptType) bool { return t.Name == name }); at >= 0 {
 		return m.types.Scripts[at].Fields
 	}
