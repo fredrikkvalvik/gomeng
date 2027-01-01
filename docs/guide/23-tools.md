@@ -70,6 +70,8 @@ A tool can also show things in the scene, for a script, or in the [preview](21-p
 | `t.Children()`, `t.Move`, `t.Remove` | What is below the entity, and changing that |
 | `t.PreviewPlace("Target")` | Where a handle of the preview is |
 
+The name of a handle, a spot or a row is a `script.MarkName`, and that is also what `t.Selected()`, `stroke.From` and `stroke.To` have. A text in quotes can be one as it is. `script.NewMarkName(text)` makes one of text that your code has put together, such as `script.NewMarkName(fmt.Sprint("Point ", i))`. If you use a name in more than one place, make it a constant: `const end script.MarkName = "End"`. Then you cannot mistype it in one of them.
+
 `script.FacingPlane(middle)` is a plane that always faces the user, from whatever side they look at the 3D world. X goes to the right for them, and Y up. One step on it is one unit, so a frame of 2 by 2 on it fits around a picture of that size that faces the camera. It works in 2D too, and there Y also goes up:
 
 ```go

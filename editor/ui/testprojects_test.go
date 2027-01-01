@@ -645,11 +645,11 @@ func (r *Trail) ScriptName() string { return "Trail" }
 func walkTrail(t *script.Tool, r *Trail) {
 	if at, clicked := t.Line("Way", r.Way); clicked {
 		r.Way = append(r.Way, at)
-		t.Select(fmt.Sprint("Place ", len(r.Way)))
+		t.Select(script.NewMarkName(fmt.Sprint("Place ", len(r.Way))))
 	}
 	way := []script.Vec2{}
 	for i, at := range r.Way {
-		grip := t.Handle(fmt.Sprint("Place ", i+1), at)
+		grip := t.Handle(script.NewMarkName(fmt.Sprint("Place ", i+1)), at)
 		if !grip.Deleted {
 			way = append(way, grip.At)
 		}
@@ -942,7 +942,7 @@ func drawPath(t *script.Tool, p *Path) {
 	way := to.Sub(from)
 	on := script.Plane{Middle: from, X: way, Y: script.Vec3{Y: way.Length()}}
 	for i, b := range p.Bends {
-		g := t.HandleOn(fmt.Sprint("Bend ", i+1), on, script.Vec2{X: b.Along, Y: b.Off}, b.Sharp)
+		g := t.HandleOn(script.NewMarkName(fmt.Sprint("Bend ", i+1)), on, script.Vec2{X: b.Along, Y: b.Off}, b.Sharp)
 		if g.Moved {
 			p.Bends[i].Along, p.Bends[i].Off = g.At.X, g.At.Y
 		}

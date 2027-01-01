@@ -39,7 +39,7 @@ func showParts(t *script.Tool, e *Effect) {
 		if label == "" {
 			label = fmt.Sprint("Part ", i+1)
 		}
-		t.Row(strconv.Itoa(i), label)
+		t.Row(rowOf(i), label)
 	}
 	if t.Button("Add") {
 		e.Parts = append(e.Parts, firstPart(e.In3D))
@@ -108,7 +108,7 @@ func showPart(t *script.Tool, e *Effect) {
 func selected(t *script.Tool, e *Effect) int {
 	last, at := len(e.Parts)-1, 0
 	for _, name := range t.Selected() {
-		if row, err := strconv.Atoi(name); err == nil {
+		if row, err := strconv.Atoi(string(name)); err == nil {
 			if at = row; at <= last {
 				return at
 			}
@@ -120,7 +120,10 @@ func selected(t *script.Tool, e *Effect) int {
 	return at
 }
 
-func selectPart(t *script.Tool, at int) { t.Select(strconv.Itoa(at)) }
+func selectPart(t *script.Tool, at int) { t.Select(rowOf(at)) }
+
+// rowOf returns the name of the row of a part, which is its place in the list.
+func rowOf(at int) script.MarkName { return script.NewMarkName(strconv.Itoa(at)) }
 
 // move moves the selected part in the list, if it is not at the end of that already.
 func move(t *script.Tool, e *Effect, by int) {

@@ -19,7 +19,7 @@ type Board struct {
 
 // BoardTile is one thing on a Board.
 type BoardTile struct {
-	Name  string
+	Name  script.MarkName
 	Place script.Vec2
 	Crate bool // it is in the 3D world
 	Says  string
@@ -36,14 +36,14 @@ func init() {
 		}
 		for _, tile := range board.Tiles {
 			if tile.Crate {
-				p.Show3D(tile.Name, board.Crate, script.Vec3{X: tile.Place.X}, nil)
+				p.Show3D(string(tile.Name), board.Crate, script.Vec3{X: tile.Place.X}, nil)
 				continue
 			}
 			says := tile.Says
 			if slices.Contains(p.Selected(), tile.Name) {
 				says += " selected"
 			}
-			p.Show(tile.Name, board.Tile, tile.Place, Written{Text: says, Leave: tile.Leave})
+			p.Show(string(tile.Name), board.Tile, tile.Place, Written{Text: says, Leave: tile.Leave})
 		}
 		switch board.Wrong {
 		case "loop":

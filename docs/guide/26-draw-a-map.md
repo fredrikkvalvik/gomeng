@@ -99,7 +99,7 @@ type WorldMap struct {
 
 // Place is somewhere to go on a map.
 type Place struct {
-	Key  string // what paths call it
+	Key  script.MarkName // what paths and the handles in the editor call it
 	Name string
 	Kind PlaceKind
 	At   script.Vec2
@@ -111,10 +111,10 @@ type PlaceKind string
 func (PlaceKind) Choices() []string { return []string{"fight", "shop", "boss"} }
 
 // Path connects two places, by their keys.
-type Path struct{ From, To string }
+type Path struct{ From, To script.MarkName }
 
 // at returns where a place is.
-func (m WorldMap) at(key string) (at script.Vec2, ok bool) {
+func (m WorldMap) at(key script.MarkName) (at script.Vec2, ok bool) {
 	for _, p := range m.Places {
 		if p.Key == key {
 			return p.At, true
@@ -207,11 +207,11 @@ func showMap(p script.Preview, of script.Ref[WorldMap]) {
 		from, ok := m.at(path.From)
 		to, too := m.at(path.To)
 		if ok && too {
-			p.Show(path.From+" to "+path.To, m.PathTemplate, from, Connect{From: from, To: to})
+			p.Show(string(path.From+" to "+path.To), m.PathTemplate, from, Connect{From: from, To: to})
 		}
 	}
 	for _, place := range m.Places {
-		p.Show(place.Key, m.PlaceTemplate, place.At, BePlace{Place: place, Selected: slices.Contains(p.Selected(), place.Key)})
+		p.Show(string(place.Key), m.PlaceTemplate, place.At, BePlace{Place: place, Selected: slices.Contains(p.Selected(), place.Key)})
 	}
 }
 
@@ -228,14 +228,14 @@ func addPlaces(t *script.Tool, m *WorldMap) {
 		return
 	}
 	key := m.newKey()
-	m.Places = append(m.Places, Place{Key: key, Name: "Place " + key, Kind: kind, At: stroke.Way[len(stroke.Way)-1]})
+	m.Places = append(m.Places, Place{Key: key, Name: "Place " + string(key), Kind: kind, At: stroke.Way[len(stroke.Way)-1]})
 	t.Select(key)
 }
 
 // placePanel has the fields of the place that is selected.
 func placePanel(t *script.Tool, m *WorldMap) {
 	for i := range m.Places {
-		if p := &m.Places[i]; slices.Equal(t.Selected(), []string{p.Key}) {
+		if p := &m.Places[i]; slices.Equal(t.Selected(), []script.MarkName{p.Key}) {
 			t.Field(&p.Name)
 			t.Field(&p.Kind)
 			t.Field(&p.At)
@@ -247,14 +247,14 @@ func placePanel(t *script.Tool, m *WorldMap) {
 }
 
 // newKey returns one that is higher than all others.
-func (m WorldMap) newKey() string {
+func (m WorldMap) newKey() script.MarkName {
 	highest := 0
 	for _, p := range m.Places {
-		if n, err := strconv.Atoi(p.Key); err == nil {
+		if n, err := strconv.Atoi(string(p.Key)); err == nil {
 			highest = max(highest, n)
 		}
 	}
-	return strconv.Itoa(highest + 1)
+	return script.NewMarkName(strconv.Itoa(highest + 1))
 }
 ```
 
@@ -278,7 +278,7 @@ func connectPlaces(t *script.Tool, m *WorldMap) {
 	for i, path := range m.Paths {
 		from, _ := m.at(path.From)
 		to, _ := m.at(path.To)
-		if _, clicked := t.Line(path.From+" to "+path.To, []script.Vec2{from, to}); clicked {
+		if _, clicked := t.Line(string(path.From+" to "+path.To), []script.Vec2{from, to}); clicked {
 			m.Paths = slices.Delete(m.Paths, i, i+1)
 			return
 		}
@@ -295,7 +295,7 @@ func connectPlaces(t *script.Tool, m *WorldMap) {
 	}
 }
 
-func (m WorldMap) connected(a, b string) bool {
+func (m WorldMap) connected(a, b script.MarkName) bool {
 	return slices.Contains(m.Paths, Path{From: a, To: b}) || slices.Contains(m.Paths, Path{From: b, To: a})
 }
 ```
@@ -315,8 +315,8 @@ w.Mode("Connect", connectPlaces)
 ```go
 // duplicatePlaces copies what is selected, with the paths in between.
 func duplicatePlaces(t *script.Tool, m *WorldMap) {
-	copies := map[string]string{} // the key of each, by the one that it is a copy of
-	var added []string
+	copies := map[script.MarkName]script.MarkName{} // the key of each, by the one that it is a copy of
+	var added []script.MarkName
 	for _, p := range m.Places {
 		if slices.Contains(t.Selected(), p.Key) {
 			key := m.newKey()
@@ -335,7 +335,7 @@ func duplicatePlaces(t *script.Tool, m *WorldMap) {
 
 // deletePlaces removes what is selected, and the paths to it.
 func deletePlaces(t *script.Tool, m *WorldMap) {
-	gone := func(key string) bool { return slices.Contains(t.Selected(), key) }
+	gone := func(key script.MarkName) bool { return slices.Contains(t.Selected(), key) }
 	m.Places = slices.DeleteFunc(m.Places, func(p Place) bool { return gone(p.Key) })
 	m.Paths = slices.DeleteFunc(m.Paths, func(p Path) bool { return gone(p.From) || gone(p.To) })
 }

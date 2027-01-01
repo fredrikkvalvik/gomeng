@@ -180,7 +180,6 @@ var notYet = []string{
 	"engine/value/value.go",
 	"engine/window/window.go",
 	"engine/world.go",
-	"packages/particles/gizmos3d.go",
 	"packages/particles/particles.go",
 	"packages/particles/swarm.go",
 	"packages/physics2d/frame.go",

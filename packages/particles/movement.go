@@ -21,7 +21,7 @@ func shapeMovement(t *script.Tool, p *Part, in3D bool) {
 	if p.end(in3D).Dot(pull) < 0 {
 		way, gravity = pull.Mul(-1), -p.Gravity // or the arrow would cover the end of the path
 	}
-	if far, moved := t.HandleAlong("Pull", straight, way, gravity*pull.Length()); moved {
+	if far, moved := t.HandleAlong(pullHandle, straight, way, gravity*pull.Length()); moved {
 		// It stops at 0 close to the straight end, which nobody could find otherwise.
 		if near := 0.05 * max(straight.Length(), pull.Mul(p.Gravity).Length()); math.Abs(far) < near {
 			far = 0

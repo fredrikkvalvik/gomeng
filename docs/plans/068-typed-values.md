@@ -84,8 +84,7 @@ The fields and components that the code itself knows are constants: in `engine/a
 - The protocol has version 55: a placed template is a reference in a message too, and older versions cannot read that. Scenes are written as before.
 - Found on the way: a new scene or template that was typed with `.toml`, and made under another one in the list of the project, did not show there.
 
-**Controls and marks of tools, 2027-01-01.** A tool has an `api.ToolID`, a control or a mark an `api.ControlID`, and what the user can select an `api.MarkName`. The methods of `script.Tool` and `script.Preview` still take and return text, and turn it into these.
-
+**Controls and marks of tools, 2027-01-01.** A tool has an `api.ToolID`, a control or a mark an `api.ControlID`, and what the user can select an `api.MarkName`.
 - Found on the way: a row of the inspector had one text for the ID of a control or for the name of what it selects.
 
 **Keys, 2027-01-01.** Every `api.Key` is a constant in `engine/api`, and `engine/script` passes all of them on. Scripts had names for 15 of the 112.
@@ -111,3 +110,8 @@ The fields and components that the code itself knows are constants: in `engine/a
 - All commands are in one list, `commandids.go`.
 - The nodes of trees are still text. Their IDs are those of entities, scenes and groups, which FluidUI gives back as text.
 - Found on the way: five places each put together the key of a component's row, and a gizmo is only found with its row while they all do that the same way. They use `headerKey` now. The checker did not see a text that is put together from literals alone.
+
+**Names of handles, spots and rows in scripts, 2027-01-01.** `script.Tool`, `script.Preview` and what belongs to them take and return a `script.MarkName`. Names of lines and titles of groups stay text: nobody can select them.
+
+- Text in quotes still works in games. A name that is put together needs `script.NewMarkName`. `Selected`, `stroke.From` and `stroke.To` are no plain text anymore.
+- A name that is kept in data can be a field of type `script.MarkName`. Files stay the same.

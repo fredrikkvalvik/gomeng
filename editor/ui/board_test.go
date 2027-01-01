@@ -26,12 +26,12 @@ type Board struct {
 
 // Pin is something on a Board.
 type Pin struct {
-	Name string
+	Name script.MarkName
 	At   script.Vec2
 }
 
 // Rope goes from one pin to another, by their names.
-type Rope struct{ From, To string }
+type Rope struct{ From, To script.MarkName }
 
 func init() {
 	script.RegisterData("boards", func() Board { return Board{} })
@@ -41,7 +41,7 @@ func init() {
 		w.Mode("Tidy", tidyPins)
 		w.Mode("Draw", drawRopes)
 		w.Command("Duplicate", script.Shortcut{Key: "D"}, func(t *script.Tool, b *Board) {
-			var names []string
+			var names []script.MarkName
 			for _, p := range b.Pins {
 				if slices.Contains(t.Selected(), p.Name) {
 					p = Pin{p.Name + "2", p.At.Add(script.Vec2{Y: 1})}
@@ -60,9 +60,9 @@ func init() {
 		})
 		w.Panel("Pins", func(t *script.Tool, b *Board) {
 			t.Text(fmt.Sprintf("%d pins", len(b.Pins)))
-			t.Text(fmt.Sprint("Selected: ", strings.Join(t.Selected(), " ")))
+			t.Text("Selected: " + strings.Trim(fmt.Sprint(t.Selected()), "[]"))
 			for _, p := range b.Pins {
-				t.Row(p.Name, "Pin "+p.Name)
+				t.Row(p.Name, "Pin "+string(p.Name))
 			}
 			if len(b.Pins) > 1 {
 				t.Field(&b.Pins[1].Name) // of the second one, whichever that is
@@ -93,7 +93,7 @@ func tidyPins(t *script.Tool, b *Board) {
 // drawRopes adds a pin where the user clicks, and a rope where they draw from one to another. It
 // ends in a new pin where there is none.
 func drawRopes(t *script.Tool, b *Board) {
-	places := map[string]script.Vec2{}
+	places := map[script.MarkName]script.Vec2{}
 	for _, p := range b.Pins {
 		t.Spot(p.Name, p.At)
 		places[p.Name] = p.At
@@ -109,7 +109,7 @@ func drawRopes(t *script.Tool, b *Board) {
 		return
 	}
 	if s.To == "" {
-		s.To = fmt.Sprint("new", len(b.Pins))
+		s.To = script.NewMarkName(fmt.Sprint("new", len(b.Pins)))
 		b.Pins = append(b.Pins, Pin{s.To, s.Way[len(s.Way)-1]})
 	}
 	if s.From != "" && s.From != s.To {
@@ -346,7 +346,7 @@ func TestCommandsOfAWorkbench(t *testing.T) {
 	names := func(t *testing.T, wall *editortest.Entry) (all []string) {
 		t.Helper()
 		for _, p := range pinsOf(t, wall) {
-			all = append(all, p.Name)
+			all = append(all, string(p.Name))
 		}
 		return all
 	}
@@ -407,7 +407,7 @@ func TestACommandAfterTyping(t *testing.T) {
 			e.Command("Delete")
 			assert.Equal(t, []Pin{{"long", script.Vec2{}}, {"c", script.Vec2{X: 2}}}, pinsOf(t, wall))
 			e.Press("x")
-			assert.Equal(t, "c", pinsOf(t, wall)[1].Name, "the next one does not get what is typed then")
+			assert.Equal(t, script.MarkName("c"), pinsOf(t, wall)[1].Name, "the next one does not get what is typed then")
 		})
 		e.Hold(editortest.InPreview(0, 0), func(d *editortest.Drag) {
 			d.To(editortest.InPreview(0, 2))

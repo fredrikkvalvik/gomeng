@@ -3,6 +3,7 @@ package script
 import (
 	"fmt"
 	"reflect"
+	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -35,13 +36,13 @@ type Preview interface {
 
 	// Selected returns what the user has selected with the tools of the entry, see
 	// Tool.Selected.
-	Selected() []string
+	Selected() []MarkName
 
 	// Handle is a place that the user can drag in the preview, to try things out: where a
 	// target is, for example. It begins at start, and the editor remembers it by its name.
-	Handle(name string, start Vec2) Handle
+	Handle(name MarkName, start Vec2) Handle
 	// Handle3D is a Handle in a 3D scene.
-	Handle3D(name string, start Vec3) Handle3D
+	Handle3D(name MarkName, start Vec3) Handle3D
 	// Around says how much there is to see at least, around the middle, in units. It is for
 	// what begins small or has not begun yet, such as an explosion. In a 3D scene the size has
 	// a Z.
@@ -61,7 +62,7 @@ type Preview interface {
 // Handle is a place in a preview that the user can drag.
 type Handle struct {
 	of    *preview
-	name  api.MarkName
+	name  MarkName
 	start Vec3
 }
 
@@ -74,7 +75,7 @@ func (h Handle) Place() Vec2 {
 // Handle3D is a place in a 3D preview that the user can drag.
 type Handle3D struct {
 	of    *preview
-	name  api.MarkName
+	name  MarkName
 	start Vec3
 }
 
@@ -110,7 +111,7 @@ type preview struct {
 	Key        EntryKey
 	Moved      []api.PreviewHandle // where the user has dragged handles
 	Remembered []api.Field         // what the editor has for Remember
-	Selection  []api.MarkName      // what is selected in the editor
+	Selection  []MarkName          // what is selected in the editor
 	Changed    bool                // the engine sets it to have show called again
 
 	// The engine reads these.
@@ -202,7 +203,7 @@ func (p *preview) showAll(ctx Context) {
 	p.Repeats = !p.Spawned
 }
 
-func (p *preview) placeOf(name api.MarkName, start Vec3) Vec3 {
+func (p *preview) placeOf(name MarkName, start Vec3) Vec3 {
 	for _, h := range p.Moved {
 		if h.Name == name {
 			return h.Place
@@ -318,19 +319,19 @@ func (p *preview) spawns() {
 
 const noSpawn = "a preview with Show cannot use Spawn as well: show everything"
 
-func (c previewContext) Selected() []string {
+func (c previewContext) Selected() []MarkName {
 	c.of.Selects = true
-	return textsOf(c.of.Selection)
+	return slices.Clone(c.of.Selection)
 }
 
-func (c previewContext) Handle(name string, start Vec2) Handle {
-	h := Handle{c.of, api.NewMarkName(name), Vec3{X: start.X, Y: start.Y}}
+func (c previewContext) Handle(name MarkName, start Vec2) Handle {
+	h := Handle{c.of, name, Vec3{X: start.X, Y: start.Y}}
 	c.of.addHandle(api.PreviewHandle{Name: h.name, Place: h.start})
 	return h
 }
 
-func (c previewContext) Handle3D(name string, start Vec3) Handle3D {
-	h := Handle3D{c.of, api.NewMarkName(name), start}
+func (c previewContext) Handle3D(name MarkName, start Vec3) Handle3D {
+	h := Handle3D{c.of, name, start}
 	c.of.addHandle(api.PreviewHandle{Name: h.name, Place: start, Is3D: true})
 	return h
 }

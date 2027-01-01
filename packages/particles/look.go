@@ -12,16 +12,16 @@ import (
 // So both can be used when they are in one place.
 func shapeLook(t *script.Tool, p *Part, in3D bool) {
 	start := script.FacingPlane(script.Vec3{})
-	if to, moved := t.HandleAlongOn("Side", start, script.Vec2{X: 1}, p.Size.X/2); moved {
+	if to, moved := t.HandleAlongOn(sideHandle, start, script.Vec2{X: 1}, p.Size.X/2); moved {
 		p.Size.X = short(2 * max(0, to))
 	}
-	if to, moved := t.HandleAlongOn("Top", start, script.Vec2{Y: 1}, p.Size.Y/2); moved {
+	if to, moved := t.HandleAlongOn(topHandle, start, script.Vec2{Y: 1}, p.Size.Y/2); moved {
 		p.Size.Y = short(2 * max(0, to))
 	}
 	end := script.FacingPlane(p.end(in3D))
 	corner := p.Size.Mul(-0.5)
 	if far := corner.Length(); far > 0 { // or nothing can be seen of the particles
-		if to, moved := t.HandleAlongOn("End", end, corner, p.sizeAt(1)*far); moved {
+		if to, moved := t.HandleAlongOn(endHandle, end, corner, p.sizeAt(1)*far); moved {
 			p.endWith(short(max(0, to) / far))
 		}
 	}

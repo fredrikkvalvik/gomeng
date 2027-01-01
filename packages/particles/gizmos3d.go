@@ -12,7 +12,7 @@ import (
 func shapeStart3D(t *script.Tool, p *Part) {
 	reachPerSpeed, way := p.reachPerSpeed(), wayOf3D(p)
 	far := p.Speed * reachPerSpeed
-	if to, moved := t.HandleAlong("Tip", script.Vec3{}, way, far); moved {
+	if to, moved := t.HandleAlong(tipHandle, script.Vec3{}, way, far); moved {
 		p.Speed = short(max(0, to) / reachPerSpeed)
 	}
 	planes := p.planes(true)
@@ -23,7 +23,7 @@ func shapeStart3D(t *script.Tool, p *Part) {
 			// of the other plane are beside them.
 			along := 0.8 - 0.2*float64(i)
 			for j, side := range []float64{-1, 1} {
-				if angle, moved := t.Turn("Side "+strconv.Itoa(2*i+j+1), plane, side*p.Spread, far*along); moved {
+				if angle, moved := t.Turn(coneSide(2*i+j), plane, side*p.Spread, far*along); moved {
 					p.Spread = math.Abs(angle)
 				}
 			}
@@ -46,9 +46,9 @@ func (p *Part) turn(t *script.Tool, way script.Vec3, far float64) {
 		sideways = script.Plane{X: script.Vec3{X: 1}, Y: script.Vec3{Z: 1}}
 	}
 	for _, by := range []struct {
-		name  string
+		name  script.MarkName
 		plane script.Plane
-	}{{"Up", up}, {"Sideways", sideways}} {
+	}{{upHandle, up}, {sidewaysHandle, sideways}} {
 		// The plane of the handle is turned, so that its angle is that of the cone.
 		x := script.Vec2{X: 1}.Rotated(beside)
 		y := x.Rotated(90)
@@ -65,7 +65,7 @@ func (p *Part) turn(t *script.Tool, way script.Vec3, far float64) {
 		for i := range steps + 1 {
 			arc = append(arc, script.Vec2{X: far * past}.Rotated(angle+halfArc*(2*float64(i)/steps-1)))
 		}
-		t.Line3D(by.name+" Arc", on(plane, arc))
+		t.Line3D(string(by.name)+" Arc", on(plane, arc))
 	}
 }
 
@@ -75,7 +75,7 @@ func (p *Part) turn(t *script.Tool, way script.Vec3, far float64) {
 func (p *Part) stretch(t *script.Tool) {
 	gap := max(p.Size.X, p.Size.Y) / 2
 	at := script.Vec3{X: p.Area.X/2 + gap, Y: -p.Area.Y/2 - gap, Z: -p.Area.Z/2 - gap}
-	g := t.Handle3D("Corner", at)
+	g := t.Handle3D(cornerHandle, at)
 	if !g.Moved {
 		return
 	}

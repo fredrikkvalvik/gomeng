@@ -11,7 +11,7 @@ import (
 func init() { script.RegisterTool("Way", edit) }
 
 // The names of the handles in a preview that a trajectory is drawn between.
-const start, end = "From", "To"
+const start, end script.MarkName = "From", "To"
 
 // Ends puts two handles in the preview of a type that has a Trajectory. The tool draws the way
 // between them, and the user can drag its points.
@@ -71,7 +71,7 @@ func edit(t *script.Tool, w *Trajectory) {
 	}
 }
 
-func nameOf(point int) string { return fmt.Sprint("Point ", point+1) }
+func nameOf(point int) script.MarkName { return script.NewMarkName(fmt.Sprint("Point ", point+1)) }
 
 // draw shows the way in the preview, with a handle for each point. It returns which one is
 // selected, or -1.

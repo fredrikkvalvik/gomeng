@@ -55,7 +55,7 @@ func init() {
 	script.RegisterTool("Pick", func(t *script.Tool, c *chart) {
 		t.Group("Waves", func() {
 			for i, w := range c.Waves {
-				if t.Row(fmt.Sprint(i), w.Enemy) {
+				if t.Row(script.NewMarkName(fmt.Sprint(i)), w.Enemy) {
 					t.Field(&c.Waves[i].Count)
 				}
 			}
@@ -143,7 +143,7 @@ func dig(t *script.Tool, d *Digger) {
 	to, gone := script.Plane{X: script.Vec3{X: 10}, Y: script.Vec3{Y: -1}}, -1
 	var way []script.Vec2
 	for i, at := range d.Way {
-		grip := t.HandleOn(fmt.Sprint("Point ", i), to, at, i == 0)
+		grip := t.HandleOn(script.NewMarkName(fmt.Sprint("Point ", i)), to, at, i == 0)
 		if grip.Moved {
 			at = grip.At
 		}
@@ -160,7 +160,7 @@ func dig(t *script.Tool, d *Digger) {
 		d.Way = append(way[:gone], way[gone+1:]...)
 	}
 	if at, ok := t.Line("Way", d.Way); ok {
-		t.Select(fmt.Sprint("Point ", len(d.Way)))
+		t.Select(script.NewMarkName(fmt.Sprint("Point ", len(d.Way))))
 		d.Way = append(d.Way, at)
 	}
 	t.Dots(d.Way)

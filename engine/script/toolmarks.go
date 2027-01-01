@@ -25,6 +25,12 @@ type ToolChild = api.ToolChild
 // EntityID says which of its Children a tool means.
 type EntityID = api.EntityID
 
+// MarkName is the name of something that the user can select: a handle, a spot or a row.
+type MarkName = api.MarkName
+
+// NewMarkName returns the name in a text that a tool has put together, such as one with a number.
+func NewMarkName(text string) MarkName { return api.NewMarkName(text) }
+
 // Grip is a handle of a tool, and what the user has done with it.
 type Grip struct {
 	At       Vec2 // where it is now
@@ -46,12 +52,12 @@ type Grip3D struct {
 func (t *Tool) In3D() bool { return t.call.In3D }
 
 // Handle shows a place that the user can drag.
-func (t *Tool) Handle(name string, at Vec2) Grip {
+func (t *Tool) Handle(name MarkName, at Vec2) Grip {
 	return flatGrip(t.handle(name, api.ToolMark{Points: []Vec3{{X: at.X, Y: at.Y}}, Plane: &Plane{X: Vec3{X: 1}, Y: Vec3{Y: 1}}}))
 }
 
 // Handle3D shows a place in the 3D world that the user can drag.
-func (t *Tool) Handle3D(name string, at Vec3) Grip3D {
+func (t *Tool) Handle3D(name MarkName, at Vec3) Grip3D {
 	return t.handle(name, api.ToolMark{Points: []Vec3{at}})
 }
 
@@ -59,7 +65,7 @@ func (t *Tool) Handle3D(name string, at Vec3) Grip3D {
 // in the steps of the plane, which works in 2D and in 3D. A plane that is seen from its side in 3D
 // has no handles, because nobody could drag them. A square handle looks different from the
 // others, such as for a corner.
-func (t *Tool) HandleOn(name string, on Plane, at Vec2, square bool) Grip {
+func (t *Tool) HandleOn(name MarkName, on Plane, at Vec2, square bool) Grip {
 	return flatGrip(t.handle(name, api.ToolMark{Points: []Vec3{{X: at.X, Y: at.Y}}, Plane: &on, Square: square}))
 }
 
@@ -67,7 +73,7 @@ func (t *Tool) HandleOn(name string, on Plane, at Vec2, square bool) Grip {
 // degrees, from the X of the plane towards its Y, and radius is how far from the middle it is. If
 // the user drags it, Turn returns the new angle, from -180 to 180, and true. That stops at steps,
 // which are larger closer to the middle, as when the user turns an entity.
-func (t *Tool) Turn(name string, on Plane, angle, radius float64) (turned float64, moved bool) {
+func (t *Tool) Turn(name MarkName, on Plane, angle, radius float64) (turned float64, moved bool) {
 	at := Vec2{X: radius}.Rotated(angle)
 	g := t.handle(name, api.ToolMark{Points: []Vec3{{X: at.X, Y: at.Y}}, Plane: &on, Turns: true})
 	to := flatGrip(g).At
@@ -82,25 +88,25 @@ func (t *Tool) Turn(name string, on Plane, angle, radius float64) (turned float6
 // place in a direction, whose length does not matter. far is how far along it the arrow is, and
 // HandleAlong returns that as it is now, and if the user drags it. It can be less than 0. A line that
 // leads to the user in 3D has no arrow, because nobody could drag it.
-func (t *Tool) HandleAlong(name string, from, way Vec3, far float64) (now float64, moved bool) {
+func (t *Tool) HandleAlong(name MarkName, from, way Vec3, far float64) (now float64, moved bool) {
 	return t.handleAlong(name, Plane{Middle: from, X: way.Unit()}, far)
 }
 
 // HandleAlongOn is HandleAlong for a line on a plane, such as a FacingPlane. The line begins in the
 // middle of the plane, and way is in the steps of the plane. far is in units, as for HandleAlong.
-func (t *Tool) HandleAlongOn(name string, on Plane, way Vec2, far float64) (now float64, moved bool) {
+func (t *Tool) HandleAlongOn(name MarkName, on Plane, way Vec2, far float64) (now float64, moved bool) {
 	on.X = on.X.Mul(way.X).Add(on.Y.Mul(way.Y)).Unit()
 	return t.handleAlong(name, on, far)
 }
 
 // handleAlong shows an arrow that goes along the X of a plane.
-func (t *Tool) handleAlong(name string, on Plane, far float64) (now float64, moved bool) {
+func (t *Tool) handleAlong(name MarkName, on Plane, far float64) (now float64, moved bool) {
 	g := t.handle(name, api.ToolMark{Points: []Vec3{{X: far}}, Plane: &on, Along: true})
 	return g.At.X, g.Moved
 }
 
-func (t *Tool) handle(name string, m api.ToolMark) Grip3D {
-	m.ID, m.Name, m.Kind, m.Label = t.idOf(name), t.nameOf(name), api.ToolHandle, name
+func (t *Tool) handle(name MarkName, m api.ToolMark) Grip3D {
+	m.ID, m.Name, m.Kind, m.Label = t.idOf(string(name)), t.nameOf(name), api.ToolHandle, string(name)
 	g := Grip3D{At: m.Points[0], Selected: slices.Contains(t.selected, m.Name)}
 	if to, ok := t.did(api.ToolDrag, m.ID); ok && len(to) == 1 {
 		g.At, g.Moved = to[0], true
@@ -131,8 +137,8 @@ func movedBy(m api.ToolMark, act api.ToolAct) Vec3 {
 
 // nameOf returns the name of a mark with those of its groups, which is the same in every mode
 // and panel.
-func (t *Tool) nameOf(name string) api.MarkName {
-	return api.NewMarkName(strings.TrimPrefix(t.group, t.part) + name)
+func (t *Tool) nameOf(name MarkName) MarkName {
+	return api.NewMarkName(strings.TrimPrefix(t.group, t.part) + string(name))
 }
 
 func flatGrip(g Grip3D) Grip {
@@ -142,23 +148,10 @@ func flatGrip(g Grip3D) Grip {
 // Selected returns what the user has selected: the names of handles and spots, in the order in
 // which that happened. In a workbench it is the same in all modes and panels. The name of one in
 // a Group begins with the title of that and a slash. Names of what is gone can be among them.
-func (t *Tool) Selected() []string { return textsOf(t.selected) }
-
-// textsOf returns names as a game has them.
-func textsOf(names []api.MarkName) (texts []string) {
-	for _, n := range names {
-		texts = append(texts, string(n))
-	}
-	return texts
-}
+func (t *Tool) Selected() []MarkName { return slices.Clone(t.selected) }
 
 // Select changes what is selected to these, such as something that is new, or to nothing.
-func (t *Tool) Select(names ...string) {
-	t.selected, t.selects = nil, true
-	for _, n := range names {
-		t.selected = append(t.selected, api.NewMarkName(n))
-	}
-}
+func (t *Tool) Select(names ...MarkName) { t.selected, t.selects = slices.Clone(names), true }
 
 // Line draws a line through places. When the user clicks twice on it, Line returns where.
 func (t *Tool) Line(name string, through []Vec2) (at Vec2, clicked bool) {
@@ -204,24 +197,24 @@ func lifted(flat []Vec2) []Vec3 {
 }
 
 // Spot marks a place that the user can click and draw from or to, but not drag. See Stroke.
-func (t *Tool) Spot(name string, at Vec2) { t.Spot3D(name, Vec3{X: at.X, Y: at.Y}) }
+func (t *Tool) Spot(name MarkName, at Vec2) { t.Spot3D(name, Vec3{X: at.X, Y: at.Y}) }
 
 // Spot3D is Spot in the 3D world.
-func (t *Tool) Spot3D(name string, at Vec3) {
-	t.marks = append(t.marks, api.ToolMark{ID: t.idOf(name), Name: t.nameOf(name), Kind: api.ToolSpot, Label: name, Points: []Vec3{at}})
+func (t *Tool) Spot3D(name MarkName, at Vec3) {
+	t.marks = append(t.marks, api.ToolMark{ID: t.idOf(string(name)), Name: t.nameOf(name), Kind: api.ToolSpot, Label: string(name), Points: []Vec3{at}})
 }
 
 // Stroke is what the user draws with the pointer, from the press until the button is up.
 type Stroke struct {
-	Way      []Vec2 // all places so far, without gaps; only one after a click
-	From, To string // the handle or the spot under the first and the last place, or empty
-	Done     bool   // the button is up
+	Way      []Vec2   // all places so far, without gaps; only one after a click
+	From, To MarkName // the handle or the spot under the first and the last place, or empty
+	Done     bool     // the button is up
 }
 
 // Stroke3D is a Stroke in the 3D world.
 type Stroke3D struct {
 	Way      []Vec3
-	From, To string
+	From, To MarkName
 	Done     bool
 }
 
@@ -247,7 +240,7 @@ func (t *Tool) Stroke3D() (s Stroke3D, drawn bool) {
 		return s, false
 	}
 	act := t.call.Act
-	return Stroke3D{Way: way, From: string(act.From), To: string(act.To), Done: !act.GoesOn}, true
+	return Stroke3D{Way: way, From: act.From, To: act.To, Done: !act.GoesOn}, true
 }
 
 // Brush lets the user paint, with a circle around the pointer that is size wide. When a
@@ -277,9 +270,9 @@ func (t *Tool) Brush3D(size float64) (stroke []Vec3, painted bool) {
 }
 
 // PreviewPlace returns where a handle of the preview is, by its name.
-func (t *Tool) PreviewPlace(handle string) (at Vec3, ok bool) {
+func (t *Tool) PreviewPlace(handle MarkName) (at Vec3, ok bool) {
 	for _, h := range t.call.Handles {
-		if string(h.Name) == handle {
+		if h.Name == handle {
 			return h.Place, true
 		}
 	}

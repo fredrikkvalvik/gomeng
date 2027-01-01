@@ -30,7 +30,7 @@ type Tool struct {
 
 	spawn, move []api.ToolChild
 	remove      []EntityID
-	selected    []api.MarkName
+	selected    []MarkName
 	selects     bool // the tool has chosen that
 }
 
@@ -335,10 +335,10 @@ func (t *Tool) Menu(label string, options ...string) (picked string, ok bool) {
 
 // Row shows a row that selects a name when the user clicks it, as a Spot does on the surface: see
 // Selected. It returns if that is selected now. label is what the user reads.
-func (t *Tool) Row(name, label string) (selected bool) {
+func (t *Tool) Row(name MarkName, label string) (selected bool) {
 	of := t.nameOf(name)
 	selected = slices.Contains(t.selected, of)
-	t.add(name, api.ToolControl{Kind: api.ToolRow, Label: label, Name: of, Value: api.Value{Kind: api.KindBool, Bool: selected}})
+	t.add(string(name), api.ToolControl{Kind: api.ToolRow, Label: label, Name: of, Value: api.Value{Kind: api.KindBool, Bool: selected}})
 	return selected
 }
 

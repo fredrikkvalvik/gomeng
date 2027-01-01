@@ -16,7 +16,7 @@ func init() {
 	script.RegisterWorkbench("Gust", func(w *script.Workbench[Gust]) {
 		w.Mode("Pull", func(t *script.Tool, g *Gust) {
 			for i := range g.Parts {
-				if grip := t.Handle(fmt.Sprint(i), g.Parts[i].Way); grip.Moved {
+				if grip := t.Handle(script.NewMarkName(fmt.Sprint(i)), g.Parts[i].Way); grip.Moved {
 					g.Parts[i].Way = grip.At
 				}
 			}

@@ -7,6 +7,23 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
+// The handles that there is one of.
+const (
+	tipHandle      script.MarkName = "Tip" // of the cone
+	upHandle       script.MarkName = "Up"  // the next two turn the cone in 3D
+	sidewaysHandle script.MarkName = "Sideways"
+	cornerHandle   script.MarkName = "Corner" // of the Area in 3D
+
+	sideHandle script.MarkName = "Side" // of the Size, like the next one
+	topHandle  script.MarkName = "Top"
+	endHandle  script.MarkName = "End" // of how large a particle is at the end
+
+	pullHandle script.MarkName = "Pull" // of the Gravity
+)
+
+// coneSide returns the handle of a side of the cone.
+func coneSide(i int) script.MarkName { return script.NewMarkName("Side " + strconv.Itoa(i+1)) }
+
 // flat is the plane of a 2D preview, for square handles.
 var flat = script.Plane{X: script.Vec3{X: 1}, Y: script.Vec3{Y: 1}}
 
@@ -18,7 +35,7 @@ func shapeStart(t *script.Tool, p *Part) {
 	// The order of the handles does not matter: only one is dragged at a time, and what is shown
 	// afterwards is from a new run of the tool.
 	tip := wayOf(p).Mul(p.Speed * reachPerSpeed)
-	if g := t.Handle("Tip", tip); g.Moved {
+	if g := t.Handle(tipHandle, tip); g.Moved {
 		p.aim(g.At, reachPerSpeed)
 	}
 	if p.Speed > 0 { // or else all of these are in one place
@@ -26,13 +43,13 @@ func shapeStart(t *script.Tool, p *Part) {
 		const along = 0.8
 		plane := p.planes(false)[0]
 		for i, side := range []float64{-1, 1} {
-			if angle, moved := t.Turn("Side "+strconv.Itoa(i+1), plane, side*p.Spread, tip.Length()*along); moved {
+			if angle, moved := t.Turn(coneSide(i), plane, side*p.Spread, tip.Length()*along); moved {
 				p.Spread = math.Abs(angle)
 			}
 		}
 	}
 	for i, corner := range []script.Vec2{{X: -1, Y: -1}, {X: 1, Y: -1}, {X: 1, Y: 1}, {X: -1, Y: 1}} {
-		g := t.HandleOn("Corner "+strconv.Itoa(i+1), flat, script.Vec2{X: corner.X * p.Area.X / 2, Y: corner.Y * p.Area.Y / 2}, true)
+		g := t.HandleOn(script.NewMarkName("Corner "+strconv.Itoa(i+1)), flat, script.Vec2{X: corner.X * p.Area.X / 2, Y: corner.Y * p.Area.Y / 2}, true)
 		if g.Moved {
 			p.Area.X, p.Area.Y = short(2*math.Abs(g.At.X)), short(2*math.Abs(g.At.Y))
 		}
