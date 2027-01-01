@@ -105,6 +105,34 @@ func TestInstancesFollowTheirTemplate(t *testing.T) {
 	})
 }
 
+func TestSearchForWordsInAnyOrder(t *testing.T) {
+	editortest.Run(t, heralded, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Name", func(name *editortest.Field) { name.Fill("Old Red Square") })
+		})
+		e.Panel("Project", func(list *editortest.Scope) {
+			list.Fill("Search the list", "SQ old")
+			assert.True(t, list.Sees("Old Red Square"))
+			assert.False(t, list.Sees("Herald"))
+			list.Fill("Search the list", "old herald")
+			assert.False(t, list.Sees("Old Red Square"), "it needs all of them")
+			list.Fill("Search the list", "")
+		})
+		e.Entity("Herald", func(herald *editortest.Entity) {
+			herald.Field("Leads", func(leads *editortest.Field) {
+				leads.Click()
+				e.Dialog("Choose Leads", func(all *editortest.Scope) {
+					e.Type("SQ old")
+					assert.True(t, all.Sees("Old Red Square"))
+					assert.False(t, all.Sees("Rock"))
+					e.Press("enter")
+				})
+				assert.Equal(t, "square", leads.InGame())
+			})
+		})
+	})
+}
+
 func TestANewEntityEndsTheSearch(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		e.Fill("Search the list", "chi")

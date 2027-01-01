@@ -6,6 +6,16 @@ import (
 	"unicode"
 )
 
+// searchWords returns the words that the user has typed in a search, in lower case.
+func searchWords(search string) []string { return strings.Fields(strings.ToLower(search)) }
+
+// hasWords says if a search finds a text: it has all the searchWords, in any order. Every search
+// in the editor goes by this.
+func hasWords(text string, words []string) bool {
+	text = strings.ToLower(text)
+	return !slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(text, word) })
+}
+
 // smallWords are not written with a capital inside of a name.
 var smallWords = []string{"A", "An", "And", "At", "By", "For", "From", "In", "Of", "On", "Or", "Over", "The", "To", "With"}
 

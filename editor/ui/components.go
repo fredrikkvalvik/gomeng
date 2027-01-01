@@ -98,7 +98,7 @@ func (c addableCard) id() elementID {
 // name with all of them comes first, and then what says so in its first sentence, because that is
 // what it is for. Without a search, it returns all.
 func addableCards(all []addable, search string) []addableCard {
-	words := strings.Fields(strings.ToLower(search))
+	words := searchWords(search)
 	var byName, byPurpose, others []addableCard
 	for _, a := range all {
 		card, named := addableCard{a, len(words) > 0}, a.title()+" "+a.group

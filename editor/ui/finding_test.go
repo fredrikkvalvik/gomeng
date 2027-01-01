@@ -93,7 +93,7 @@ func TestTabListsCommands(t *testing.T) {
 
 func TestDeleteAFileFromTheFinder(t *testing.T) {
 	editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {
-		find(e, "rock")
+		find(e, "rock template") // or else it finds the files in assets/rocks too
 		e.Press("cmd+shift+backspace")
 		assert.True(t, e.Sees("Nothing has that name."))
 		e.Press("cmd+a")

@@ -40,7 +40,7 @@ func entityButtons(m *model) fluidui.Element {
 	).Gap(space).Padding(space).NoShrink()
 }
 
-// searchField has what the names in the list must contain. Escape empties it.
+// searchField has the words that the names in the list must have. Escape empties it.
 func searchField(m *model) fluidui.Element {
 	input := fluidui.Input().ID(string(searchID)).AccessibleName("Search the list").Placeholder("Search").BindValue(m.search).Grow(1).Basis(fluidui.Px(0))
 	input.Widget.OnKey = func(key fluidui.Key, _ fluidui.Modifiers) bool {
@@ -246,10 +246,11 @@ func (t *entityTree) show(entities []session.Entity) error {
 	return nil
 }
 
-// matching returns the nodes whose name contains a search, and what they are under.
-// Capitals do not matter, and groups are not searched.
+// matching returns the nodes that a search finds by their name, and what they are under.
+// Groups are not searched.
 func matching(nodes []fluidui.TreeNode, search string, isGroup func(id string) bool) []fluidui.TreeNode {
-	if search == "" {
+	words := searchWords(search)
+	if len(words) == 0 {
 		return nodes
 	}
 	parents, found := map[string]string{}, map[string]bool{}
@@ -257,7 +258,7 @@ func matching(nodes []fluidui.TreeNode, search string, isGroup func(id string) b
 		parents[n.ID] = n.Parent
 	}
 	for _, n := range nodes {
-		if isGroup(n.ID) || !containsFold(n.Text, search) {
+		if isGroup(n.ID) || !hasWords(n.Text, words) {
 			continue
 		}
 		for id := n.ID; id != "" && !found[id]; id = parents[id] {
@@ -265,10 +266,6 @@ func matching(nodes []fluidui.TreeNode, search string, isGroup func(id string) b
 		}
 	}
 	return slices.DeleteFunc(nodes, func(n fluidui.TreeNode) bool { return !found[n.ID] })
-}
-
-func containsFold(text, part string) bool {
-	return strings.Contains(strings.ToLower(text), strings.ToLower(part))
 }
 
 // templateMarks returns the marks of the nodes that are placed templates.

@@ -29,7 +29,7 @@ The view on the left has two levels: the project, and what is inside the open sc
 - Inside a scene, the list shows its entities. An entity with a parent is listed under it.
 - The buttons above the list add, duplicate and delete. A new entity is in the middle of what you see. A right click on an entity offers the same, and **Add Child**, which makes a new entity with this one as its parent.
 - **Rename**, in that menu, lets you type another name in the list. Enter keeps it, and Escape leaves the name as it was.
-- Type in **Search**, above the list, to see only the entities whose name contains that, and what they are under. Escape or the cross shows all of them again. While you search, entities cannot be dragged.
+- Type in **Search**, above the list, to see only the entities whose name has that, and what they are under. You can type parts of several words in any order: `sq old` finds `Old Square`. Capital letters do not matter. Every search in the editor works like this. Escape or the cross shows all of them again. While you search, entities cannot be dragged.
 - Drag an entity onto another to make that its parent, or between two others to move it there. It stays where it is on the screen.
 - Entities further down the list are drawn on top of those above, unless their `Layer` is lower or [a `DepthSort`](08-text-camera-and-input.md#further-down-is-in-front) decides.
 - Deleting, duplicating and moving an entity include its children.
@@ -103,7 +103,7 @@ Put quotes around a part that has spaces of its own. For anything longer, write 
 
 ## Go to anything
 
-Press Cmd+P and type a part of the name of a scene, template, table, entry, entity, script, file or command. The arrow keys move through what is found, and Enter goes there.
+Press Cmd+P and type a part of the name of a scene, template, table, entry, entity, script, file or command. A word can also be about what is on the right of a row, such as the table of an entry. The arrow keys move through what is found, and Enter goes there.
 
 You can also do things to what is found, without going there:
 

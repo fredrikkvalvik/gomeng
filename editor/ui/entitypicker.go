@@ -56,7 +56,7 @@ func (p *entityPicker) element() fluidui.Element {
 	).ID(string(entityPickerID)).Gap(space).Width(fluidui.Percent(100))
 }
 
-// pickable returns the entities of the open scene whose name contains a search, and those
+// pickable returns the entities of the open scene that a search finds by their name, and those
 // that they are under.
 func pickable(entities []session.Entity, search string) (found []session.Entity) {
 	edited := slices.DeleteFunc(slices.Clone(entities), func(e session.Entity) bool { return e.Running })
@@ -84,12 +84,12 @@ func (p *entityPicker) mark() error { return p.view.Select(nodeWith(p.nodes, p.c
 
 // pickFirst picks the first one that the search has found, for Enter.
 func (p *entityPicker) pickFirst() {
-	search := p.search.Get()
-	if search == "" {
+	words := searchWords(p.search.Get())
+	if len(words) == 0 {
 		return
 	}
 	for _, n := range p.nodes {
-		if containsFold(n.Text, search) { // or else it is only there for what is under it
+		if hasWords(n.Text, words) { // or else it is only there for what is under it
 			p.pick(n.ID)
 			return
 		}

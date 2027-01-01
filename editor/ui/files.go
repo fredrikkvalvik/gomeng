@@ -46,7 +46,7 @@ var anyKind api.RefKind
 // all folders whose path has all the words, not counting the ending that every file of its
 // kind has. What is in no folder is only there for its own kind.
 func cardsIn(all []asset, kind api.RefKind, folder paths.InGame, search string) (cards []fileCard) {
-	words := strings.Fields(strings.ToLower(search))
+	words := searchWords(search)
 	if len(words) > 0 {
 		folder = filekind.AssetDir
 	}
@@ -80,12 +80,6 @@ func cardsIn(all []asset, kind api.RefKind, folder paths.InGame, search string) 
 		found = append(found, fileCard{asset: a})
 	}
 	return append(folders, found...)
-}
-
-// hasWords says if a text has all words of a search, which are in lower case.
-func hasWords(text string, words []string) bool {
-	text = strings.ToLower(text)
-	return !slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(text, word) })
 }
 
 // fileBrowser shows the assets of the game as cards, with a search and a way through the

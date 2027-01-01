@@ -192,7 +192,7 @@ func (p *spritePicker) ask(f *field) {
 // find works out what there is to choose from. The sheet that is used now comes first.
 func (p *spritePicker) find() {
 	table := p.m.tableNamed(api.SheetTable)
-	words := strings.Fields(strings.ToLower(p.search.Get()))
+	words := searchWords(p.search.Get())
 	var groups []spriteGroup
 	for _, e := range table.Entries {
 		sheet, name := sheetIn(table, e.Key).sheet, string(e.Key)
@@ -202,8 +202,7 @@ func (p *spritePicker) find() {
 		}
 		group := spriteGroup{sheet: name, marked: p.current}
 		add := func(s api.Sprite) {
-			name := strings.ToLower(nameOfSprite(s))
-			if !slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(name, word) }) {
+			if hasWords(nameOfSprite(s), words) {
 				group.sprites = append(group.sprites, s)
 			}
 		}

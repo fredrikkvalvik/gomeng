@@ -420,7 +420,7 @@ func (l *projectList) enter(id string) {
 	}
 }
 
-// projectNodes returns the list. With a search, it has only the names that contain that,
+// projectNodes returns the list. With a search, it has only the names that this finds,
 // and what those are under.
 func projectNodes(p contents, search string) []fluidui.TreeNode {
 	node := func(file paths.InGame, m mark) fluidui.TreeNode {

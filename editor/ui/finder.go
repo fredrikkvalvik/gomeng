@@ -493,11 +493,11 @@ func bestMatches(all []found, search string, past []session.Place) []found {
 		found
 		score, last int
 	}
-	words := strings.Fields(strings.ToLower(search))
+	words := searchWords(search)
 	var matches []match
 	for _, one := range all {
-		if score := scoreOf(one, words); score > 0 {
-			matches = append(matches, match{one, score, last[one.at]})
+		if hasWords(one.name+" "+one.detail, words) {
+			matches = append(matches, match{one, scoreOf(one, words), last[one.at]})
 		}
 	}
 	slices.SortStableFunc(matches, func(a, b match) int {
@@ -510,10 +510,9 @@ func bestMatches(all []found, search string, past []session.Place) []found {
 	return best
 }
 
-// scoreOf says how well something matches the words of a search. It is 0 if one of them
-// does not match at all. A word can also be about the detail, such as the name of a table.
-func scoreOf(one found, words []string) int {
-	score := 1
+// scoreOf says how well something matches the words of a search that has found it. A word can also
+// be about the detail, such as the name of a table.
+func scoreOf(one found, words []string) (score int) {
 	name, detail := strings.ToLower(one.name), strings.ToLower(one.detail)
 	for _, word := range words {
 		at := strings.Index(name, word)
@@ -528,10 +527,6 @@ func scoreOf(one found, words []string) int {
 			score += 3
 		case strings.HasPrefix(detail, word):
 			score += 2
-		case hasLetters(name, word):
-			score++
-		default:
-			return 0
 		}
 	}
 	return score
@@ -551,15 +546,3 @@ func startsWord(name, word string) bool {
 }
 
 func isLetter(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
-
-// hasLetters says if a name has all the letters of a word, in that order.
-func hasLetters(name, word string) bool {
-	for _, letter := range word {
-		_, after, ok := strings.Cut(name, string(letter))
-		if !ok {
-			return false
-		}
-		name = after
-	}
-	return true
-}
