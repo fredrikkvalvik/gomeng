@@ -75,4 +75,17 @@ The fields and components that the code itself knows are constants: in `engine/a
 - In scripts, `Tool.SetData` takes a `script.EntryKey`, and `RegisterData` a `script.TableName`. Both take a literal. A key that is put together needs `script.NewEntryKey`.
 - Found on the way: a row in the editor had one text for the key of an entry or for a heading of the project list.
 
-**The list of the checker, 2027-01-01.** It has nine whole packages, those that have little text, and 15 files of others. With everything on the list it would report about 1,590 places. Many are text for people, such as titles and problems. Of what is left, the kinds to do next are what a reference points to (`RefKind.What`), the names of scripts and scenes, and the IDs of controls.
+**What a reference points to, and other fixed sets, 2027-01-01.** They are enums: `api.RefType` for `RefKind.What`, `api.Gizmo`, and in the editor the panels, the menus, the ways to write a color and what the pointer does. The text of a reference whose kind only its field knows is an `api.RefName`. The groups of components and the views of panels are not enums, because games and packages add to them.
+
+- Found on the way: `gomeng check` did not report a missing template, scene or image that is called `pixel`, because it took that for the font of the engine.
+
+**Scripts, scenes and templates, 2027-01-01.** Templates and scenes are an `api.TemplateRef` and an `api.SceneRef`, also where one is placed or made. A script has an `api.ScriptName`. `engine/gametest` still takes text, and so does the method `ScriptName` of a script.
+
+- The protocol has version 55: a placed template is a reference in a message too, and older versions cannot read that. Scenes are written as before.
+- Found on the way: a new scene or template that was typed with `.toml`, and made under another one in the list of the project, did not show there.
+
+**Controls and marks of tools, 2027-01-01.** A tool has an `api.ToolID`, a control or a mark an `api.ControlID`, and what the user can select an `api.MarkName`. The methods of `script.Tool` and `script.Preview` still take and return text, and turn it into these.
+
+- Found on the way: a row of the inspector had one text for the ID of a control or for the name of what it selects.
+
+**The list of the checker, 2027-01-01.** It has 11 whole packages and 24 files of others. With everything on the list it would report about 1,420 places. Most are text for people, such as titles and problems. After that come the keys of the keyboard, `api.Key`, which has a type but no constants for most of them, and the names that only the editor's window uses.
