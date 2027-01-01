@@ -3,7 +3,6 @@ package script
 import (
 	"fmt"
 	"reflect"
-	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
@@ -119,7 +118,7 @@ func (c previewContext) memoryOf() *memory { return &c.of.memory }
 // pointer is not one into that.
 func (t *Tool) rememberedField(field reflect.Value) bool {
 	for _, r := range t.memory.all {
-		path, ok := []string(nil), r.v == field.Interface()
+		path, ok := api.FieldPath(nil), r.v == field.Interface()
 		if !ok {
 			path, ok = pathTo(reflect.ValueOf(r.v).Elem(), field)
 		}
@@ -140,11 +139,11 @@ func (t *Tool) rememberedField(field reflect.Value) bool {
 		}
 		id, label, in, holder := r.name, r.name, "", reflect.ValueOf(r.v).Elem()
 		for _, step := range path {
-			id, label = id+"."+step, step
-			if at, err := strconv.Atoi(step); err == nil {
-				in, holder = "", holder.Index(at)
+			id, label = id+"."+step.String(), step.String()
+			if step.Item > 0 {
+				in, holder = "", holder.Index(step.Item-1)
 			} else {
-				in, holder = value.NameOf(holder.Type()), holder.FieldByName(step)
+				in, holder = value.NameOf(holder.Type()), holder.FieldByName(string(step.Field))
 			}
 		}
 		t.add(id, api.ToolControl{Kind: api.ToolField, Label: label, Path: path, Remembered: r.name, Value: now, Shape: shape, In: in})

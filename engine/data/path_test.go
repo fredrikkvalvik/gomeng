@@ -35,47 +35,46 @@ func TestSpots(t *testing.T) {
 	}
 	s := SpotOf(known, []api.Field{{Name: "Effects", Value: list(of(kind))}}, fresh)
 
+	levels, first, effects := api.PathTo("Levels"), api.PathTo("First"), api.PathTo("Effects")
 	for _, want := range []struct {
-		path         []string
+		path         api.FieldPath
 		value, start api.Value
 	}{
-		{[]string{"Levels", "0", "Damage"}, whole(1), whole(0)},
-		{[]string{"Levels", "0", "Waits"}, api.Value{}, list()},
-		{[]string{"First", "Damage"}, api.Value{}, whole(7)},
-		{[]string{"First", "Waits", "1"}, whole(6), whole(0)},
-		{[]string{"Effects", "0", "Time"}, api.Value{}, whole(3)},
+		{levels.At(0).Into("Damage"), whole(1), whole(0)},
+		{levels.At(0).Into("Waits"), api.Value{}, list()},
+		{first.Into("Damage"), api.Value{}, whole(7)},
+		{first.Into("Waits").At(1), whole(6), whole(0)},
+		{effects.At(0).Into("Time"), api.Value{}, whole(3)},
 	} {
-		got, ok := s.At(types, want.path...)
+		got, ok := s.At(types, want.path)
 		assert.True(t, ok, want.path)
 		assert.Equal(t, want.value, got.Value, want.path)
 		assert.Equal(t, want.start, got.Start, want.path)
 	}
-	for _, path := range [][]string{{"Levels", "1"}, {"Levels", "-1"}, {"Levels", "x"}, {"Gone"}, {"Effect", "Time"}, {"First", "Damage", "Deep"}} {
-		_, ok := s.At(types, path...)
+	for _, path := range []api.FieldPath{levels.At(1), levels.At(-1), levels.Into("x"), first.At(0), api.PathTo("Gone"), api.PathTo("Effect").Into("Time"), first.Into("Damage").Into("Deep")} {
+		_, ok := s.At(types, path)
 		assert.False(t, ok, path)
 	}
 
-	changed := func(v api.Value, path ...string) api.Value {
-		return fieldIn(s.With(types, path, v).Fields, api.FieldName(path[0]))
+	changed := func(v api.Value, path api.FieldPath) api.Value {
+		return fieldIn(s.With(types, path, v).Fields, path.First())
 	}
 	assert.Equal(t, list(of(api.Field{Name: "Damage", Value: whole(1)}, api.Field{Name: "Waits", Value: list(whole(2))})),
-		changed(list(whole(2)), "Levels", "0", "Waits"), "what it starts with goes into the file, as the list says all")
-	assert.Equal(t, of(api.Field{Name: "Waits", Value: list(whole(5), whole(9))}), changed(whole(9), "First", "Waits", "1"),
+		changed(list(whole(2)), levels.At(0).Into("Waits")), "what it starts with goes into the file, as the list says all")
+	assert.Equal(t, of(api.Field{Name: "Waits", Value: list(whole(5), whole(9))}), changed(whole(9), first.Into("Waits").At(1)),
 		"what a struct does not say stays as it starts")
-	assert.Equal(t, list(of(kind, api.Field{Name: "Time", Value: whole(4)})), changed(whole(4), "Effects", "0", "Time"))
-	assert.Equal(t, list(of([]api.Field{}...)), changed(api.Value{}, "Levels", "0", "Damage"), "without a kind, it is taken away")
-	assert.Equal(t, api.Value{}, changed(whole(1), "Levels", "4", "Damage"), "that item is gone")
+	assert.Equal(t, list(of(kind, api.Field{Name: "Time", Value: whole(4)})), changed(whole(4), effects.At(0).Into("Time")))
+	assert.Equal(t, list(of([]api.Field{}...)), changed(api.Value{}, levels.At(0).Into("Damage")), "without a kind, it is taken away")
+	assert.Equal(t, api.Value{}, changed(whole(1), levels.At(4).Into("Damage")), "that item is gone")
 	assert.Equal(t, whole(1), fresh[0].Value.List[0].Fields[0].Value, "what it is given stays")
-
-	assert.Equal(t, []string{"Levels", "item 1", "Damage"}, InProblem(s, types, []string{"Levels", "0", "Damage"}))
 }
 
 func TestSpotsWithoutAShape(t *testing.T) {
 	text := func(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
 	s := Spot{Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{{Name: "Name", Value: text("a")}}}}
-	name, ok := s.At(api.Types{}, "Name")
+	name, ok := s.At(api.Types{}, api.PathTo("Name"))
 	assert.True(t, ok)
 	assert.Equal(t, text("a"), name.Value)
-	assert.Equal(t, []api.Field{{Name: "Name", Value: text("b")}}, s.With(api.Types{}, []string{"Name"}, text("b")).Fields)
+	assert.Equal(t, []api.Field{{Name: "Name", Value: text("b")}}, s.With(api.Types{}, api.PathTo("Name"), text("b")).Fields)
 	assert.Equal(t, text("c"), s.With(api.Types{}, nil, text("c")))
 }

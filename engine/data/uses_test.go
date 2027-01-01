@@ -41,11 +41,11 @@ func TestReferences(t *testing.T) {
 		{Name: "Place", Value: list(one, one, one)},
 	}
 	assert.Equal(t, []Reference{
-		{Target{Kind: items, Name: "rope"}, []string{"Holds"}},
-		{Target{Kind: sound, Name: "rope"}, []string{"Noise"}},
-		{Target{Kind: items, Name: "rope"}, []string{"Drops", "item 1", "Item"}},
-		{Target{Kind: items, Name: "gold"}, []string{"Drops", "item 2", "Item"}},
-		{Target{Kind: items, Name: "rope"}, []string{"Drops", "item 3", "Item"}},
+		{Target{Kind: items, Name: "rope"}, api.PathTo("Holds")},
+		{Target{Kind: sound, Name: "rope"}, api.PathTo("Noise")},
+		{Target{Kind: items, Name: "rope"}, api.PathTo("Drops").At(0).Into("Item")},
+		{Target{Kind: items, Name: "gold"}, api.PathTo("Drops").At(1).Into("Item")},
+		{Target{Kind: items, Name: "rope"}, api.PathTo("Drops").At(2).Into("Item")},
 	}, References(types, known, fields))
 
 	assert.Equal(t, []api.Field{

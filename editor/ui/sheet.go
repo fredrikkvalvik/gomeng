@@ -7,7 +7,6 @@ import (
 	"reflect"
 	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -63,15 +62,24 @@ func sheetIn(t session.Table, key string) openSheet {
 		open.animations.Entries = append(open.animations.Entries, api.DataEntry{Key: placeKey(i), Fields: item.Fields})
 	}
 	for _, p := range t.Problems {
-		if p.Key == key && len(p.Path) > 1 && p.Path[0] == "Animations" {
-			place := strings.TrimPrefix(p.Path[1], "item ")
-			open.animations.Problems = append(open.animations.Problems, data.Problem{Key: place, Path: p.Path[2:], Text: p.Text})
+		if p.Key == key {
+			open.animations.Problems = append(open.animations.Problems, problemInItem(p, api.PathTo(animationsField))...)
 		}
 	}
 	return open
 }
 
 func placeKey(i int) string { return strconv.Itoa(i + 1) }
+
+// problemInItem returns a problem of an entry as that of a table that shows a list in it. There is
+// none if the problem is not in an item of that.
+func problemInItem(p data.Problem, list api.FieldPath) []data.Problem {
+	inside, ok := p.Path.Inside(list)
+	if !ok || len(inside) == 0 {
+		return nil
+	}
+	return []data.Problem{{Key: placeKey(inside[0].Item - 1), Path: inside[1:], Text: p.Text}}
+}
 
 // sheetEditor is below the table of sheets. It has a grid with the animations of the
 // selected sheet, and its picture, where the user can drag over the frames of one.

@@ -37,6 +37,7 @@ func init() {
 			"NewComponentName":  reflect.ValueOf(api.NewComponentName),
 			"MustComponentName": reflect.ValueOf(api.MustComponentName),
 			"NewFieldName":      reflect.ValueOf(api.NewFieldName),
+			"PathTo":            reflect.ValueOf(api.PathTo),
 		},
 		Vars: map[string]reflect.Value{
 			"ActionLeft":    reflect.ValueOf(&api.ActionLeft),
@@ -88,6 +89,8 @@ func init() {
 			"Value":      reflect.TypeFor[api.Value](),
 			"Field":      reflect.TypeFor[api.Field](),
 			"FieldName":  reflect.TypeFor[api.FieldName](),
+			"FieldPath":  reflect.TypeFor[api.FieldPath](),
+			"FieldStep":  reflect.TypeFor[api.FieldStep](),
 			"Snapshot":   reflect.TypeFor[api.Snapshot](),
 			"Timer":      reflect.TypeFor[api.Timer](),
 			"Color":      reflect.TypeFor[api.Color](),

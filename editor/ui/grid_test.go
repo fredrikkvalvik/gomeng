@@ -16,7 +16,7 @@ import (
 
 func TestCellsWithProblems(t *testing.T) {
 	g := &entryGrid{columns: []fluidui.DataGridColumn{{ID: string(keyColumn)}, {ID: "Levels"}}, shown: session.Table{Problems: []data.Problem{
-		{Table: "towers", Key: "archer", Path: []string{"Levels", "item 1", "Cost"}},
+		{Table: "towers", Key: "archer", Path: api.PathTo("Levels").At(0).Into("Cost")},
 		{Table: "towers", Key: "wall", Text: "there is no field Color"},
 	}}}
 	assert.True(t, g.hasProblem("archer", "Levels"))
@@ -29,11 +29,11 @@ func TestProblemsOfAnimations(t *testing.T) {
 	sheets := session.Table{
 		Name: api.SheetTable, Entries: []api.DataEntry{{Key: "hero"}, {Key: "foe"}},
 		Problems: []data.Problem{
-			{Table: api.SheetTable, Key: "hero", Path: []string{"Animations", "item 2", "Rate"}},
-			{Table: api.SheetTable, Key: "foe", Path: []string{"Animations", "item 1", "First"}},
+			{Table: api.SheetTable, Key: "hero", Path: api.PathTo("Animations").At(1).Into("Rate")},
+			{Table: api.SheetTable, Key: "foe", Path: api.PathTo("Animations").At(0).Into("First")},
 		},
 	}
-	assert.Equal(t, []data.Problem{{Key: "2", Path: []string{"Rate"}}}, sheetIn(sheets, "hero").animations.Problems)
+	assert.Equal(t, []data.Problem{{Key: "2", Path: api.PathTo("Rate")}}, sheetIn(sheets, "hero").animations.Problems)
 }
 
 func TestAnAnimationPlaysInTheEditor(t *testing.T) {

@@ -98,7 +98,7 @@ func (f *form) addTools(tools []api.ToolType, of target) {
 	if f.folded || f.readOnly {
 		return
 	}
-	field, _ := of.all.At(of.types, string(of.at.Field))
+	field, _ := of.all.At(of.types, api.PathTo(of.at.Field))
 	comment := f.m.comments.Get().Of(field.FieldShape)
 	for _, tool := range tools {
 		box := f.m.tools.named(of.toolName(tool))
@@ -191,7 +191,7 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 // addToolField adds the row of a field that a tool shows, which can be inside another one.
 func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of target) {
 	if c.Remembered != "" {
-		inner, _ := data.Spot{Value: c.Value}.At(api.Types{}, c.Path...)
+		inner, _ := data.Spot{Value: c.Value}.At(api.Types{}, c.Path)
 		now := orStart(inner.Value, data.EmptyOf(c.Shape))
 		f.add(rowSpec{
 			key: place + c.ID, name: inWords(c.Label), comment: f.m.comments.Get().Of(api.FieldShape{In: c.In, Name: api.NewFieldName(c.Label)}), kind: kindOfShape(c.Shape), inside: !box.stays, refers: c.Shape.Refers,
@@ -205,9 +205,9 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of ta
 	}
 	path := c.Path
 	if of.at.Field.IsSet() {
-		path = slices.Concat([]string{string(of.at.Field)}, path)
+		path = api.PathTo(of.at.Field).Join(path)
 	}
-	known, ok := of.all.At(of.types, path...)
+	known, ok := of.all.At(of.types, path)
 	if !ok {
 		return // the answer is from before the scripts changed
 	}

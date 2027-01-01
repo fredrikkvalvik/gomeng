@@ -33,8 +33,8 @@ func TestToolGeneratesAMap(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, look.Changed)
 	assert.Equal(t, []api.ToolControl{
-		{ID: "Seed", Kind: api.ToolField, Label: "Seed", Path: []string{"Seed"}},
-		{ID: "Rough.Low", Kind: api.ToolField, Label: "Low", Path: []string{"Rough", "Low"}},
+		{ID: "Seed", Kind: api.ToolField, Label: "Seed", Path: api.PathTo("Seed")},
+		{ID: "Rough.Low", Kind: api.ToolField, Label: "Low", Path: api.PathTo("Rough").Into("Low")},
 		{ID: "Kinds", Kind: api.ToolSlider, Label: "Kinds", Value: valueOf(t, 3.), Low: 1, High: 9},
 		{ID: "From zero", Kind: api.ToolSwitch, Label: "From zero", Value: valueOf(t, true)},
 		{ID: "Order", Kind: api.ToolChoice, Label: "Order", Value: valueOf(t, "rows"), Choices: []string{"rows", "columns"}},
@@ -62,11 +62,11 @@ func TestToolShowsFieldsOfTypesOfTheEngine(t *testing.T) {
 	require.NoError(t, err)
 	look, err := h.RunTool(api.ToolCall{Tool: toolOf(t, dataType(t, types, "posters").Tools, "Hang")})
 	require.NoError(t, err)
-	var paths [][]string
+	var paths []api.FieldPath
 	for _, c := range look.Controls {
 		paths = append(paths, c.Path)
 	}
-	assert.Equal(t, [][]string{{"Art"}, {"Art", "Frame"}, {"At"}, {"Fade"}, nil}, paths)
+	assert.Equal(t, []api.FieldPath{api.PathTo("Art"), api.PathTo("Art").Into("Frame"), api.PathTo("At"), api.PathTo("Fade"), nil}, paths)
 	assert.Equal(t, "Spare", look.Controls[4].Remembered)
 }
 
@@ -88,8 +88,8 @@ func TestToolWithGroups(t *testing.T) {
 	for _, c := range done.Controls {
 		ids = append(ids, c.ID)
 	}
-	assert.Equal(t, []string{"Wave 1", "Wave 1/Waves.0.Count", "Wave 1/Remove", "Add"}, ids)
-	assert.Equal(t, []string{"Waves", "0", "Count"}, done.Controls[1].Path)
+	assert.Equal(t, []string{"Wave 1", "Wave 1/Waves.item 1.Count", "Wave 1/Remove", "Add"}, ids)
+	assert.Equal(t, api.PathTo("Waves").At(0).Into("Count"), done.Controls[1].Path)
 }
 
 // The IDs say which group a mark belongs to.
@@ -127,7 +127,7 @@ func TestToolWithRowsToSelect(t *testing.T) {
 		{ID: "Waves", Kind: api.ToolGroup, Label: "Waves"},
 		{ID: "Waves/0", Kind: api.ToolRow, Label: "bat", Name: "Waves/0", Value: valueOf(t, false)},
 		{ID: "Waves/1", Kind: api.ToolRow, Label: "rat", Name: "Waves/1", Value: valueOf(t, true)},
-		{ID: "Waves/Waves.1.Count", Kind: api.ToolField, Label: "Count", Path: []string{"Waves", "1", "Count"}},
+		{ID: "Waves/Waves.item 2.Count", Kind: api.ToolField, Label: "Count", Path: api.PathTo("Waves").At(1).Into("Count")},
 	}, look.Controls)
 }
 

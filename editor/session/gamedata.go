@@ -212,7 +212,7 @@ func valueIn(fields []api.Field, name api.FieldName) api.Value {
 // problemsIn returns the problems that are about one field of an entry.
 func problemsIn(problems []data.Problem, field data.SetField) (in []data.Problem) {
 	for _, p := range problems {
-		about := len(p.Path) > 0 && p.Path[0] == string(field.Field) || len(p.Path) == 0
+		about := len(p.Path) == 0 || p.Path.First() == field.Field
 		if p.Table == field.Table && p.Key == field.Key && about {
 			in = append(in, p)
 		}

@@ -26,7 +26,7 @@ func (o target) toolName(tool api.ToolType) string { return tool.ID + "/" + stri
 
 // value returns all that counts of a field.
 func (o target) value(field api.FieldName) api.Value {
-	inner, _ := o.all.At(o.types, string(field))
+	inner, _ := o.all.At(o.types, api.PathTo(field))
 	return filled(inner.Value, inner.Start)
 }
 
@@ -57,18 +57,18 @@ func (m *workbench) entryTarget(of session.Place) (target, bool) {
 
 // changeAt changes what a path leads to, in one step. change gets the value as it is when
 // the user makes the edit, because rows outlive the values they were made for.
-func (m *workbench) changeAt(of target, path []string, change func(now data.Spot) api.Value) error {
+func (m *workbench) changeAt(of target, path api.FieldPath, change func(now data.Spot) api.Value) error {
 	m.mu.Lock()
 	of, ok := of.now()
 	m.mu.Unlock()
 	if !ok {
 		return nil
 	}
-	inner, ok := of.all.At(of.types, path...)
+	inner, ok := of.all.At(of.types, path)
 	if !ok {
 		return nil
 	}
-	whole, field := of.all.With(of.types, path, change(inner)), api.NewFieldName(path[0])
+	whole, field := of.all.With(of.types, path, change(inner)), path.First()
 	return of.set(field, valueIn(whole.Fields, field))
 }
 

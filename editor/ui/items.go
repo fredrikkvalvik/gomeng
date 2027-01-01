@@ -27,7 +27,7 @@ const (
 type itemList struct {
 	*entryGrid
 	of    target
-	path  []string // to the list
+	path  api.FieldPath // to the list
 	item  api.Shape
 	start []api.Value // what a new list has in it
 	field string
@@ -50,7 +50,7 @@ func isWords(shape api.Shape) bool {
 }
 
 // addItems adds a list, and updates what it shows.
-func (f *form) addItems(of target, path []string, known data.Spot, as rowSpec) {
+func (f *form) addItems(of target, path api.FieldPath, known data.Spot, as rowSpec) {
 	items := known.Now().List
 	as.kind, as.lines, as.value = itemsRow, len(items), known.Now()
 	f.add(as)
@@ -78,7 +78,7 @@ func (f *form) addItems(of target, path []string, known data.Spot, as rowSpec) {
 				continue
 			}
 			deeper := l.pathOf(at, inner.Name)
-			below.addField(of, deeper, rowSpec{key: key + "/" + strings.Join(deeper[len(path):], "/"), owner: as.owner, inside: true, optional: true})
+			below.addField(of, deeper, rowSpec{key: key + "/" + deeper[len(path):].ID(), owner: as.owner, inside: true, optional: true})
 		}
 		if len(below.rows) > 0 {
 			title := row{kind: groupRow, key: key + "/" + strconv.Itoa(at), label: oneOf(inWords(known.Name)) + " " + strconv.Itoa(at+1), inside: as.inside}
@@ -88,7 +88,7 @@ func (f *form) addItems(of target, path []string, known data.Spot, as rowSpec) {
 	l.below.Set(below.rows)
 }
 
-func newItemList(m *workbench, id string, of target, path []string, name string) *itemList {
+func newItemList(m *workbench, id string, of target, path api.FieldPath, name string) *itemList {
 	l := &itemList{of: of, path: path, field: name, table: fluidui.NewProperty(session.Table{}), below: fluidui.NewProperty([]row(nil))}
 	l.entryGrid = &entryGrid{
 		m: m, id: id, entry: fluidui.NewProperty(placeKey(0)), keyTitle: "#", keyWidth: 40,
@@ -99,7 +99,7 @@ func newItemList(m *workbench, id string, of target, path []string, name string)
 }
 
 // itemTable makes the table for a list of anything but the parts of an entry.
-func itemTable(of target, path []string, list data.Spot, readOnly string) session.Table {
+func itemTable(of target, path api.FieldPath, list data.Spot, readOnly string) session.Table {
 	item := *list.Shape.Item
 	t := session.Table{Name: string(list.Name), ReadOnly: readOnly, Fields: []api.FieldShape{{Name: valueColumn, Shape: item}}}
 	if isGroup(item) {
@@ -115,11 +115,9 @@ func itemTable(of target, path []string, list data.Spot, readOnly string) sessio
 		}
 		t.Entries = append(t.Entries, api.DataEntry{Key: placeKey(i), Fields: fields})
 	}
-	in := data.InProblem(of.all, of.types, path)
 	for _, p := range of.problems {
-		if p.Key == of.at.Key && len(p.Path) > len(in) && slices.Equal(p.Path[:len(in)], in) {
-			key := strings.TrimPrefix(p.Path[len(in)], data.ItemPrefix)
-			t.Problems = append(t.Problems, data.Problem{Key: key, Path: p.Path[len(in)+1:], Text: p.Text})
+		if p.Key == of.at.Key {
+			t.Problems = append(t.Problems, problemInItem(p, path)...)
 		}
 	}
 	return t
@@ -151,7 +149,7 @@ func refTable(to session.Table, items []api.Value, owner session.Place, uses []s
 		if at := entryIndex(to, item.String); at >= 0 {
 			e.Fields = append(e.Fields, to.Entries[at].Fields...)
 		} else {
-			t.Problems = append(t.Problems, data.Problem{Key: e.Key, Path: []string{string(refersColumn)}})
+			t.Problems = append(t.Problems, data.Problem{Key: e.Key, Path: api.PathTo(refersColumn)})
 		}
 		for _, p := range to.Problems {
 			if p.Key == item.String {
@@ -204,21 +202,21 @@ func (l *itemList) refers() bool {
 }
 
 // pathOf returns the path to a column of a row.
-func (l *itemList) pathOf(at int, column api.FieldName) []string {
-	path := slices.Concat(l.path, []string{strconv.Itoa(at)})
+func (l *itemList) pathOf(at int, column api.FieldName) api.FieldPath {
+	path := l.path.At(at)
 	if column == valueColumn || column == refersColumn {
 		return path
 	}
-	return append(path, string(column))
+	return path.Into(column)
 }
 
 // placeOf returns the entry that a cell is in, and what leads there from it. In a script, that
 // is no entry.
-func (l *itemList) placeOf(key string, column api.FieldName) (session.Place, []string) {
+func (l *itemList) placeOf(key string, column api.FieldName) (session.Place, api.FieldPath) {
 	t := l.table.Get()
 	at := entryIndex(t, key)
 	if at >= 0 && l.refers() && column != refersColumn {
-		return session.Place{Table: t.Name, Key: valueIn(t.Entries[at].Fields, refersColumn).String}, []string{string(column)}
+		return session.Place{Table: t.Name, Key: valueIn(t.Entries[at].Fields, refersColumn).String}, api.PathTo(column)
 	}
 	return l.of.at.Place, l.pathOf(at, column)
 }
@@ -279,7 +277,7 @@ func (l *itemList) set(key string, field api.FieldName, v api.Value) error {
 func (l *itemList) add() {
 	last := len(l.table.Get().Entries) // before there is one more
 	if l.refers() {
-		_, err := l.m.session().AddPart(l.of.at.Table, l.of.at.Key, l.path...)
+		_, err := l.m.session().AddPart(l.of.at.Table, l.of.at.Key, l.path)
 		l.m.report(err)
 		if err == nil {
 			l.selectAt(last)

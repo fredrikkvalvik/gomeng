@@ -5,7 +5,6 @@ package lacks
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
@@ -21,7 +20,7 @@ type Lack struct {
 
 // Where says in which field of the scene it is.
 func (l Lack) Where() string {
-	return strings.Join(append([]string{l.Entity.Name, NameOf(l.On)}, l.Path...), ", ")
+	return l.Entity.Name + ", " + NameOf(l.On) + ", " + l.Path.String()
 }
 
 // In returns what the references in a scene or template lack. has says if something is there,

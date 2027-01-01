@@ -14,8 +14,8 @@ import (
 // Problem is something in an entry that does not fit its type.
 type Problem struct {
 	Table string
-	Key   string   // empty if it is about the whole table
-	Path  []string // to the value: the field, and what is inside it
+	Key   string        // empty if it is about the whole table
+	Path  api.FieldPath // to the value in the entry
 	Text  string
 }
 
@@ -24,7 +24,10 @@ func (p Problem) String() string {
 	if p.Key != "" {
 		name += " " + p.Key
 	}
-	return strings.Join(append([]string{name}, p.Path...), ", ") + ": " + p.Text
+	if len(p.Path) > 0 {
+		name += ", " + p.Path.String()
+	}
+	return name + ": " + p.Text
 }
 
 // Check says what in the tables does not fit the types. A game leaves that out,
@@ -58,11 +61,11 @@ type checker struct {
 	table, key string // of the entry that is being checked
 }
 
-func (c *checker) fail(path []string, problem string, args ...any) {
+func (c *checker) fail(path api.FieldPath, problem string, args ...any) {
 	c.problems = append(c.problems, Problem{Table: c.table, Key: c.key, Path: path, Text: fmt.Sprintf(problem, args...)})
 }
 
-func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Field) {
+func (c *checker) fields(path api.FieldPath, known []api.FieldShape, fields []api.Field) {
 	const playerFolder api.FieldName = "PlayerFolder" // of the settings
 	for _, f := range fields {
 		at := slices.IndexFunc(known, func(s api.FieldShape) bool { return s.Name == f.Name })
@@ -70,7 +73,7 @@ func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Fie
 			c.fail(path, "there is no field %s", f.Name)
 			continue
 		}
-		path := append(slices.Clone(path), string(f.Name))
+		path := path.Into(f.Name)
 		before := len(c.problems)
 		c.value(path, known[at].Shape, f.Value)
 		if len(c.problems) > before {
@@ -92,7 +95,7 @@ func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Fie
 	}
 }
 
-func (c *checker) value(path []string, shape api.Shape, v api.Value) {
+func (c *checker) value(path api.FieldPath, shape api.Shape, v api.Value) {
 	fits := v.Kind == shape.Kind || v.Kind == api.KindInt && shape.Kind == api.KindFloat
 	if count := shape.Numbers(); count > 0 {
 		fits = len(v.List) == count
@@ -117,7 +120,7 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 		}
 	case shape.Kind == api.KindList:
 		for i, item := range v.List {
-			c.value(append(slices.Clone(path), itemName(i)), *shape.Item, item)
+			c.value(path.At(i), *shape.Item, item)
 		}
 		if shape.Curve {
 			c.curve(path, v)
@@ -147,7 +150,7 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 	}
 }
 
-func (c *checker) curve(path []string, v api.Value) {
+func (c *checker) curve(path api.FieldPath, v api.Value) {
 	var curve api.Curve
 	if value.Into(v, &curve) != nil {
 		return // the points themselves have a problem

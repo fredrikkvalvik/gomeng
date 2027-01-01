@@ -52,7 +52,7 @@ type controls interface {
 	Export() (folder string, err error)
 	EditData(at session.Place, edits ...data.Edit) error
 	AddEntry(table string) (key string, err error)
-	AddPart(table, owner string, path ...string) (key string, err error)
+	AddPart(table, owner string, path api.FieldPath) (key string, err error)
 	PartsOf(table, key string) ([]session.Part, error)
 	DuplicateEntry(table, key string, withParts bool) (copied string, err error)
 	RenameEntry(table, key, to string) error
@@ -342,9 +342,9 @@ func (m *model) showEntity() []row {
 			})
 		}
 		for _, f := range c.Fields {
-			inner, ok := on.all.At(on.types, string(f.Name))
+			inner, ok := on.all.At(on.types, api.PathTo(f.Name))
 			if ok && c.Script != "" && len(inner.Shape.Tools) == 0 && (isItems(inner.Shape) || isGroup(inner.Shape)) {
-				form.addField(on, []string{string(f.Name)}, rowSpec{key: on.place + "/" + string(f.Name), link: m.linkRow(state, scene.OwnField{Component: i, Field: f.Name})})
+				form.addField(on, api.PathTo(f.Name), rowSpec{key: on.place + "/" + string(f.Name), link: m.linkRow(state, scene.OwnField{Component: i, Field: f.Name})})
 				continue
 			}
 			add(i, known, f.Name, f.Value)

@@ -2,15 +2,12 @@ package data
 
 import (
 	"slices"
-	"strconv"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // Spot is a value that can be deep inside of an entry or a script, with what is known about
-// it. A path leads from one to another: the name of a field in a struct, and the place in a
-// list, from 0.
+// it. An api.FieldPath leads from one to another.
 type Spot struct {
 	api.FieldShape           // its shape has no kind if nothing describes it
 	Value          api.Value // has no kind if it is missing
@@ -57,7 +54,7 @@ func (s Spot) Fields(types api.Types) []api.FieldShape {
 }
 
 // At returns what a path leads to, or false if there is no such place.
-func (s Spot) At(types api.Types, path ...string) (Spot, bool) {
+func (s Spot) At(types api.Types, path api.FieldPath) (Spot, bool) {
 	for _, step := range path {
 		inner, ok := s.step(types, step)
 		if !ok {
@@ -68,21 +65,20 @@ func (s Spot) At(types api.Types, path ...string) (Spot, bool) {
 	return s, true
 }
 
-func (s Spot) step(types api.Types, name string) (Spot, bool) {
+func (s Spot) step(types api.Types, step api.FieldStep) (Spot, bool) {
 	now := s.Now()
-	if now.Kind == api.KindList {
-		at, err := strconv.Atoi(name)
-		if err != nil || at < 0 || at >= len(now.List) {
-			return Spot{}, false
-		}
-		item := Spot{Name: s.Name, Optional: s.Optional, Value: now.List[at]}
+	if (now.Kind == api.KindList) != (step.Item > 0) || step.Item > len(now.List) {
+		return Spot{}, false
+	}
+	if step.Item > 0 {
+		item := Spot{Name: s.Name, Optional: s.Optional, Value: now.List[step.Item-1]}
 		if s.Shape.Item != nil {
 			item.Shape = *s.Shape.Item
 			item.Start = EmptyOf(item.Shape)
 		}
 		return item, true
 	}
-	field := api.NewFieldName(name)
+	field := step.Field
 	inner := Spot{Name: field, Value: fieldIn(s.Value.Fields, field), Start: fieldIn(s.Start.Fields, field)}
 	if s.Shape.Kind == 0 {
 		return inner, inner.Value.Kind != 0
@@ -105,7 +101,7 @@ func (s Spot) step(types api.Types, name string) (Spot, bool) {
 
 // With returns the value of the spot with another one where a path leads to. One without a
 // kind takes away what is there. If there is no such place, nothing changes.
-func (s Spot) With(types api.Types, path []string, to api.Value) api.Value {
+func (s Spot) With(types api.Types, path api.FieldPath, to api.Value) api.Value {
 	if len(path) == 0 {
 		return to
 	}
@@ -120,12 +116,12 @@ func (s Spot) With(types api.Types, path []string, to api.Value) api.Value {
 	} else if whole.Kind == 0 {
 		whole = s.Start
 	}
-	if whole.Kind != api.KindList {
-		whole.Fields = WithField(whole.Fields, api.NewFieldName(path[0]), to)
-	} else if ok {
-		at, _ := strconv.Atoi(path[0]) // or there would be no such place
+	switch step := path[0]; {
+	case whole.Kind != api.KindList && step.Item == 0:
+		whole.Fields = WithField(whole.Fields, step.Field, to)
+	case ok:
 		whole.List = slices.Clone(whole.List)
-		whole.List[at] = to
+		whole.List[step.Item-1] = to
 	}
 	return whole
 }
@@ -165,22 +161,4 @@ func fieldIn(fields []api.Field, name api.FieldName) api.Value {
 		return fields[at].Value
 	}
 	return api.Value{}
-}
-
-// InProblem returns a path as a Problem has it.
-func InProblem(s Spot, types api.Types, path []string) (named []string) {
-	for _, step := range path {
-		if s.Now().Kind == api.KindList {
-			at, _ := strconv.Atoi(step)
-			step = itemName(at)
-		}
-		named = append(named, step)
-		s, _ = s.At(types, path[len(named)-1])
-	}
-	return named
-}
-
-// IsItem says if the path of a Problem or a Reference ends at an item of a list.
-func IsItem(path []string) bool {
-	return len(path) > 0 && strings.HasPrefix(path[len(path)-1], ItemPrefix)
 }

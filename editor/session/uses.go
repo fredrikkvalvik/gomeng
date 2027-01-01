@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
@@ -21,7 +20,12 @@ type Use struct {
 	lost           bool   // it refers to an entity that is not there
 }
 
-func (u Use) String() string { return strings.Join(append([]string{u.In}, u.Path...), ", ") }
+func (u Use) String() string {
+	if len(u.Path) == 0 {
+		return u.In
+	}
+	return u.In + ", " + u.Path.String()
+}
 
 func entryIn(table, key string) string {
 	if table == api.SettingsTable {

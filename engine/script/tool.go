@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
-	"strconv"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
@@ -253,38 +251,31 @@ func (t *Tool) Field(field any) {
 	if !ok {
 		panic(fmt.Sprintf("%T does not point to a field of the %s that the tool got", field, t.target.Type()))
 	}
-	var name strings.Builder
-	for i, step := range path {
-		if i > 0 {
-			name.WriteString(".")
-		}
-		name.WriteString(step)
-	}
-	t.add(name.String(), api.ToolControl{Kind: api.ToolField, Label: path[len(path)-1], Path: path})
+	t.add(path.ID(), api.ToolControl{Kind: api.ToolField, Label: path.Last().String(), Path: path})
 }
 
 // pathTo finds the field in a value that a pointer points to.
-func pathTo(in, field reflect.Value) ([]string, bool) {
-	inside := func(step string, v reflect.Value) ([]string, bool) {
+func pathTo(in, field reflect.Value) (api.FieldPath, bool) {
+	inside := func(step api.FieldPath, v reflect.Value) (api.FieldPath, bool) {
 		// Yaegi has another Pointer for a field with a type of the engine, such as a Sprite.
 		if v.Addr().Interface() == field.Interface() {
-			return []string{step}, true
+			return step, true
 		}
 		rest, ok := pathTo(v, field)
-		return append([]string{step}, rest...), ok
+		return step.Join(rest), ok
 	}
 	switch in.Kind() {
 	case reflect.Struct:
 		for i := 0; i < in.NumField(); i++ {
 			if f := in.Type().Field(i); f.IsExported() {
-				if path, ok := inside(f.Name, in.Field(i)); ok {
+				if path, ok := inside(api.PathTo(api.NewFieldName(f.Name)), in.Field(i)); ok {
 					return path, true
 				}
 			}
 		}
 	case reflect.Slice:
 		for i := 0; i < in.Len(); i++ {
-			if path, ok := inside(strconv.Itoa(i), in.Index(i)); ok {
+			if path, ok := inside(api.FieldPath{}.At(i), in.Index(i)); ok {
 				return path, true
 			}
 		}

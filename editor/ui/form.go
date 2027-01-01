@@ -3,7 +3,6 @@ package ui
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -32,7 +31,7 @@ type rowSpec struct {
 	refers   api.RefKind            // see row
 	required bool                   // see row
 	owner    session.Place          // see row
-	path     string                 // see row
+	path     api.FieldPath          // see row
 	inside   bool                   // see row
 	lines    int                    // see row
 	link     fieldLink
@@ -130,7 +129,7 @@ func (m *workbench) showEntry(t session.Table) []row {
 			f.add(rowSpec{key: rowKey, name: inWords(known.Name), comment: m.comments.Get().Of(known), kind: readOnlyRow, value: valueIn(t.Entries[at].Fields, known.Name)})
 			continue
 		}
-		f.addField(on, []string{string(known.Name)}, rowSpec{key: rowKey, owner: owner, optional: true})
+		f.addField(on, api.PathTo(known.Name), rowSpec{key: rowKey, owner: owner, optional: true})
 	}
 	if owner != gameSettings {
 		m.showUses(f, place)
@@ -141,12 +140,12 @@ func (m *workbench) showEntry(t session.Table) []row {
 // addField adds the rows for what a path leads to, at any depth: one for what fits in a
 // line, a table for a list, and otherwise those of all that is in it. as has what only the
 // caller knows: the key, and how the rows are to look.
-func (f *form) addField(of target, path []string, as rowSpec) {
-	known, ok := of.all.At(of.types, path...)
+func (f *form) addField(of target, path api.FieldPath, as rowSpec) {
+	known, ok := of.all.At(of.types, path)
 	if !ok || known.Hidden {
 		return // it is from before the scripts changed, or only for the file
 	}
-	as.name, as.comment, as.path = inWords(known.Name), f.m.comments.Get().Of(known.FieldShape), strings.Join(path, "/")
+	as.name, as.comment, as.path = inWords(known.Name), f.m.comments.Get().Of(known.FieldShape), path
 	switch _, blocks := blockShape(known.Shape); {
 	case isItems(known.Shape):
 		f.addItems(of, path, known, as)
@@ -158,7 +157,7 @@ func (f *form) addField(of target, path []string, as rowSpec) {
 		as.kind = groupRow
 		f.add(as)
 		for _, inner := range known.Fields(of.types) {
-			f.addField(of, slices.Concat(path, []string{string(inner.Name)}), rowSpec{key: as.key + "/" + string(inner.Name), owner: as.owner, inside: true, optional: as.optional})
+			f.addField(of, path.Into(inner.Name), rowSpec{key: as.key + "/" + string(inner.Name), owner: as.owner, inside: true, optional: as.optional})
 		}
 		return
 	}

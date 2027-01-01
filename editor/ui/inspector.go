@@ -63,7 +63,7 @@ type row struct {
 	refers   api.RefKind            // what a referenceRow refers to
 	required bool                   // it is a mistake if that is nothing
 	owner    session.Place          // the entry with that referenceRow, if it is one that can be edited
-	path     string                 // what leads from there to that, as in a blockField
+	path     api.FieldPath          // what leads from there to that
 	clears   bool                   // the value can be taken away, and then what the field starts with counts
 	lines    int                    // how many an itemsRow has, or blocks that a field has
 	blocks   blockField             // for a blocksRow and a blockRow

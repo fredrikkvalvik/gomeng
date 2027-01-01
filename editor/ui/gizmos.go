@@ -216,14 +216,14 @@ func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
 	}
 	owner := session.Place{Table: t.Name, Key: key}
 	of, _ := m.entryTarget(owner)
-	add := func(place string, of target, siblings []api.FieldShape, path ...string) {
-		known, _ := of.all.At(of.types, path...)
+	add := func(place string, of target, siblings []api.FieldShape, path api.FieldPath) {
+		known, _ := of.all.At(of.types, path)
 		g := gizmo{id: place + "/" + string(known.Name), name: inWords(known.Name), kind: known.Gizmo, value: inFloats(known.Now()), unset: known.Value.Kind == 0}
 		if g.kind == "" || g.value.Kind == 0 {
 			return
 		}
 		g.measure(known.Name, siblings, func(field api.FieldName) api.Value {
-			sibling, _ := of.all.At(of.types, append(slices.Clone(path[:len(path)-1]), string(field))...)
+			sibling, _ := of.all.At(of.types, path.Parent().Into(field))
 			return sibling.Now()
 		})
 		if whyReadOnly(t, key) == "" {
@@ -234,14 +234,13 @@ func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
 	}
 	place := placeOfEntry(owner)
 	for _, known := range t.Fields {
-		name := string(known.Name) // in a path
+		in := blockField{owner: owner, path: api.PathTo(known.Name), list: known.Shape.Kind == api.KindList}
 		shape, ok := blockShape(known.Shape)
 		if !ok {
-			add(place, of, t.Fields, name)
+			add(place, of, t.Fields, in.path)
 			continue
 		}
-		in := blockField{owner: owner, path: name, list: known.Shape.Kind == api.KindList}
-		field, _ := of.all.At(of.types, name)
+		field, _ := of.all.At(of.types, in.path)
 		for i, b := range blocksOf(field.Now()) {
 			kind, ok := data.BlockKind(*t.Types, shape, b)
 			if !ok {
@@ -249,8 +248,7 @@ func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
 			}
 			inside := t.Types.Structs[kind.Struct].Fields
 			for _, inner := range inside {
-				path := slices.Concat([]string{name}, in.step(i))
-				add(placeOfBlock(place+"/"+name, i, b), whileKind(of, path, kind.Name), inside, slices.Concat(path, []string{string(inner.Name)})...)
+				add(placeOfBlock(place+"/"+string(known.Name), i, b), whileKind(of, in.at(i), kind.Name), inside, in.at(i).Into(inner.Name))
 			}
 		}
 	}

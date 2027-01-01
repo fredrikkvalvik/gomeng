@@ -3,7 +3,6 @@ package session
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
@@ -34,7 +33,7 @@ func (s *Session) partsOf(t *table, key string) (parts []Part, err error) {
 	types := *s.data.types
 	for _, r := range data.References(types, types.Structs[s.typeOf(t).Struct].Fields, t.Entries[at].Fields) {
 		part := Part{r.To.Kind.Table, r.To.Name}
-		if data.IsItem(r.Path) && r.To.Kind.What == api.RefData && part.Table != api.SheetTable && part != (Part{t.Name, key}) && !slices.Contains(parts, part) {
+		if r.Path.Last().Item > 0 && r.To.Kind.What == api.RefData && part.Table != api.SheetTable && part != (Part{t.Name, key}) && !slices.Contains(parts, part) {
 			parts = append(parts, part)
 		}
 	}
@@ -123,9 +122,9 @@ func partKey(entries []api.DataEntry, owner string, n int) string {
 	}
 }
 
-// AddPart makes an entry and lets a field of another one refer to it. path leads to that, see
-// data.Spot. In a list, the entry is a copy of the last one there. It returns the key.
-func (w *Workbench) AddPart(table, owner string, path ...string) (key string, err error) {
+// AddPart makes an entry and lets a field of another one refer to it. path leads to that.
+// In a list, the entry is a copy of the last one there. It returns the key.
+func (w *Workbench) AddPart(table, owner string, path api.FieldPath) (key string, err error) {
 	s, at := w.s, Place{Table: table, Key: owner}
 	err = w.editData(at, func() ([]data.Edit, error) {
 		t, err := s.editable(table)
@@ -138,13 +137,13 @@ func (w *Workbench) AddPart(table, owner string, path ...string) (key string, er
 		}
 		types := *s.data.types
 		all := data.SpotOf(types.Structs[s.typeOf(t).Struct].Fields, t.Entries[entry].Fields, s.typeOf(t).Fresh)
-		known, ok := all.At(types, path...)
+		known, ok := all.At(types, path)
 		if !ok {
-			return nil, fmt.Errorf("there is no %s in %s", strings.Join(path, ", "), entryIn(table, owner))
+			return nil, fmt.Errorf("there is no %s in %s", path, entryIn(table, owner))
 		}
 		// refer makes the edits for a new entry and for what refers to it now.
 		refer := func(to string, made api.DataEntry, place int, v api.Value) []data.Edit {
-			whole, field := all.With(types, path, v), api.NewFieldName(path[0])
+			whole, field := all.With(types, path, v), path.First()
 			return []data.Edit{
 				data.Add{Table: to, Entry: made, At: place},
 				data.SetField{Table: table, Key: owner, Field: field, Value: fieldOf(api.DataEntry{Fields: whole.Fields}, field)},

@@ -2,6 +2,7 @@ package particles_test
 
 import (
 	"reflect"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -71,8 +72,8 @@ func (b *bench) shows(want ...string) {
 			rows, chosen = append(rows, c.Label+"*"), c.Name
 		case c.Kind == api.ToolRow:
 			rows = append(rows, c.Label)
-		case c.Kind == api.ToolField && c.Path[0] == "Parts":
-			of = c.Path[1]
+		case c.Kind == api.ToolField && c.Path.First() == "Parts":
+			of = strconv.Itoa(c.Path[1].Item - 1)
 		}
 	}
 	assert.Equal(b.t, want, rows)
@@ -196,7 +197,7 @@ func TestTheWorkbenchHasAllFields(t *testing.T) {
 	var shown []string
 	for _, c := range benchFor(t, "smoke").look.Controls {
 		if c.Kind == api.ToolField && len(c.Path) == 3 {
-			shown = append(shown, c.Path[2])
+			shown = append(shown, c.Path[2].String())
 		}
 	}
 	var all []string

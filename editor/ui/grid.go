@@ -35,7 +35,7 @@ type entryGrid struct {
 	about func(key string) thing // what commands are about if this has the focus; the key can be empty
 	// place returns the entry that a cell is in, and the path from there to its value; nil if no
 	// cell refers to anything.
-	place func(key string, field api.FieldName) (session.Place, []string)
+	place func(key string, field api.FieldName) (session.Place, api.FieldPath)
 
 	grid    *fluidui.DataGrid // nil while there is no table
 	shown   session.Table
@@ -543,8 +543,9 @@ func (g *entryGrid) hasProblem(key string, column api.FieldName) bool {
 		if p.Key != key {
 			return false
 		}
-		known := len(p.Path) > 0 && slices.ContainsFunc(g.columns, func(c fluidui.DataGridColumn) bool { return c.ID == p.Path[0] })
-		return known && p.Path[0] == string(column) || !known && column == keyColumn
+		at := p.Path.First()
+		known := at.IsSet() && slices.ContainsFunc(g.columns, func(c fluidui.DataGridColumn) bool { return c.ID == string(at) })
+		return known && at == column || !known && column == keyColumn
 	})
 }
 

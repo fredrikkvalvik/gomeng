@@ -33,8 +33,8 @@ func newDataTable(m *model, id string, name *fluidui.Property[string]) *dataTabl
 		rename: func(key, to string) error { return m.renameEntry(name.Get(), key, to) },
 		choose: func(key string) { m.lookAt(name.Get(), key) },
 		about:  func(key string) thing { return m.entryOf(name.Get(), key) },
-		place: func(key string, field api.FieldName) (session.Place, []string) {
-			return session.Place{Table: name.Get(), Key: key}, []string{string(field)}
+		place: func(key string, field api.FieldName) (session.Place, api.FieldPath) {
+			return session.Place{Table: name.Get(), Key: key}, api.PathTo(field)
 		},
 		widths: map[string][]fluidui.DataGridColumnLayout{},
 	}}

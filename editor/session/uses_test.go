@@ -217,7 +217,7 @@ func TestRenamingWhatNothingUses(t *testing.T) {
 func TestAddingParts(t *testing.T) {
 	s, _ := withWeapons(t)
 	bolt := Place{Table: "weapons", Key: "bolt"}
-	key, err := s.AddPart("weapons", "bolt", "Levels")
+	key, err := s.AddPart("weapons", "bolt", api.PathTo("Levels"))
 	require.NoError(t, err)
 	assert.Equal(t, "bolt-3", key)
 	assert.Equal(t, []string{"bolt-1", "bolt-2", "bolt-3"}, s.levelsOf("bolt"))
@@ -229,13 +229,13 @@ func TestAddingParts(t *testing.T) {
 	assert.Len(t, s.keys("levels"), 4, "one step made both")
 	assert.False(t, s.viewer.view().Unsaved)
 
-	key, err = s.AddPart("weapons", "wand", "Turns")
+	key, err = s.AddPart("weapons", "wand", api.PathTo("Turns"))
 	require.NoError(t, err)
 	assert.Equal(t, "wand-2", key, "its own key is taken")
-	_, err = s.AddPart("weapons", "nobody", "Levels")
+	_, err = s.AddPart("weapons", "nobody", api.PathTo("Levels"))
 	assert.Error(t, err)
 
-	key, err = s.AddPart("weapons", key, "Levels")
+	key, err = s.AddPart("weapons", key, api.PathTo("Levels"))
 	require.NoError(t, err)
 	assert.Equal(t, "wand-2-1", key, "the list was empty")
 }
@@ -294,7 +294,7 @@ func TestAFileThatChangesEndsWhatBuildsOnIt(t *testing.T) {
 		require.NoError(t, s.EditData(Place{}, data.SetField{Table: "levels", Key: "bolt-1", Field: "Damage", Value: api.Value{Kind: api.KindInt, Int: damage}}))
 	}
 	set(5)
-	_, err := s.AddPart("weapons", "bolt", "Levels")
+	_, err := s.AddPart("weapons", "bolt", api.PathTo("Levels"))
 	require.NoError(t, err)
 	set(6)
 	require.NoError(t, s.Save(false))

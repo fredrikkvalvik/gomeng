@@ -2,7 +2,6 @@ package data
 
 import (
 	"slices"
-	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
@@ -40,13 +39,13 @@ func Inside(table string, e api.DataEntry) (all []Target) {
 // Reference is a place that refers to something.
 type Reference struct {
 	To   Target
-	Path []string // to the place, as in a Problem
+	Path api.FieldPath // to the place, as in a Problem
 }
 
 // References returns everything that fields refer to, at any depth. known describes
 // the fields; what it does not have is left out.
 func References(types api.Types, known []api.FieldShape, fields []api.Field) (all []Reference) {
-	walk(types, nil, known, fields, func(path []string, kind api.RefKind, name string) string {
+	walk(types, nil, known, fields, func(path api.FieldPath, kind api.RefKind, name string) string {
 		if name != "" {
 			all = append(all, Reference{To: Target{Kind: kind, Name: name}, Path: path})
 		}
@@ -61,7 +60,7 @@ func References(types api.Types, known []api.FieldShape, fields []api.Field) (al
 func Redirect(types api.Types, known []api.FieldShape, fields []api.Field, kind api.RefKind, names map[string]string) (changed []api.Field) {
 	for _, f := range fields {
 		hit := false
-		edited := walk(types, nil, known, []api.Field{f}, func(_ []string, of api.RefKind, name string) string {
+		edited := walk(types, nil, known, []api.Field{f}, func(_ api.FieldPath, of api.RefKind, name string) string {
 			if to, ok := names[name]; ok && of == kind {
 				hit = true
 				return to
@@ -83,15 +82,15 @@ func Redirect(types api.Types, known []api.FieldShape, fields []api.Field, kind 
 
 // walk calls see for each reference in fields, with the name that it has, and returns a copy
 // of them with what see returns in its place.
-func walk(types api.Types, path []string, known []api.FieldShape, fields []api.Field, see func(path []string, kind api.RefKind, name string) string) []api.Field {
-	var look func(path []string, shape api.Shape, v api.Value) api.Value
-	look = func(path []string, shape api.Shape, v api.Value) api.Value {
+func walk(types api.Types, path api.FieldPath, known []api.FieldShape, fields []api.Field, see func(path api.FieldPath, kind api.RefKind, name string) string) []api.Field {
+	var look func(path api.FieldPath, shape api.Shape, v api.Value) api.Value
+	look = func(path api.FieldPath, shape api.Shape, v api.Value) api.Value {
 		switch {
 		case v.Kind != shape.Kind || shape.Numbers() > 0:
 		case shape.Kind == api.KindList:
 			v.List = slices.Clone(v.List)
 			for i, item := range v.List {
-				v.List[i] = look(append(slices.Clone(path), itemName(i)), *shape.Item, item)
+				v.List[i] = look(path.At(i), *shape.Item, item)
 			}
 		case shape.Block > 0:
 			if kind, ok := BlockKind(types, shape, v); ok {
@@ -107,14 +106,8 @@ func walk(types api.Types, path []string, known []api.FieldShape, fields []api.F
 	fields = slices.Clone(fields)
 	for i, f := range fields {
 		if at := slices.IndexFunc(known, func(s api.FieldShape) bool { return s.Name == f.Name }); at >= 0 {
-			fields[i].Value = look(append(slices.Clone(path), string(f.Name)), known[at].Shape, f.Value)
+			fields[i].Value = look(path.Into(f.Name), known[at].Shape, f.Value)
 		}
 	}
 	return fields
 }
-
-// ItemPrefix is what the names of items begin with. Those of fields have no spaces.
-const ItemPrefix = "item "
-
-// itemName is what an item of a list is called in a path.
-func itemName(i int) string { return ItemPrefix + strconv.Itoa(i+1) }

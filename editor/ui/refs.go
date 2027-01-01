@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -17,8 +18,8 @@ func (m *workbench) follow(to session.Place) {
 }
 
 // addReferred makes a new entry for a field that refers to one, and goes there.
-func (m *workbench) addReferred(owner session.Place, path []string, table string) {
-	key, err := m.session().AddPart(owner.Table, owner.Key, path...)
+func (m *workbench) addReferred(owner session.Place, path api.FieldPath, table string) {
+	key, err := m.session().AddPart(owner.Table, owner.Key, path)
 	m.report(err)
 	if err == nil {
 		m.follow(session.Place{Table: table, Key: key})

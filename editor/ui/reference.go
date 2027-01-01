@@ -6,7 +6,6 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
@@ -237,7 +236,7 @@ func (f *field) choose(r row) {
 	f.mu.Unlock()
 	ask := choice{title: f.name, now: asset{r.refers, now}, take: func(name string) { f.commit(chosenValue(r.refers, name, start)) }}
 	if r.owner != (session.Place{}) && r.refers.Table != "" {
-		ask.add = func() { f.model.addReferred(r.owner, strings.Split(r.path, "/"), r.refers.Table) }
+		ask.add = func() { f.model.addReferred(r.owner, r.path, r.refers.Table) }
 	}
 	f.model.picker.ask(ask)
 }

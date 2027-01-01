@@ -3,7 +3,6 @@ package data
 import (
 	"fmt"
 	"slices"
-	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -11,8 +10,8 @@ import (
 // Lack is a reference that is empty although its field is not optional, or that points to
 // something that is not there.
 type Lack struct {
-	To   Target   // without a name if it is empty
-	Path []string // to the field, as in a Problem
+	To   Target        // without a name if it is empty
+	Path api.FieldPath // to the field, as in a Problem
 }
 
 // Text says what is wrong.
@@ -37,20 +36,22 @@ func (l Lack) Text() string {
 // Lacks returns what the references in the fields of an entry, a script or a component lack.
 // fresh is what counts where fields says nothing, and has says if something is there.
 func Lacks(types api.Types, known []api.FieldShape, fields, fresh []api.Field, has func(Target) bool) (all []Lack) {
-	var look func(s Spot, path []string)
-	look = func(s Spot, path []string) {
+	var look func(s Spot, path api.FieldPath)
+	look = func(s Spot, path api.FieldPath) {
 		now := s.Now()
 		switch {
 		case s.Shape.Numbers() > 0:
 		case s.Shape.Kind == api.KindList:
 			for i := range now.List {
-				item, _ := s.step(types, strconv.Itoa(i))
-				look(item, append(slices.Clone(path), itemName(i)))
+				inner := path.At(i)
+				item, _ := s.step(types, inner.Last())
+				look(item, inner)
 			}
 		case s.Shape.Kind == api.KindStruct:
 			for _, f := range s.Fields(types) {
-				inner, _ := s.step(types, string(f.Name))
-				look(inner, append(slices.Clone(path), string(f.Name)))
+				inner := path.Into(f.Name)
+				field, _ := s.step(types, inner.Last())
+				look(field, inner)
 			}
 		case s.Shape.Refers != (api.RefKind{}) && now.Kind == s.Shape.Kind: // Check has those of another one
 			to := Target{Kind: s.Shape.Refers, Name: now.String}

@@ -48,8 +48,7 @@ func (c *checker) checkReferences(types api.Types) error {
 		if p.Table == api.SettingsTable {
 			file = p.Table
 		}
-		in := append([]string{p.Key}, p.Path...)
-		c.problems = append(c.problems, Problem{File: file, In: strings.Trim(strings.Join(in, ", "), ", "), Text: p.Text})
+		c.problems = append(c.problems, Problem{File: file, In: strings.Trim(p.Key+", "+p.Path.String(), ", "), Text: p.Text})
 	}
 	return c.checkScenes(types, tables, has)
 }

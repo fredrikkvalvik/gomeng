@@ -188,8 +188,8 @@ type ToolControl struct {
 	// Panel is the one of a workbench that it is in; its ID begins with that and a slash. That of
 	// a mode is empty.
 	Panel string
-	// Path leads to the field of a ToolField: the names of fields and the indexes in lists.
-	Path []string
+	// Path leads to the field of a ToolField.
+	Path FieldPath
 	// Remembered is a name in ToolCall.Remembered if the ToolField is in that and not in the
 	// value of the tool. Then Value is all of it, and Shape and In are those of the field: see
 	// FieldShape.

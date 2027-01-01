@@ -52,8 +52,14 @@ Exceptions:
 
 **The name of a component, 2027-01-01.** It is an `api.ComponentName` everywhere. Those of the engine come from the names of their structs. Packages have more of them, so its constructor can only refuse an empty text; the catalogue says if there is such a type. What people see, such as the names in the list of entities, can also be the name of a script, so that is text.
 
-**The name of a field, 2027-01-01.** It is an `api.FieldName` everywhere. An `api.Field` also has the keys of maps, the controls of a tool and what a tool remembers, so its constructor takes any text, and only a struct knows if it has such a field. `Game.Field` and `Game.SetField` in `gametest` take one. What is left are conversions to and from paths, the columns of a table in FluidUI, Go's `reflect`, and files. Paths come next.
+**The name of a field, 2027-01-01.** It is an `api.FieldName` everywhere. An `api.Field` also has the keys of maps, the controls of a tool and what a tool remembers, so its constructor takes any text, and only a struct knows if it has such a field. `Game.Field` and `Game.SetField` in `gametest` take one. What is left are conversions for the columns of a table in FluidUI, Go's `reflect`, and files.
 
 The fields and components that the code itself knows are constants: in `engine/api/names.go` if several packages use them, and otherwise next to the code that does.
+
+**Paths to a value, 2027-01-01.** They are an `api.FieldPath` everywhere: a list of steps, each into a field or to an item of a list.
+
+- The protocol has version 54: the path of a control was a list of text, and older versions cannot read the new one.
+- Found on the way: there were two ways to write an item in a path, `0` for values and `item 1` for problems, and code to turn one into the other. The window joined paths with a slash and took them apart again, which goes wrong for the key of a map with a slash in it.
+- The ID of a control for an item of a list is now `Waves.item 1.Count`. It was `Waves.0.Count`.
 
 **The list of the checker, 2027-01-01.** It has eight whole packages: those that have little text. The others wait for the kinds that are still plain text, mostly names of files, tables, keys and scripts.

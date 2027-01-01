@@ -18,16 +18,16 @@ import (
 // makes it.
 type blockField struct {
 	owner session.Place
-	path  string // to the field, with a slash between its steps
+	path  api.FieldPath
 	list  bool
 }
 
-// step returns what leads to a block from the field that it is in.
-func (b blockField) step(at int) []string {
+// at returns the path to one of its blocks.
+func (b blockField) at(i int) api.FieldPath {
 	if !b.list {
-		return nil
+		return b.path
 	}
-	return []string{strconv.Itoa(at)}
+	return b.path.At(i)
 }
 
 // blockShape returns the shape of the blocks in a field, or false if it has none.
@@ -68,12 +68,12 @@ func blockName(block api.Value) string {
 
 // addBlocks adds a field with blocks: a row to add one, and then for each block a row
 // with its kind, and its fields.
-func (f *form) addBlocks(of target, path []string, known data.Spot, as rowSpec) {
+func (f *form) addBlocks(of target, path api.FieldPath, known data.Spot, as rowSpec) {
 	if f.folded {
 		return
 	}
 	shape, _ := blockShape(known.Shape)
-	in := blockField{owner: of.at.Place, path: strings.Join(path, "/"), list: known.Shape.Kind == api.KindList}
+	in := blockField{owner: of.at.Place, path: path, list: known.Shape.Kind == api.KindList}
 	blocks := blocksOf(known.Now())
 	top := row{kind: blocksRow, key: as.key + "/blocks", label: inWords(known.Name), comment: as.comment, blocks: in, lines: len(blocks), inside: as.inside, readOnly: f.readOnly}
 	for _, k := range of.types.Blocks[shape.Block-1].Kinds {
@@ -86,27 +86,27 @@ func (f *form) addBlocks(of target, path []string, known data.Spot, as rowSpec) 
 			kind: blockRow, key: key + "/block", label: blockName(b), blocks: in, at: i, lines: len(blocks), inside: true,
 			readOnly: f.readOnly || known.Value.Kind == 0 && !in.list, // that one is not in the file
 		})
-		place := slices.Concat(path, in.step(i))
+		place := in.at(i)
 		kind, ok := data.BlockKind(of.types, shape, b)
 		if !ok {
 			f.rows = append(f.rows, row{kind: noteRow, key: key + "/unknown", label: "The game has no such kind for this", inside: true})
 			continue
 		}
 		for _, field := range of.types.Structs[kind.Struct].Fields {
-			f.addField(whileKind(of, place, kind.Name), slices.Concat(place, []string{string(field.Name)}), rowSpec{key: key + "/" + string(field.Name), owner: as.owner, inside: true, optional: true})
+			f.addField(whileKind(of, place, kind.Name), place.Into(field.Name), rowSpec{key: key + "/" + string(field.Name), owner: as.owner, inside: true, optional: true})
 		}
 	}
 }
 
 // whileKind returns a target that is gone when a path no longer leads to a block of a kind.
-func whileKind(of target, path []string, kind string) target {
+func whileKind(of target, path api.FieldPath, kind string) target {
 	now := of.now
 	of.now = func() (target, bool) {
 		of, ok := now()
 		if !ok {
 			return target{}, false
 		}
-		block, ok := of.all.At(of.types, path...)
+		block, ok := of.all.At(of.types, path)
 		return of, ok && value.KindOf(block.Now()) == kind
 	}
 	return of
@@ -127,7 +127,7 @@ func (m *workbench) editBlocks(of blockField, change func([]api.Value) []api.Val
 	if !ok {
 		return nil
 	}
-	return m.changeAt(owner, strings.Split(of.path, "/"), func(now data.Spot) api.Value {
+	return m.changeAt(owner, of.path, func(now data.Spot) api.Value {
 		blocks := change(slices.Clone(blocksOf(now.Now())))
 		switch {
 		case of.list:

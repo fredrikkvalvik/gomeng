@@ -21,7 +21,7 @@ type work interface {
 	ShowPreview(show protocol.ShowPreview)
 	UseTool(at session.ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string))
 	EditData(at session.Place, edits ...data.Edit) error
-	AddPart(table, owner string, path ...string) (key string, err error)
+	AddPart(table, owner string, path api.FieldPath) (key string, err error)
 	Undo() (at session.Place, ok bool)
 	Redo() (at session.Place, ok bool)
 	Uses() ([]session.Use, error)

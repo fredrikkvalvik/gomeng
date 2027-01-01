@@ -102,7 +102,7 @@ effects = [{ kind = "repeat", then = [{ kind = "summon", monster = "bat" }] }]
 `).Entries[0]
 	known := types.Structs[spell.Struct].Fields
 	monsters := api.RefKind{What: api.RefData, Table: "monsters"}
-	assert.Equal(t, []data.Reference{{To: data.Target{Kind: monsters, Name: "bat"}, Path: []string{"Effects", "item 1", "Then", "item 1", "Monster"}}},
+	assert.Equal(t, []data.Reference{{To: data.Target{Kind: monsters, Name: "bat"}, Path: api.PathTo("Effects").At(0).Into("Then").At(0).Into("Monster")}},
 		data.References(types, known, storm.Fields))
 	storm.Fields = data.Redirect(types, known, storm.Fields, monsters, map[string]string{"bat": "owl"})
 	assert.Contains(t, string(data.Encode("spells", []api.DataEntry{storm})), `{ kind = "repeat", then = [{ kind = "summon", monster = "owl" }] }`)

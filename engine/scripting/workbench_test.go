@@ -23,7 +23,7 @@ func TestWorkbenchRunsAllItsPanels(t *testing.T) {
 	broken := api.ToolControl{Kind: api.ToolProblem, Label: "oops", Panel: "Broken"}
 	shown := func(size string) []api.ToolControl {
 		return []api.ToolControl{
-			{ID: "Size/Size", Kind: api.ToolField, Label: "Size", Path: []string{"Size"}, Panel: "Size"},
+			{ID: "Size/Size", Kind: api.ToolField, Label: "Size", Path: api.PathTo("Size"), Panel: "Size"},
 			{ID: "Size/Double", Kind: api.ToolButton, Label: "Double", Panel: "Size"},
 			{ID: "Size/Break", Kind: api.ToolButton, Label: "Break", Panel: "Size"},
 			{ID: "Broken/", Kind: api.ToolText, Label: "sales", Panel: "Broken"},
