@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -13,9 +14,10 @@ func TestChecker(t *testing.T) {
 	analysistest.Run(t, analysistest.TestData(), checker([]string{"zoo", "keeper/keeper.go"}), "./...")
 }
 
-// Or else a file that gets another name would not be checked any more.
+// Or else a file or folder that gets another name would not be checked any more.
 func TestWhatFollowsIsThere(t *testing.T) {
 	for _, name := range following {
-		assert.FileExists(t, filepath.Join("..", "..", filepath.FromSlash(name)))
+		_, err := os.Stat(filepath.Join("..", "..", filepath.FromSlash(name)))
+		assert.NoError(t, err)
 	}
 }

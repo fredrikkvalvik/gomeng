@@ -2,7 +2,13 @@
 package keeper
 
 import (
+	"context"
 	"errors"
+	"flag"
+	"io/fs"
+	"net/http"
+	"net/url"
+	"slices"
 	"strings"
 
 	"game/zoo"
@@ -73,3 +79,24 @@ func inside() {
 type problem struct{}
 
 func (problem) Error() string { return "closed" }
+
+// shelf is a fs.ReadFileFS, so that package decides what these two get.
+type shelf struct{}
+
+func (shelf) Open(name string) (fs.File, error) { return nil, errors.New(name) }
+
+func (shelf) ReadFile(name string) ([]byte, error) { return nil, errors.New(name) }
+
+func (shelf) Dust(name string) {} // want `plain string`
+
+// Other modules decide the shape of what they get.
+func given(client *http.Client) {
+	_ = strings.Map(func(r rune) rune { return r }, "roar")
+	_ = slices.IndexFunc([]string{"roar"}, func(s string) bool { return feed("lion").IsSet() }) // want `text used as zoo.Animal`
+	_ = http.Transport{GetProxyConnectHeader: func(_ context.Context, _ *url.URL, target string) (http.Header, error) { return nil, nil }}
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return nil }
+	flag.Usage = func() { _ = func(name string) {} } // want `plain string`
+	each(func(name string) {})                       // want `plain string`
+}
+
+func each(func(name string)) {} // want `plain string`

@@ -10,10 +10,18 @@ import "golang.org/x/tools/go/analysis/unitchecker"
 var following = []string{
 	"editor/session/entities.go",
 	"engine/api/names.go",
+	"engine/draw",
+	"engine/libffi",
+	"engine/pathfind",
 	"engine/scene/edit.go",
 	"engine/scene/edit_placed.go",
 	"engine/scene/edit_structure.go",
 	"engine/scene/names.go",
+	"engine/space",
+	"packages/camera",
+	"packages/input",
+	"packages/view",
+	"project/newgame",
 }
 
 func main() { unitchecker.Main(checker(following)) }

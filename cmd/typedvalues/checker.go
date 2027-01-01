@@ -38,7 +38,7 @@ func checker(following []string) *analysis.Analyzer {
 			}
 			for _, file := range pass.Files {
 				if follows(pass, file, following) {
-					check{pass: pass}.in(file)
+					check{pass: pass, given: map[*ast.FuncType]bool{}}.in(file)
 				}
 			}
 			return nil, nil
@@ -84,6 +84,9 @@ type check struct {
 	// constructor of, or nil. There, text becomes a value of a type of the package.
 	inConst bool
 	makes   *types.TypeName
+	// given has the types of the function literals that another module gets, which decides their
+	// shape. What is around a literal is looked at before the literal itself.
+	given map[*ast.FuncType]bool
 }
 
 // in reports what is wrong in a part of a file.
@@ -102,23 +105,45 @@ func (c check) in(part ast.Node) {
 		case *ast.FuncDecl:
 			c := c
 			c.makes = c.madeBy(n)
-			if c.makes == nil {
+			decided := c.implements(n)
+			if c.makes == nil && !decided {
 				c.plain(n.Type.Params)
 			}
-			if !returnsText(n) {
+			if !returnsText(n) && !decided {
 				c.plain(n.Type.Results)
+			}
+			if !decided { // the functions among them
+				c.in(n.Type.Params)
+				if n.Type.Results != nil {
+					c.in(n.Type.Results)
+				}
 			}
 			if n.Body != nil {
 				c.in(n.Body)
 			}
 			return false
 		case *ast.FuncType:
-			c.plain(n.Params)
-			c.plain(n.Results)
+			if !c.given[n] {
+				c.plain(n.Params)
+				c.plain(n.Results)
+			}
 		case *ast.StructType:
 			c.plain(n.Fields)
 		case *ast.CallExpr:
-			return !c.conversion(n)
+			if c.conversion(n) {
+				return false
+			}
+			for _, arg := range n.Args {
+				c.give(n.Fun, arg)
+			}
+		case *ast.KeyValueExpr:
+			c.give(n.Key, n.Value)
+		case *ast.AssignStmt:
+			for i, to := range n.Lhs {
+				if len(n.Lhs) == len(n.Rhs) {
+					c.give(to, n.Rhs[i])
+				}
+			}
 		case *ast.BasicLit:
 			c.literal(n)
 		case *ast.Ident:
@@ -151,6 +176,68 @@ func (c check) madeBy(f *ast.FuncDecl) *types.TypeName {
 		}
 	}
 	return nil
+}
+
+// give notes a function literal that a function or a field of another module gets.
+func (c check) give(to, what ast.Expr) {
+	literal, ok := what.(*ast.FuncLit)
+	if !ok {
+		return
+	}
+	switch generic := ast.Unparen(to).(type) { // with its types written out
+	case *ast.IndexExpr:
+		to = generic.X
+	case *ast.IndexListExpr:
+		to = generic.X
+	}
+	var name *ast.Ident
+	switch to := ast.Unparen(to).(type) {
+	case *ast.Ident:
+		name = to
+	case *ast.SelectorExpr:
+		name = to.Sel
+	default:
+		return
+	}
+	if of := c.pass.TypesInfo.Uses[name]; of != nil && of.Pkg() != nil && !c.isOurs(of.Pkg()) {
+		c.given[literal.Type] = true
+	}
+}
+
+// implements says if a method is one of an interface of another module, which decides its shape.
+// Only the packages that this one imports are looked at.
+func (c check) implements(f *ast.FuncDecl) bool {
+	if f.Recv == nil {
+		return false
+	}
+	of := c.pass.TypesInfo.Defs[f.Name].Type().(*types.Signature).Recv().Type()
+	if _, ok := of.(*types.Pointer); !ok {
+		of = types.NewPointer(of) // it has all methods
+	}
+	for _, in := range c.pass.Pkg.Imports() {
+		if c.isOurs(in) {
+			continue
+		}
+		for _, name := range in.Scope().Names() {
+			t, ok := in.Scope().Lookup(name).(*types.TypeName)
+			if !ok || !t.Exported() {
+				continue
+			}
+			known, ok := t.Type().Underlying().(*types.Interface)
+			if !ok {
+				continue
+			}
+			if method, _, _ := types.LookupFieldOrMethod(known, false, in, f.Name.Name); method != nil && types.Implements(of, known) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// isOurs says if a package is in the module that is checked.
+func (c check) isOurs(p *types.Package) bool {
+	return p.Path() == c.pass.Module.Path || strings.HasPrefix(p.Path(), c.pass.Module.Path+"/")
 }
 
 // returnsText says if a function is a method that the standard library knows as one that
@@ -225,8 +312,7 @@ func (c check) typed(e ast.Expr) *types.TypeName {
 		return nil
 	}
 	basic, ok := named.Underlying().(*types.Basic)
-	in, own := named.Obj().Pkg().Path(), c.pass.Module.Path
-	if !ok || basic.Kind() != types.String || in != own && !strings.HasPrefix(in, own+"/") {
+	if !ok || basic.Kind() != types.String || !c.isOurs(named.Obj().Pkg()) {
 		return nil
 	}
 	if c.pass.ImportObjectFact(named.Obj(), new(isText)) {
