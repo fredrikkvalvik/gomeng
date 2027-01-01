@@ -2,7 +2,8 @@ package main
 
 // plainStrings are the files that may have a plain string in parameters, results and fields. Most
 // of these are text for people, which the checker cannot tell from the rest. All other rules hold
-// in these files too. The list only gets shorter, and the checker says so when a file can go out.
+// in these files too. The list only gets shorter, except when such text moves to another file. The
+// checker says so when a file can go out.
 var plainStrings = []string{
 	"cmd/gomeng/main.go",
 	"cmd/icons/main.go",
