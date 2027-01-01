@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/editor/ui"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
@@ -112,7 +112,7 @@ func copyGame(dir paths.OnDisk) error {
 func profile(folder paths.OnDisk, chosen []situation, details bool) error {
 	p := &profiler{details: details}
 	p.driver = &ui.Driver{
-		Folders: session.Folders{Settings: folder.Join(settingsFolder), State: folder.Join(stateFolder)},
+		Folders: settings.Folders{Settings: folder.Join(settingsFolder), State: folder.Join(stateFolder)},
 		Drive:   func(w *ui.Window) error { return p.measure(w, chosen) },
 		Frame:   func() { p.frames.Add(1) },
 	}

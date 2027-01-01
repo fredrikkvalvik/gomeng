@@ -62,6 +62,30 @@ func TestCodeCommand(t *testing.T) {
 	assert.ErrorContains(t, err, "without another one")
 }
 
+func TestEditConfig(t *testing.T) {
+	f := foldersIn(paths.OnDisk(t.TempDir()))
+	env := map[string]string{}
+	get := func(name string) string { return env[name] }
+	file := string(f.ConfigFile())
+	_, err := EditConfig(f, get)
+	assert.ErrorContains(t, err, file, "without any editor, it says where the file is")
+	assert.FileExists(t, file)
+	assert.Empty(t, f.SettingsOf("").Problems(), "the new file is a good one")
+
+	require.NoError(t, f.KeepCodeCommand("ed -g {file}:{line}"))
+	command, err := EditConfig(f, get)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"ed", "-g", file + ":1"}, command.Args)
+	env["EDITOR"] = "vi -R"
+	command, err = EditConfig(f, get)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"vi", "-R", file}, command.Args)
+	env["VISUAL"] = "emacs"
+	command, err = EditConfig(f, get)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"emacs", file}, command.Args)
+}
+
 func TestOpenCode(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("needs sh")

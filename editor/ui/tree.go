@@ -9,6 +9,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
@@ -77,7 +78,7 @@ func (m *model) findEntity() {
 		return err
 	}
 	if find() != nil {
-		m.panels.reveal(session.ProjectView)
+		m.panels.reveal(settings.ProjectView)
 		ui.Post(func() { _ = find() }) // it fails while no project is open
 	}
 }
@@ -167,7 +168,7 @@ func (t *entityTree) typeName(of thing) {
 		return
 	}
 	m.clearSearch() // it could leave the row out
-	m.panels.reveal(session.ProjectView)
+	m.panels.reveal(settings.ProjectView)
 	m.outside.Set(false)
 	m.report(t.reveal(of.at.Entity))
 	t.name.Set(t.entities[t.index(of.at.Entity)].Name)

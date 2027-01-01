@@ -6,6 +6,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
@@ -22,7 +23,7 @@ type controls interface {
 	SetPlaying(playing bool)
 	ShowPictures(show protocol.Show)
 	StandStill(on bool)
-	ShowOverlays(overlays session.Overlays)
+	ShowOverlays(overlays settings.Overlays)
 	ShowPreview(show protocol.ShowPreview)
 	DrawThumbnail(file paths.InGame, side int)
 	Pick(at api.Vec2, picked func(*protocol.Placement))
@@ -98,7 +99,7 @@ type model struct {
 	finder    *finder
 	snapping  *snapping
 
-	overlays   *fluidui.Property[session.Overlays]
+	overlays   *fluidui.Property[settings.Overlays]
 	overlaysOn fluidui.Ref[bool] // some show
 
 	handledHeader *fluidui.Property[elementID] // the key of the header of the component that is handled
@@ -152,11 +153,11 @@ func newModel() *model {
 		ownEye:       fluidui.NewProperty(true),
 		onlyProblems: fluidui.NewProperty(false),
 		panelTables:  map[api.TableName]*dataTable{},
-		overlays:     fluidui.NewProperty(session.Overlays{}),
+		overlays:     fluidui.NewProperty(settings.Overlays{}),
 
 		handledHeader: fluidui.NewProperty(noElement),
 	}
-	m.overlaysOn = fluidui.Computed(m.overlays, func(o session.Overlays) bool { return o.On && o.Any() })
+	m.overlaysOn = fluidui.Computed(m.overlays, func(o settings.Overlays) bool { return o.On && o.Any() })
 	m.thumbnails = newThumbnails(func() {
 		for _, w := range m.workbenches() {
 			w.wake()

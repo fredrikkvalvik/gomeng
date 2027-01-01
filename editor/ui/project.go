@@ -11,6 +11,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
@@ -32,7 +33,7 @@ type contents struct {
 	start, global              paths.InGame // of the scenes
 	tables                     []tableLine
 	hasSettings                bool
-	names                      session.Names
+	names                      settings.Names
 }
 
 // settingsTitle is what the user calls the settings of the game.
@@ -122,7 +123,7 @@ func projectPane(m *model) fluidui.Element {
 
 // showProject leaves the inside of a scene. That stays in the middle.
 func (m *model) showProject() {
-	m.panels.reveal(session.ProjectView)
+	m.panels.reveal(settings.ProjectView)
 	m.outside.Set(true)
 	m.focusLater(projectListID)
 }

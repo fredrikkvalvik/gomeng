@@ -2,7 +2,7 @@
 
 ## Projects and games
 
-- `session.Workspace` has the open project and remembers the recent ones, in the folder for state of `session.Folders`. `Open` checks that a folder is a game before it closes the last one.
+- `session.Workspace` has the open project and remembers the recent ones, in the folder for state of `settings.Folders`. `Open` checks that a folder is a game before it closes the last one.
 - `session.Session` lives as long as a project is open, and a `game` as long as one process. `Session.run` is the only goroutine that starts and replaces games: it builds, launches, and waits for changed code, the end of the game or Run.
 - To replace a game, the session launches the new one, gets the old one's state with `Save`, sends it in `Begin`, and ends the old one when the new one is `Ready`. Edits made in between are sent to the new one afterwards. If any step fails, the old game stays.
 - Every change calls `changed` with a complete `View`, one at a time and in order.
@@ -20,8 +20,10 @@
 
 ## Settings and folders
 
+These are in `editor/settings`, which does not know the session. The session and the window both use it.
+
 - `declared.go` has the list of all settings of the editor: name, start value, meaning, and the files that each may be in. A new setting goes there. The files are `places`, and a later one wins: `config.toml` of the user, `.gomeng/editor.toml` of the game, and `editor.local.toml` next to it. `readPlace` is the only way that values get out of a file. It leaves out what is not declared, has a wrong type or is in the wrong file, and `Problems` returns that for the log and for `gomeng config`. The command that opens code may only be in the user's own file, because whoever makes a game must not choose what runs on the computers of others. Names with a `*` are families, such as the panels of each workbench; their start values are with the workbench.
-- `settings.go`: `Settings` gives the window and the session what counts for a game, and writes what the user changes. The local file gets only what differs from the files before it. Files in `.gomeng` are written anew, but one with a mistake is never replaced, and what is not declared stays in it. The session keeps which scene is open and, in `names.go`, what scenes are listed under; the window keeps the rest.
-- `folders.go`: `UserFolders` returns the folders of the user for settings and for state, by the rules of each system, and the first time copies what older versions had elsewhere. The sign for that is that `recent` is missing. In `config.toml`, which people write by hand, `setLine` changes one line. It reads the result, and refuses if anything else has changed.
+- `settings.go`: `Settings` gives the window and the session what counts for a game, and writes what the user changes. The local file gets only what differs from the files before it. Files in `.gomeng` are written anew, but one with a mistake is never replaced, and what is not declared stays in it. The session has it keep which scene is open, which overlays show and what scenes are listed under; the window has it keep the rest. `Session.readNames` notices when another program has changed the last.
+- `folders.go`: `UserFolders` returns the folders of the user for settings and for state, by the rules of each system, and the first time copies what older versions had elsewhere. The sign for that is that `recent` is missing. In `config.toml`, which people write by hand, `setLine` changes one line. It reads the result, and refuses if anything else has changed. What the editor remembers, such as `RecentGames`, is read and written here too; what that means is up to the `Workspace`. `session.EditConfig` opens `config.toml`, because commands that open code are in `code.go` of the session.
 
 Previous: [The editor connection](15-editor-connection.md) | Next: [Documents, undo and uses in the editor](17-editor-documents.md)

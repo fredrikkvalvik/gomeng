@@ -9,7 +9,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
-	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -20,7 +20,7 @@ type snapping struct {
 	step, step3D *snapStep
 	unit         *fluidui.Property[float64] // of the game, in pixels; what is fixed counts in those
 	chosen       bool                       // the step in 2D is what the user wants
-	keep         func(session.Snapping)
+	keep         func(settings.Snapping)
 	mu           sync.Mutex // held while using chosen
 }
 
@@ -32,7 +32,7 @@ type snapStep struct {
 
 func newSnapping() *snapping {
 	step := func() *snapStep { return &snapStep{size: fluidui.NewProperty(1.), text: fluidui.NewProperty("1")} }
-	return &snapping{on: fluidui.NewProperty(false), step: step(), step3D: step(), unit: fluidui.NewProperty(1.), chosen: true, keep: func(session.Snapping) {}}
+	return &snapping{on: fluidui.NewProperty(false), step: step(), step3D: step(), unit: fluidui.NewProperty(1.), chosen: true, keep: func(settings.Snapping) {}}
 }
 
 func (s *snapStep) set(size float64) {
@@ -51,10 +51,10 @@ func (s *snapStep) typed() {
 
 // load takes over what the user has chosen for a game before. Without a choice, the step in 2D
 // is the unit of the game, see measure, or if it counts in pixels, the start value.
-func (s *snapping) load(chosen session.Snapping) {
+func (s *snapping) load(chosen settings.Snapping) {
 	s.on.Set(chosen.On)
-	s.step.set(cmp.Or(chosen.Step, session.StartSnapping.Step))
-	s.step3D.set(cmp.Or(chosen.Step3D, session.StartSnapping.Step3D))
+	s.step.set(cmp.Or(chosen.Step, settings.StartSnapping.Step))
+	s.step3D.set(cmp.Or(chosen.Step3D, settings.StartSnapping.Step3D))
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.chosen = chosen.Step != 0
@@ -76,7 +76,7 @@ func (s *snapping) measure(unit float64) {
 }
 
 func (s *snapping) save() {
-	s.keep(session.Snapping{On: s.on.Get(), Step: s.step.size.Get(), Step3D: s.step3D.size.Get()})
+	s.keep(settings.Snapping{On: s.on.Get(), Step: s.step.size.Get(), Step3D: s.step3D.size.Get()})
 }
 
 // in returns the step that counts, or 0 if nothing snaps.

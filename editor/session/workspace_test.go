@@ -9,12 +9,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
-func foldersIn(dir paths.OnDisk) Folders {
-	return Folders{Settings: dir.Join("settings"), State: dir.Join("state")}
+func foldersIn(dir paths.OnDisk) settings.Folders {
+	return settings.Folders{Settings: dir.Join("settings"), State: dir.Join("state")}
 }
 
 func TestABadFolderChangesNothing(t *testing.T) {
@@ -53,11 +54,11 @@ func TestTheLastGame(t *testing.T) {
 	require.NoError(t, err)
 	mover := paths.OnDisk(examples).Join("mover")
 	memory := foldersIn(paths.OnDisk(t.TempDir()))
-	assert.Empty(t, memory.LastGame())
+	assert.Empty(t, LastGame(memory))
 	w := NewWorkspace(memory, FromSource, Output{})
 	w.remember(mover)
 	w.remember(memory.State.Join("gone"))
-	assert.Equal(t, mover, memory.LastGame())
+	assert.Equal(t, mover, LastGame(memory))
 }
 
 func TestNewGamesIn(t *testing.T) {

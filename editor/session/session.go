@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
@@ -51,7 +52,7 @@ type View struct {
 	Dir        paths.OnDisk          // the directory itself
 	Scenes     []paths.InGame        // that there are
 	Templates  []paths.InGame
-	Names      Names // what those are listed under
+	Names      settings.Names // what those are listed under
 	// StartScene is the one that the game starts with, and GlobalScene the one that is always
 	// there. Either is empty if there is none.
 	StartScene, GlobalScene paths.InGame
@@ -66,9 +67,9 @@ type View struct {
 	// as there was none.
 	Components *scene.Catalogue
 	Told       bool
-	Comments   project.Comments // what the code says about all these and their fields, a moment later
-	Overlays   Overlays         // that the user has chosen
-	Unsaved    bool             // the scene or some data differs from its file
+	Comments   project.Comments  // what the code says about all these and their fields, a moment later
+	Overlays   settings.Overlays // that the user has chosen
+	Unsaved    bool              // the scene or some data differs from its file
 	// UnsavedScenes are the scenes and templates among them.
 	UnsavedScenes []paths.InGame
 	CanUndo       bool
@@ -100,8 +101,8 @@ type Entity struct {
 type Session struct {
 	*Workbench // the main one, whose Output everything goes to that is not about another
 
-	settings  Settings
-	names     Names
+	settings  settings.Settings
+	names     settings.Names
 	nameFile  nameFile
 	kept      paths.InGame // the scene that the settings have, for followFiles only
 	launcher  Launcher
@@ -148,7 +149,7 @@ type Session struct {
 	lastID      int
 	show        protocol.Show // the pictures that the window wants
 	standsStill bool          // what the windows show
-	overlays    Overlays
+	overlays    settings.Overlays
 	thumbnail   protocol.DrawThumbnail // has a File until the game has drawn it
 	pick        question[*protocol.Placement]
 	measure     question[scene.Extent]
@@ -181,12 +182,12 @@ type Output struct {
 func Start(from Launcher, dir paths.OnDisk, out Output) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
-		settings: SettingsOf(paths.Nowhere, dir), // the window has those of the user
+		settings: settings.Of(paths.Nowhere, dir), // the window has those of the user
 		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel,
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1), typesCame: make(chan struct{}, 1), components: scene.EngineTypes(),
 	}
 	s.Workbench = &Workbench{s: s, out: out}
-	s.overlays = s.settings.overlays()
+	s.overlays = s.settings.Overlays()
 	go func() {
 		defer close(s.done)
 		defer from.Clean()
@@ -422,7 +423,7 @@ func (s *Session) takeOver(next, current *game) error {
 			s.send(s.show)
 		}
 		if s.overlays.On {
-			s.send(s.overlays.message())
+			s.send(overlaysMessage(s.overlays))
 		}
 		for _, w := range s.all() {
 			if w.preview.Space != (image.Point{}) {
@@ -464,7 +465,7 @@ func (s *Session) openFirst() (*sceneDocument, error) {
 	if s.scene != nil {
 		return nil, nil
 	}
-	if last := s.settings.lastScene(); last.IsSet() {
+	if last := s.settings.LastScene(); last.IsSet() {
 		if doc, err := s.opened(last); err == nil {
 			return doc, nil
 		}

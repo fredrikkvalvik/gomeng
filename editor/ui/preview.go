@@ -8,6 +8,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -82,8 +83,8 @@ func (p *previewPanel) view() *sceneView {
 // above puts the preview above the fields while no panel shows it, with an edge between them.
 func (p *previewPanel) above(fields fluidui.Element) fluidui.Element {
 	panels := p.m.panels
-	shown := fluidui.Computed2(p.m.preview, p.m.panels.layout, func(at session.Place, _ session.Layout) bool {
-		return at != session.Place{} && !p.m.panels.shows(session.PreviewView)
+	shown := fluidui.Computed2(p.m.preview, p.m.panels.layout, func(at session.Place, _ settings.Layout) bool {
+		return at != session.Place{} && !p.m.panels.shows(settings.PreviewView)
 	})
 	both := fluidui.NewResizable(fluidui.ResizableProps{
 		Options:  fluidui.ResizableOptions{Vertical: true, Panels: map[string]fluidui.ResizablePanelOptions{string(previewPaneID): {MinSize: 10}, string(inspectorID): {MinSize: 10}}},
@@ -131,7 +132,7 @@ func (p *previewPanel) element(v *viewControls) fluidui.Element {
 
 // isIn says if the preview is seen in the surface with these controls.
 func (p *previewPanel) isIn(v *viewControls) bool {
-	return (v == p.large) == (p.inMiddle || p.m.panels.shows(session.PreviewView))
+	return (v == p.large) == (p.inMiddle || p.m.panels.shows(settings.PreviewView))
 }
 
 // gizmosNow returns those of the entry, and the handles of the preview. Call it with mu held.

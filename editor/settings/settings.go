@@ -1,4 +1,6 @@
-package session
+// Package settings has what somebody can choose in the editor: for all games, for one game, and for
+// one game on this computer. It reads the files of these, checks them and writes them.
+package settings
 
 import (
 	"log/slog"
@@ -33,15 +35,15 @@ type Settings struct {
 	dir paths.OnDisk // of the game, or paths.Nowhere outside of one
 }
 
-// SettingsOf returns the settings for the game in a directory. own is the file with what the
+// Of returns the settings for the game in a directory. own is the file with what the
 // user has chosen for every game. Both can be paths.Nowhere.
-func SettingsOf(own, dir paths.OnDisk) Settings { return Settings{own, dir} }
+func Of(own, dir paths.OnDisk) Settings { return Settings{own, dir} }
 
 // ViewName is the name of something that a panel can show.
 type ViewName string
 
-// NoView is for a panel that nothing has been chosen for.
-const NoView ViewName = ""
+// noView is for a panel that nothing has been chosen for.
+const noView ViewName = ""
 
 // The views that are always there. The window also has some for the data and for the workbenches
 // of the game, and makes their names with NewViewName.
@@ -57,7 +59,7 @@ const (
 func NewViewName(text string) ViewName { return ViewName(text) }
 
 // IsSet says if it is the name of any view.
-func (v ViewName) IsSet() bool { return v != NoView }
+func (v ViewName) IsSet() bool { return v != noView }
 
 // Panel is what the user has made of a panel around the middle of the window.
 type Panel struct {
@@ -107,25 +109,25 @@ func NewColorWay(text string) ColorWay {
 	return ColorWays[0]
 }
 
-// LayoutSettings are those for the layout of one kind of window.
-type LayoutSettings struct {
+// KeptLayout is what the settings have about the layout of one kind of window.
+type KeptLayout struct {
 	s     Settings
 	name  string // of the setting
 	first Layout
 }
 
-// LayoutOf returns the settings for a workbench of the game, by its name, or for the main
+// LayoutOf returns the layout for a workbench of the game, by its name, or for the main
 // window without one. first is what counts for all that nobody has chosen.
-func (s Settings) LayoutOf(workbench string, first Layout) LayoutSettings {
+func (s Settings) LayoutOf(workbench string, first Layout) KeptLayout {
 	name := layoutSetting
 	if workbench != "" {
 		name = layoutOfSetting + workbench
 	}
-	return LayoutSettings{s, name, first}
+	return KeptLayout{s, name, first}
 }
 
 // Get returns the layout for the game.
-func (l LayoutSettings) Get() Layout {
+func (l KeptLayout) Get() Layout {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	return l.upTo(yoursInGame)
@@ -133,14 +135,14 @@ func (l LayoutSettings) Get() Layout {
 
 // Keep remembers a layout for this game on this computer: only what differs from what counts
 // without that, so that the rest goes on following it.
-func (l LayoutSettings) Keep(now Layout) {
+func (l KeptLayout) Keep(now Layout) {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	l.s.keep(l.name, differing(asMap(now), asMap(l.upTo(ofGame))))
 }
 
 // Reset forgets the layout for this game on this computer, and returns the one that counts now.
-func (l LayoutSettings) Reset() Layout {
+func (l KeptLayout) Reset() Layout {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	l.s.keep(l.name, nil)
@@ -148,14 +150,14 @@ func (l LayoutSettings) Reset() Layout {
 }
 
 // upTo returns the layout by the files up to a place. Call it with settingsFiles held.
-func (l LayoutSettings) upTo(last place) Layout {
+func (l KeptLayout) upTo(last place) Layout {
 	layout := l.first
 	fill(&layout, l.s.table(l.name, last))
 	return layout
 }
 
 // Share makes a layout that of the project.
-func (l LayoutSettings) Share(now Layout) error {
+func (l KeptLayout) Share(now Layout) error {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	if err := l.s.change(ofGame, l.name, asMap(now)); err != nil {
@@ -171,7 +173,7 @@ func (s Settings) Snapping() Snapping {
 	return s.snappingUpTo(yoursInGame)
 }
 
-// KeepSnapping remembers what the user has chosen, like LayoutSettings.Keep.
+// KeepSnapping remembers what the user has chosen, like KeptLayout.Keep.
 func (s Settings) KeepSnapping(chosen Snapping) {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
@@ -192,7 +194,7 @@ func (s Settings) Colors() Colors {
 	return s.colorsUpTo(yoursInGame)
 }
 
-// KeepColors remembers what the user has chosen, like LayoutSettings.Keep.
+// KeepColors remembers what the user has chosen, like KeptLayout.Keep.
 func (s Settings) KeepColors(chosen Colors) {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
@@ -205,8 +207,8 @@ func (s Settings) colorsUpTo(last place) (colors Colors) {
 	return colors
 }
 
-// overlays returns which overlays the user has chosen.
-func (s Settings) overlays() (chosen Overlays) {
+// Overlays returns which overlays the user has chosen.
+func (s Settings) Overlays() (chosen Overlays) {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	fill(&chosen, s.table(overlaysSetting, yoursInGame))
@@ -214,15 +216,16 @@ func (s Settings) overlays() (chosen Overlays) {
 	return chosen
 }
 
-func (s Settings) keepOverlays(chosen Overlays) {
+// KeepOverlays remembers what the user has chosen.
+func (s Settings) KeepOverlays(chosen Overlays) {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	s.keep(overlaysSetting, differing(asMap(chosen), asMap(Overlays{})))
 }
 
-// lastScene returns the scene or template that was open last, or nothing. The setting has a
+// LastScene returns the scene or template that was open last, or nothing. The setting has a
 // scene without its folder.
-func (s Settings) lastScene() paths.InGame {
+func (s Settings) LastScene() paths.InGame {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	last := paths.NewInGame(filepath.ToSlash(valueOf[string](s, openSetting, yoursInGame)))
@@ -232,7 +235,8 @@ func (s Settings) lastScene() paths.InGame {
 	return last.In(filekind.SceneDir)
 }
 
-func (s Settings) keepScene(file paths.InGame) {
+// KeepScene remembers which scene or template is open.
+func (s Settings) KeepScene(file paths.InGame) {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	s.keep(openSetting, string(file.From(filekind.SceneDir)))
@@ -248,6 +252,10 @@ func valueOf[T string | bool](s Settings, name string, in place) (is T) {
 	}
 	return is
 }
+
+// GameFile returns the path of the file with the settings of the game, for everybody who works on
+// it. The file need not be there.
+func (s Settings) GameFile() paths.OnDisk { return s.file(ofGame) }
 
 // file returns the path of a file with settings, or nothing if there can be none.
 func (s Settings) file(in place) paths.OnDisk {
@@ -275,7 +283,7 @@ func (s Settings) keep(name string, value any) {
 func (s Settings) change(in place, name string, value any) error {
 	keys, err := load(s.file(in))
 	if err != nil {
-		return SettingProblem{s.file(in), err.Error()}
+		return Problem{s.file(in), err.Error()}
 	}
 	before := keys[name]
 	if table, ok := value.(map[string]any); value == nil || ok && len(table) == 0 {
@@ -296,7 +304,7 @@ func (s Settings) change(in place, name string, value any) error {
 	if err := s.ignoreLocal(); err != nil {
 		return err
 	}
-	return replaceFile(s.file(in), data)
+	return s.file(in).Replace(data)
 }
 
 // ignoreLocal keeps the files of this computer out of git. A file that is there already
@@ -306,7 +314,7 @@ func (s Settings) ignoreLocal() error {
 	if _, err := os.Stat(string(path)); err == nil {
 		return nil
 	}
-	return replaceFile(path, []byte(ignoreLocals))
+	return path.Replace([]byte(ignoreLocals))
 }
 
 // fill puts values of settings in a struct.

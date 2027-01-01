@@ -2,10 +2,7 @@ package session
 
 import (
 	"context"
-	"encoding/gob"
-	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -13,6 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -27,7 +25,7 @@ type Games func(dir paths.OnDisk, log *Log) (Launcher, error)
 
 // Workspace has the project that is open, and remembers the ones before.
 type Workspace struct {
-	Folders
+	settings.Folders
 	games Games
 	out   Output
 
@@ -42,18 +40,13 @@ type NewGame func(ctx context.Context, dir paths.OnDisk, title string) (note str
 
 // NewWorkspace returns a workspace without an open project, for the user with these folders.
 // Every session it opens uses out.
-func NewWorkspace(of Folders, games Games, out Output) *Workspace {
-	return &Workspace{Folders: of, games: games, out: out, recent: of.recent()}
-}
-
-// recent returns the directories of the last projects, the newest first.
-func (f Folders) recent() []paths.OnDisk {
-	return readAs[[]paths.OnDisk](f.State.Join(recentFile))
+func NewWorkspace(of settings.Folders, games Games, out Output) *Workspace {
+	return &Workspace{Folders: of, games: games, out: out, recent: of.RecentGames()}
 }
 
 // LastGame returns the directory of the last project that is still there, or nothing.
-func (f Folders) LastGame() paths.OnDisk {
-	for _, dir := range f.recent() {
+func LastGame(of settings.Folders) paths.OnDisk {
+	for _, dir := range of.RecentGames() {
 		if project.Is(dir) == nil {
 			return dir
 		}
@@ -63,10 +56,9 @@ func (f Folders) LastGame() paths.OnDisk {
 
 // NewGamesIn returns the directory that the last new game went in, or that of the user.
 func (w *Workspace) NewGamesIn() paths.OnDisk {
-	if place, err := os.ReadFile(string(w.State.Join(placeFile))); err == nil {
-		if info, err := os.Stat(string(place)); err == nil && info.IsDir() {
-			return paths.NewOnDisk(string(place))
-		}
+	place := w.PlaceOfNewGames()
+	if info, err := os.Stat(string(place)); err == nil && info.IsDir() {
+		return place
 	}
 	home, _ := os.UserHomeDir() // without one, the user has to choose
 	return paths.NewOnDisk(home)
@@ -84,7 +76,7 @@ func (w *Workspace) Create(newGame NewGame, parent paths.OnDisk, title string) (
 }
 
 func (w *Workspace) rememberPlace(parent paths.OnDisk) {
-	if err := replaceFile(w.State.Join(placeFile), []byte(parent)); err != nil {
+	if err := w.KeepPlaceOfNewGames(parent); err != nil {
 		slog.Warn("place of new games not saved", "error", err) // the game is there all the same
 	}
 }
@@ -153,36 +145,7 @@ func (w *Workspace) remember(dir paths.OnDisk) {
 	w.recent = slices.DeleteFunc(w.recent, func(other paths.OnDisk) bool { return other == dir })
 	w.recent = slices.Insert(w.recent, 0, dir)
 	w.recent = w.recent[:min(len(w.recent), recentLimit)]
-	var texts []string // what other versions of the editor have in this file
-	for _, recent := range w.recent {
-		texts = append(texts, string(recent))
-	}
-	if err := writeAs(w.State.Join(recentFile), texts); err != nil {
+	if err := w.KeepRecentGames(w.recent); err != nil {
 		slog.Warn("recent projects not saved", "error", err) // the project is open all the same
 	}
-}
-
-// readAs reads something that writeAs has written. What cannot be read is as if it had never
-// been there.
-func readAs[T any](path paths.OnDisk) (what T) {
-	file, err := os.Open(string(path))
-	if err == nil {
-		defer file.Close()
-		err = gob.NewDecoder(file).Decode(&what)
-	}
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		slog.Warn("what the editor remembers not read", "file", path, "error", err)
-	}
-	return what
-}
-
-func writeAs[T any](path paths.OnDisk, what T) error {
-	if err := os.MkdirAll(string(path.Folder()), 0o755); err != nil {
-		return err
-	}
-	file, err := os.Create(string(path))
-	if err != nil {
-		return err
-	}
-	return errors.Join(gob.NewEncoder(file).Encode(what), file.Close())
 }

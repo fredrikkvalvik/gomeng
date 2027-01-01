@@ -1,6 +1,7 @@
-package session
+package settings
 
 import (
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,9 +12,23 @@ import (
 
 var firstLayout = Layout{Left: Panel{View: ProjectView, Size: 17}, Right: Panel{View: InspectorView, Size: 30}, Bottom: Panel{View: FilesView, Size: 30}}
 
+// writeFile writes a file as another program would, and the folders that it is in.
+func writeFile(t *testing.T, path paths.OnDisk, text string) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(string(path.Folder()), 0o755))
+	require.NoError(t, os.WriteFile(string(path), []byte(text), 0o644))
+}
+
+func readFile(t *testing.T, path paths.OnDisk) string {
+	t.Helper()
+	text, err := os.ReadFile(string(path))
+	require.NoError(t, err)
+	return string(text)
+}
+
 func TestTheLocalFileCountsMore(t *testing.T) {
 	dir := paths.OnDisk(t.TempDir())
-	s := SettingsOf("", dir).LayoutOf("", firstLayout)
+	s := Of("", dir).LayoutOf("", firstLayout)
 	assert.Equal(t, firstLayout, s.Get())
 	assert.NoDirExists(t, string(settingsDir.OnDisk(dir)), "looking makes nothing")
 
@@ -27,7 +42,7 @@ func TestTheLocalFileCountsMore(t *testing.T) {
 	assert.Equal(t, "*.local.toml\n", readFile(t, ignoreFile.OnDisk(dir)))
 	assert.Equal(t, mine, s.Get())
 
-	tower := SettingsOf("", dir).LayoutOf("Tower \"1\"", firstLayout)
+	tower := Of("", dir).LayoutOf("Tower \"1\"", firstLayout)
 	assert.Equal(t, firstLayout, tower.Get(), "every workbench has its own")
 	wide := firstLayout
 	wide.Left.Size = 40
@@ -49,7 +64,7 @@ func TestTheLocalFileCountsMore(t *testing.T) {
 
 func TestHowAColorIsWritten(t *testing.T) {
 	dir := paths.OnDisk(t.TempDir())
-	s := SettingsOf("", dir)
+	s := Of("", dir)
 	assert.Equal(t, RGBA, s.Colors().Numbers)
 	s.KeepColors(Colors{Numbers: HSLA})
 	assert.Equal(t, HSLA, s.Colors().Numbers)
@@ -62,18 +77,18 @@ func TestHowAColorIsWritten(t *testing.T) {
 
 func TestSettingsKeepWhatTheyDoNotKnow(t *testing.T) {
 	dir := paths.OnDisk(t.TempDir())
-	s := SettingsOf("", dir)
+	s := Of("", dir)
 	s.KeepSnapping(Snapping{On: true, Step: 8, Step3D: 0.5})
 	path := editorLocalFile.OnDisk(dir)
 	writeFile(t, path, "later = [1, 2]\n"+readFile(t, path))
-	s.keepScene("scenes/boss.toml")
+	s.KeepScene("scenes/boss.toml")
 	assert.Contains(t, readFile(t, editorLocalFile.OnDisk(dir)), "later = [1, 2]")
 	assert.Equal(t, Snapping{On: true, Step: 8, Step3D: 0.5}, s.Snapping())
-	assert.EqualValues(t, "scenes/boss.toml", s.lastScene())
+	assert.EqualValues(t, "scenes/boss.toml", s.LastScene())
 	assert.Contains(t, readFile(t, editorLocalFile.OnDisk(dir)), "open = \"boss.toml\"")
 
 	writeFile(t, path, "open = ")
-	s.keepScene("scenes/other.toml")
+	s.KeepScene("scenes/other.toml")
 	assert.Equal(t, "open = ", readFile(t, editorLocalFile.OnDisk(dir)), "a file with a mistake is not replaced")
-	assert.Empty(t, s.lastScene())
+	assert.Empty(t, s.LastScene())
 }

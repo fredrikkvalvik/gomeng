@@ -1,4 +1,4 @@
-package session
+package settings
 
 import (
 	"errors"
@@ -122,13 +122,13 @@ func (s setting) begins(path []string) bool {
 	return true
 }
 
-// SettingProblem is a setting that does not count, or a whole file.
-type SettingProblem struct {
+// Problem is a setting that does not count, or a whole file.
+type Problem struct {
 	File paths.OnDisk
 	Text string
 }
 
-func (p SettingProblem) Error() string { return string(p.File) + ": " + p.Text }
+func (p Problem) Error() string { return string(p.File) + ": " + p.Text }
 
 // said is what a file says about a setting.
 type said struct {
@@ -139,14 +139,14 @@ type said struct {
 
 // readPlace returns what one of the files says, in the order of the settings. What is
 // wrong with one value never changes another.
-func (s Settings) readPlace(from place) (values []said, problems []SettingProblem) {
+func (s Settings) readPlace(from place) (values []said, problems []Problem) {
 	file := s.file(from)
 	keys, err := load(file)
 	if err != nil {
-		return nil, []SettingProblem{{file, err.Error()}}
+		return nil, []Problem{{file, err.Error()}}
 	}
 	wrong := func(path []string, format string, args ...any) {
-		problems = append(problems, SettingProblem{file, nameOf(path) + " " + fmt.Sprintf(format, args...) + ", so it does not count"})
+		problems = append(problems, Problem{file, nameOf(path) + " " + fmt.Sprintf(format, args...) + ", so it does not count"})
 	}
 	var look func(path []string, table map[string]any)
 	look = func(path []string, table map[string]any) {
@@ -274,7 +274,7 @@ func (s Settings) table(name string, last place) map[string]any {
 }
 
 // Problems returns what in the files does not count, and why.
-func (s Settings) Problems() (all []SettingProblem) {
+func (s Settings) Problems() (all []Problem) {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	for _, p := range places {

@@ -261,7 +261,7 @@ func (s *Session) keepOpen() {
 	s.mu.Unlock()
 	if file.IsSet() && file != s.kept {
 		s.kept = file
-		s.settings.keepScene(file)
+		s.settings.KeepScene(file)
 	}
 }
 

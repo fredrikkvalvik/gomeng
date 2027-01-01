@@ -8,6 +8,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
@@ -26,7 +27,7 @@ type shared struct {
 	makeGame       func(parent paths.OnDisk, name string) (dir paths.OnDisk, note string, err error)
 	showFolder     func(dir paths.OnDisk) error // outside the editor
 	emptyLog       func()
-	settingsOf     func(dir paths.OnDisk) session.Settings
+	settingsOf     func(dir paths.OnDisk) settings.Settings
 	note           func(text string) // puts a line in the log
 	cache          session.Cache
 	playSound      func(file paths.OnDisk) error // see Outside

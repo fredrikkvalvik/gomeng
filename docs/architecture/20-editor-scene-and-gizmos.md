@@ -13,8 +13,8 @@
 
 - `placing.go` adds what is dropped on the scene. `spotAt` turns a point on the screen into a `session.Spot`, `OnScreen` or `InWorld`, and `Session.Add` turns that into a position below the parent. The entity and its components are one step.
 - `scenePanel` in `scene.go` draws the selection on top, and turns the mouse and arrow keys into `Preview` and `Edit`.
-- `snapping.go` has the steps where places stop. `snapping.of` returns the one for an entity, in what its position counts in: the game sends its unit with every picture. `session.Settings` keeps the steps for each game.
-- `overlays.go` has the switches for [overlays](10-pictures-particles-overlays.md#overlays): commands for the menu View > Overlays, made anew when the game has others, the button in the toolbar and those in the headers. A command with `is` has a check mark. `session.Overlays` is what the user chose. The session keeps it in `editor.local.toml` and sends it to every new game.
+- `snapping.go` has the steps where places stop. `snapping.of` returns the one for an entity, in what its position counts in: the game sends its unit with every picture. `settings.Settings` keeps the steps for each game.
+- `overlays.go` has the switches for [overlays](10-pictures-particles-overlays.md#overlays): commands for the menu View > Overlays, made anew when the game has others, the button in the toolbar and those in the headers. A command with `is` has a check mark. `settings.Overlays` is what the user chose. The session keeps it in `editor.local.toml` and sends it to every new game.
 - `tiles.go` has painting. A `brush` in the model is what the user paints with, and `scenePanel.paintWith` gets the mouse while there is one. Cells are shown with `Preview` as they are painted, and the whole `stroke` is one `Edit`. The `palette` is a surface that draws the sheet itself. `showEntity` shows the rows of a map as its size, and its groups as those of the tile in the brush.
 
 ## Gizmos and tools

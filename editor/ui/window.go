@@ -20,6 +20,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/player"
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
@@ -27,8 +28,8 @@ import (
 
 // Outside is what the window uses of the computer it is on.
 type Outside struct {
-	System     string          // the name that Go has for it, such as darwin
-	Folders    session.Folders // of the user
+	System     string           // the name that Go has for it, such as darwin
+	Folders    settings.Folders // of the user
 	Cache      session.Cache
 	Games      session.Games
 	NewGame    session.NewGame
@@ -161,7 +162,7 @@ func (w realWindow) Close() { go w.WebviewWindow.Close() }
 // Run opens the editor on the game in dir, or on no game if that is paths.Nowhere. On macOS it
 // does not return.
 func Run(dir paths.OnDisk) error {
-	folders, err := session.UserFolders()
+	folders, err := settings.UserFolders()
 	if err != nil {
 		return err
 	}
@@ -170,7 +171,7 @@ func Run(dir paths.OnDisk) error {
 
 // run is Run with the folders of a user. A driver uses the editor in their place, unless it is
 // nil.
-func run(dir paths.OnDisk, folders session.Folders, driver *Driver) error {
+func run(dir paths.OnDisk, folders settings.Folders, driver *Driver) error {
 	quietTerminal()
 	theme, err := loadTheme()
 	if err != nil {
@@ -301,7 +302,7 @@ func iconButton(id elementID, icon lucide.Icon, name string, onClick func()) flu
 func statusBar(m *model) fluidui.Element {
 	return fluidui.FlexRow(
 		fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11).Grow(1),
-		fluidui.Button("").ID("log-button").BindText(m.logTitle).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(func() { m.panels.toggleView(session.LogView) }).BindVisible(m.hasProject),
+		fluidui.Button("").ID("log-button").BindText(m.logTitle).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(func() { m.panels.toggleView(settings.LogView) }).BindVisible(m.hasProject),
 		panelButtons(m.workbench),
 	).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).NoShrink()
 }

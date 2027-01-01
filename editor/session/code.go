@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/project"
@@ -96,6 +97,31 @@ func (s *Session) OpenCode(command string, at CodeLine) (err error) {
 		return fmt.Errorf("the command that opens code failed: %w", err)
 	}
 	return nil
+}
+
+// EditConfig returns a command that opens the user's own settings, and makes the file if
+// there is none. It takes the terminal's editor, by VISUAL or EDITOR in env, or else the
+// command that opens code.
+func EditConfig(f settings.Folders, env func(string) string) (*exec.Cmd, error) {
+	if err := f.MakeConfigFile(); err != nil {
+		return nil, err
+	}
+	path, command := f.ConfigFile(), env("VISUAL")
+	if command == "" {
+		command = env("EDITOR")
+	}
+	var words []string
+	var err error
+	if strings.TrimSpace(command) == "" {
+		words, err = codeCommand(f.CodeCommand(), f.Settings, CodeLine{File: path, Line: 1})
+	} else {
+		words, err = wordsOf(command)
+		words = append(words, string(path))
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%w: set EDITOR to the name of your editor, or open the file yourself: %s", err, path)
+	}
+	return exec.Command(words[0], words[1:]...), nil
 }
 
 // codeCommand returns the words of a command that opens a line of code. These parts of a

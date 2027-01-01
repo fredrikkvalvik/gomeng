@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/editor/ui"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/project"
@@ -57,11 +58,11 @@ func editCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dir, err := project.Find(folderIn(args))
 			if errors.Is(err, project.ErrNoGame) && len(args) == 0 {
-				folders, err := session.UserFolders()
+				folders, err := settings.UserFolders()
 				if err != nil {
 					return err
 				}
-				if dir = folders.LastGame(); dir.IsSet() {
+				if dir = session.LastGame(folders); dir.IsSet() {
 					cmd.Println("Opening", dir)
 				}
 			} else if err != nil {
@@ -207,7 +208,7 @@ func configCommand() *cobra.Command {
 		Example: "  gomeng config\n  gomeng config edit",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			folders, err := session.UserFolders()
+			folders, err := settings.UserFolders()
 			if err != nil {
 				return err
 			}
@@ -246,7 +247,7 @@ func configCommand() *cobra.Command {
 		Example: "  gomeng config path",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			folders, err := session.UserFolders()
+			folders, err := settings.UserFolders()
 			if err == nil {
 				cmd.Println(folders.ConfigFile())
 			}
@@ -259,11 +260,11 @@ func configCommand() *cobra.Command {
 		Example: "  gomeng config edit",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			folders, err := session.UserFolders()
+			folders, err := settings.UserFolders()
 			if err != nil {
 				return err
 			}
-			open, err := folders.EditConfig(os.Getenv)
+			open, err := session.EditConfig(folders, os.Getenv)
 			if err != nil {
 				return err
 			}

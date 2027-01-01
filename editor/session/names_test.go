@@ -5,6 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 )
 
 func TestPuttingScenesUnderNames(t *testing.T) {
@@ -12,18 +14,18 @@ func TestPuttingScenesUnderNames(t *testing.T) {
 	require.NoError(t, s.PutUnder(false, "boss 2", "overworld"))
 	require.NoError(t, s.PutUnder(false, "boss 10", "overworld"))
 	require.NoError(t, s.PutUnder(true, "goblin", "Enemies"))
-	assert.Equal(t, "[scenes]\n\"boss 10\" = \"overworld\"\n\"boss 2\" = \"overworld\"\n\n[templates]\ngoblin = \"Enemies\"\n", readFile(t, editorFile.OnDisk(s.dir)))
-	assert.Equal(t, Names{Scenes: map[string]string{"boss 2": "overworld", "boss 10": "overworld"}, Templates: map[string]string{"goblin": "Enemies"}}, s.viewer.view().Names)
+	assert.Equal(t, "[scenes]\n\"boss 10\" = \"overworld\"\n\"boss 2\" = \"overworld\"\n\n[templates]\ngoblin = \"Enemies\"\n", readFile(t, s.settings.GameFile()))
+	assert.Equal(t, settings.Names{Scenes: map[string]string{"boss 2": "overworld", "boss 10": "overworld"}, Templates: map[string]string{"goblin": "Enemies"}}, s.viewer.view().Names)
 
 	require.NoError(t, s.PutUnder(true, "goblin", ""))
-	assert.NotContains(t, readFile(t, editorFile.OnDisk(s.dir)), "templates")
+	assert.NotContains(t, readFile(t, s.settings.GameFile()), "templates")
 
 	// Another branch, for example.
-	path := editorFile.OnDisk(s.dir)
+	path := s.settings.GameFile()
 	writeFile(t, path, "[scenes]\nboss = \"cave\"\n")
 	s.waitFor(t, "the new names", func(v View) bool { return v.Names.Scenes["boss"] == "cave" })
 
 	writeFile(t, path, "[scenes]\nboss = ")
 	assert.Error(t, s.PutUnder(false, "boss", "castle"), "what the user has broken is not lost")
-	assert.Equal(t, "[scenes]\nboss = ", readFile(t, editorFile.OnDisk(s.dir)))
+	assert.Equal(t, "[scenes]\nboss = ", readFile(t, s.settings.GameFile()))
 }

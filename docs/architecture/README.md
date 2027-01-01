@@ -29,7 +29,7 @@ Read this page, and then only the pages that your task needs.
 ### The editor
 
 15. [The editor connection](15-editor-connection.md): the messages between the editor and a game, and the pictures that it sends. For `protocol` and `engine/editorlink`.
-16. [The session of the editor](16-editor-session.md): projects, starting and replacing games, the log, and settings. For `editor/session`.
+16. [The session of the editor](16-editor-session.md): projects, starting and replacing games, the log, and settings. For `editor/session` and `editor/settings`.
 17. [Documents, undo and uses in the editor](17-editor-documents.md): open files, edits, the history, the session's workbenches, and what is used where. For everything that changes or saves a scene or data.
 18. [The window of the editor](18-editor-window.md): windows, workbenches, panels, frames, commands, menus and shortcuts. The base of `editor/ui`, for any work there.
 19. [The project view, files and the finder](19-editor-project-view.md): the lists of scenes and entities, new things, files, and going somewhere. For finding and making things.
@@ -81,12 +81,13 @@ Read this page, and then only the pages that your task needs.
 | `packages/trajectory` | How something gets from one place to another, and the tool to draw that | `engine/script` |
 | `packages/view` | What the camera shows, what is at a place, and places from one entity to another | `engine/script` |
 | `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `paths`, `data`, `scene`, `lacks`, `filekind`, `modelfile`, `protocol` |
-| `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `paths`, `filekind`, `value`, `data`, `scene`, `lacks`, `filewatch`, `protocol`, `project` |
+| `editor/settings` | What the user has chosen in the editor, for all games or for one, and what the editor remembers | `paths`, `filekind`, `toml` |
+| `editor/session` | The editor without its window: runs the game, holds the scene and the data | `editor/settings`, `api`, `paths`, `filekind`, `value`, `data`, `scene`, `lacks`, `filewatch`, `protocol`, `project` |
 | `editor/player` | Plays a sound file in the editor, without the game | `paths`, `soundfile`, `oto` |
-| `editor/ui` | The editor's window | `editor/session`, `editor/player`, `api`, `paths`, `filekind`, `value`, `data`, `scene`, `protocol`, FluidUI, `purego` on a Mac |
-| `editor/editortest` | Tests of the editor: its real window, with a fake game | `editor/ui`, `editor/session`, `api`, `paths`, `filekind`, `value`, `data`, `scene`, `script`, `protocol`, FluidUI, testify |
-| `cmd/gomeng` | The program that people install: its commands and their texts | `paths`, `project`, `editor/session`, `editor/ui`, Cobra |
-| `cmd/profile` | Measures how much of the processor the editor takes, for `mise run profile` | `paths`, `editor/session`, `editor/ui` |
+| `editor/ui` | The editor's window | `editor/session`, `editor/settings`, `editor/player`, `api`, `paths`, `filekind`, `value`, `data`, `scene`, `protocol`, FluidUI, `purego` on a Mac |
+| `editor/editortest` | Tests of the editor: its real window, with a fake game | `editor/ui`, `editor/session`, `editor/settings`, `api`, `paths`, `filekind`, `value`, `data`, `scene`, `script`, `protocol`, FluidUI, testify |
+| `cmd/gomeng` | The program that people install: its commands and their texts | `paths`, `project`, `editor/session`, `editor/settings`, `editor/ui`, Cobra |
+| `cmd/profile` | Measures how much of the processor the editor takes, for `mise run profile` | `paths`, `editor/settings`, `editor/ui` |
 | `cmd/icons` | Writes `engine/icon/all.go` from the icons that FluidUI has, for `mise run icons` | Lucide in FluidUI |
 | `cmd/typedvalues` | Finds text where a value should have a type of its own, for `mise run lint` | `x/tools/go/analysis` |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |

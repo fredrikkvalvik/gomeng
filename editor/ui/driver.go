@@ -7,6 +7,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
@@ -15,7 +16,7 @@ import (
 // windows are real, but the pointer goes through them, and only Window.SetFocused says if one
 // has the focus.
 type Driver struct {
-	Folders session.Folders     // in place of those of the user
+	Folders settings.Folders    // in place of those of the user
 	Drive   func(*Window) error // does everything; after it, the editor closes
 	Frame   func()              // hears of each frame of a window
 

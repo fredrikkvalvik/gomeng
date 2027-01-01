@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"time"
 
@@ -69,42 +68,13 @@ func write(doc document) error {
 	f := doc.stored()
 	contents, err := doc.Encode()
 	if err == nil {
-		err = replaceFile(f.onDisk(), contents)
+		err = f.onDisk().Replace(contents)
 	}
 	if err != nil {
 		return fmt.Errorf("save %s: %w", f.path.Base(), err)
 	}
 	f.disk, f.saved, f.unsaved, f.problem = contents, contents, false, ""
 	return nil
-}
-
-// replaceFile writes a new file and then puts it in the place of the old one, so
-// that nobody ever finds half a file.
-func replaceFile(at paths.OnDisk, contents []byte) (err error) {
-	mode, path := os.FileMode(0o644), string(at)
-	if real, err := filepath.EvalSymlinks(path); err == nil {
-		path = real
-	}
-	if old, err := os.Stat(path); err == nil {
-		mode = old.Mode().Perm()
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	file, err := os.CreateTemp(filepath.Dir(path), ".new-*")
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if err != nil {
-			err = errors.Join(err, os.Remove(file.Name()))
-		}
-	}()
-	_, err = file.Write(contents)
-	if err := errors.Join(err, file.Chmod(mode), file.Sync(), file.Close()); err != nil {
-		return err
-	}
-	return os.Rename(file.Name(), path)
 }
 
 // documents returns everything that can be edited now. Call it with mu held.

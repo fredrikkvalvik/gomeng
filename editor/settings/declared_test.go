@@ -1,4 +1,4 @@
-package session
+package settings
 
 import (
 	"testing"
@@ -101,8 +101,8 @@ step-3d = 2
 		assert.Equal(t, Panel{View: LogView, Size: 17}, layout.Left)
 		assert.Equal(t, firstLayout.Right, layout.Right)
 		assert.Equal(t, Snapping{On: true, Step3D: 2}, s.Snapping())
-		assert.Equal(t, map[string]string{"boss.toml": "Level 2"}, s.names().Scenes)
-		assert.EqualValues(t, "scenes/boss.toml", s.lastScene())
+		assert.Equal(t, map[string]string{"boss.toml": "Level 2"}, s.Names().Scenes)
+		assert.EqualValues(t, "scenes/boss.toml", s.LastScene())
 
 		var texts []string
 		for _, p := range s.Problems() {
@@ -139,6 +139,6 @@ func TestSettingsOfEveryWorkbenchAreShown(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, `"Enemies"`, got.Value)
 
-	_, ok = chosenIn(SettingsOf("", "").All(), "open")
+	_, ok = chosenIn(Of("", "").All(), "open")
 	assert.False(t, ok, "outside of a game, there is no last scene")
 }

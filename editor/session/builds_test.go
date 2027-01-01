@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
@@ -49,7 +50,7 @@ func TestClearTheCache(t *testing.T) {
 	mine := put(buildsFolder.Join(buildOf(os.Getpid())).Join("game-1"), 1000)
 	left := put(buildsFolder.Join(buildOf(gone.Process.Pid)).Join("game-1"), 200)
 	other := put("pictures/hero.png", 30)
-	remembered := put(recentFile, 7)
+	remembered := put(settings.Folders{}.Remembered()[0], 7)
 	beside := cache.Dir.Folder().Join("go-build")
 	writeFile(t, beside, "")
 

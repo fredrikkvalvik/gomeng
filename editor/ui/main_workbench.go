@@ -6,6 +6,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
@@ -16,11 +17,11 @@ func (m *model) register() {
 	m.setSurface(surface{element: m.middleElement, view: m.middleView, list: treeID})
 
 	// The first three are there from the start: left, right and at the bottom.
-	m.addPanel(panelView{name: session.ProjectView, title: "Project", content: func(*fluidui.UI) fluidui.Element { return projectPane(m) }})
-	m.addPanel(panelView{name: session.InspectorView, title: "Inspector", content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.above(inspector(m.workbench)) }})
-	m.addPanel(panelView{name: session.PreviewView, title: "Preview", home: bottomPanel, content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.element(m.shownEntry.large) }})
-	m.addPanel(panelView{name: session.FilesView, title: "Files", controls: func() []fluidui.Element { return filesControls(m.browser) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(m.browser) }})
-	m.addPanel(panelView{name: session.LogView, title: "Log", home: bottomPanel, controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }})
+	m.addPanel(panelView{name: settings.ProjectView, title: "Project", content: func(*fluidui.UI) fluidui.Element { return projectPane(m) }})
+	m.addPanel(panelView{name: settings.InspectorView, title: "Inspector", content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.above(inspector(m.workbench)) }})
+	m.addPanel(panelView{name: settings.PreviewView, title: "Preview", home: bottomPanel, content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.element(m.shownEntry.large) }})
+	m.addPanel(panelView{name: settings.FilesView, title: "Files", controls: func() []fluidui.Element { return filesControls(m.browser) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(m.browser) }})
+	m.addPanel(panelView{name: settings.LogView, title: "Log", home: bottomPanel, controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }})
 	m.panels.also(fluidui.Computed(m.tables, func(tables []session.Table) (views []panelView) {
 		for _, t := range tables {
 			if t.Name != api.SettingsTable {
@@ -144,8 +145,8 @@ func (m *model) tableView(table api.TableName) panelView {
 }
 
 // viewOfTable returns the name of the view that shows a table in a panel.
-func viewOfTable(table api.TableName) session.ViewName {
-	return session.NewViewName(tableViews + string(table))
+func viewOfTable(table api.TableName) settings.ViewName {
+	return settings.NewViewName(tableViews + string(table))
 }
 
 // leaveTable is for when the panels have changed. What one showed of a table is not what the
@@ -157,7 +158,7 @@ func (m *model) leaveTable() {
 }
 
 // takeFromMiddle is for when the user puts something in a panel. It cannot be in both.
-func (m *model) takeFromMiddle(view session.ViewName) {
+func (m *model) takeFromMiddle(view settings.ViewName) {
 	if view == viewOfTable(m.middle.Get()) {
 		m.closeTable()
 	}

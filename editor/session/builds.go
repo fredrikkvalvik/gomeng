@@ -13,6 +13,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
@@ -22,7 +23,7 @@ type Cache struct{ Dir paths.OnDisk }
 // UserCache returns the cache in the user's cache directory.
 func UserCache() (Cache, error) {
 	dir, err := os.UserCacheDir()
-	return Cache{paths.NewOnDisk(dir).Join(userFolder)}, err
+	return Cache{paths.NewOnDisk(dir).Join(settings.UserFolder)}, err
 }
 
 const buildsFolder paths.OnDisk = "builds"
@@ -59,7 +60,7 @@ func (c Cache) Clear() (freed int64, err error) {
 // unused returns the paths of what no running editor needs.
 func (c Cache) unused() (all []paths.OnDisk, err error) {
 	// On Windows, what the editor remembers is in the same folder.
-	needed := []paths.OnDisk{c.builds(), c.Dir.Join(recentFile), c.Dir.Join(placeFile)}
+	needed := append(settings.Folders{State: c.Dir}.Remembered(), c.builds())
 	for _, dir := range []paths.OnDisk{c.Dir, c.builds()} {
 		entries, err := os.ReadDir(string(dir))
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {

@@ -1,12 +1,12 @@
-package session
+package settings
 
 import (
+	"encoding/gob"
 	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -17,9 +17,10 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/toml"
 )
 
+// UserFolder is what the editor's folders are called in those of the user.
+const UserFolder paths.OnDisk = "gomeng"
+
 const (
-	// userFolder is what the editor's folders are called in those of the user.
-	userFolder paths.OnDisk = "gomeng"
 	// configFile has what the user has chosen for every game. People write it by hand.
 	configFile paths.OnDisk = "config.toml"
 	// recentFile and placeFile have what the editor remembers.
@@ -53,7 +54,7 @@ func foldersOn(system string, env func(string) string) (f Folders, old paths.OnD
 		if !settings.IsSet() || !state.IsSet() {
 			return f, paths.Nowhere, errors.New("%AppData% or %LocalAppData% is not set")
 		}
-		f = Folders{settings.Join(userFolder), state.Join(userFolder)}
+		f = Folders{settings.Join(UserFolder), state.Join(UserFolder)}
 		return f, f.Settings, nil
 	}
 	home := paths.NewOnDisk(env("HOME"))
@@ -62,15 +63,15 @@ func foldersOn(system string, env func(string) string) (f Folders, old paths.OnD
 	}
 	folder := func(variable string, standard paths.OnDisk) paths.OnDisk {
 		if dir := env(variable); filepath.IsAbs(dir) { // others do not count, by the rules for these
-			return paths.NewOnDisk(dir).Join(userFolder)
+			return paths.NewOnDisk(dir).Join(UserFolder)
 		}
-		return home.Join(standard).Join(userFolder)
+		return home.Join(standard).Join(UserFolder)
 	}
 	const config, state, library paths.OnDisk = ".config", ".local/state", "Library/Application Support"
 	f = Folders{folder("XDG_CONFIG_HOME", config), folder("XDG_STATE_HOME", state)}
 	old = f.Settings
 	if system == "darwin" {
-		old = home.Join(library).Join(userFolder)
+		old = home.Join(library).Join(UserFolder)
 	}
 	return f, old, nil
 }
@@ -87,7 +88,7 @@ func (f Folders) takeOver(old paths.OnDisk) error {
 		problems = append(problems, f.KeepCodeCommand(command))
 	}
 	if place, err := os.ReadFile(string(old.Join(placeFile))); err == nil {
-		problems = append(problems, replaceFile(f.State.Join(placeFile), place))
+		problems = append(problems, f.State.Join(placeFile).Replace(place))
 	}
 	problems = append(problems, writeAs(recent, readAs[[]string](old.Join(recentFile))))
 	return errors.Join(problems...)
@@ -96,9 +97,18 @@ func (f Folders) takeOver(old paths.OnDisk) error {
 // ConfigFile returns the path of the user's own settings. The file need not be there.
 func (f Folders) ConfigFile() paths.OnDisk { return f.Settings.Join(configFile) }
 
+// MakeConfigFile makes the user's own settings if there are none, for somebody who wants to write
+// in them.
+func (f Folders) MakeConfigFile() error {
+	if _, err := os.Stat(string(f.ConfigFile())); !errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return f.ConfigFile().Replace([]byte("# Your settings for every game. To see all there are, run gomeng config\n\n"))
+}
+
 // SettingsOf returns the settings for the game in a directory, or outside of one if that is
 // paths.Nowhere.
-func (f Folders) SettingsOf(dir paths.OnDisk) Settings { return SettingsOf(f.ConfigFile(), dir) }
+func (f Folders) SettingsOf(dir paths.OnDisk) Settings { return Of(f.ConfigFile(), dir) }
 
 // CodeCommand returns the command that the user opens code with, or nothing.
 func (f Folders) CodeCommand() string { return ownSetting[string](f, codeSetting) }
@@ -134,9 +144,9 @@ func keepOwnSetting[T string | bool](f Folders, name string, to T) error {
 		return err
 	}
 	if text, err = setLine(text, name, to); err != nil {
-		return SettingProblem{f.ConfigFile(), err.Error()}
+		return Problem{f.ConfigFile(), err.Error()}
 	}
-	return replaceFile(f.ConfigFile(), text)
+	return f.ConfigFile().Replace(text)
 }
 
 // setLine changes the line of a setting that is in no table, or adds one, and keeps all the
@@ -178,31 +188,57 @@ func commentOf(line string) string {
 	return ""
 }
 
-// EditConfig returns a command that opens the user's own settings, and makes the file if
-// there is none. It takes the terminal's editor, by VISUAL or EDITOR in env, or else the
-// command that opens code.
-func (f Folders) EditConfig(env func(string) string) (*exec.Cmd, error) {
-	path := f.ConfigFile()
-	if _, err := os.Stat(string(path)); errors.Is(err, fs.ErrNotExist) {
-		err = replaceFile(path, []byte("# Your settings for every game. To see all there are, run gomeng config\n\n"))
-		if err != nil {
-			return nil, err
-		}
+// Remembered returns the files with what the editor remembers, if they are there or not.
+func (f Folders) Remembered() []paths.OnDisk {
+	return []paths.OnDisk{f.State.Join(recentFile), f.State.Join(placeFile)}
+}
+
+// RecentGames returns the directories of the last projects, the newest first.
+func (f Folders) RecentGames() []paths.OnDisk {
+	return readAs[[]paths.OnDisk](f.State.Join(recentFile))
+}
+
+// KeepRecentGames remembers them.
+func (f Folders) KeepRecentGames(dirs []paths.OnDisk) error {
+	var texts []string // what other versions of the editor have in this file
+	for _, dir := range dirs {
+		texts = append(texts, string(dir))
 	}
-	command := env("VISUAL")
-	if command == "" {
-		command = env("EDITOR")
+	return writeAs(f.State.Join(recentFile), texts)
+}
+
+// PlaceOfNewGames returns the directory that the last new game went in, or paths.Nowhere.
+func (f Folders) PlaceOfNewGames() paths.OnDisk {
+	place, _ := os.ReadFile(string(f.State.Join(placeFile))) // without the file, there is none
+	return paths.NewOnDisk(string(place))
+}
+
+// KeepPlaceOfNewGames remembers it.
+func (f Folders) KeepPlaceOfNewGames(parent paths.OnDisk) error {
+	return f.State.Join(placeFile).Replace([]byte(parent))
+}
+
+// readAs reads something that writeAs has written. What cannot be read is as if it had never
+// been there.
+func readAs[T any](path paths.OnDisk) (what T) {
+	file, err := os.Open(string(path))
+	if err == nil {
+		defer file.Close()
+		err = gob.NewDecoder(file).Decode(&what)
 	}
-	var words []string
-	var err error
-	if strings.TrimSpace(command) == "" {
-		words, err = codeCommand(f.CodeCommand(), f.Settings, CodeLine{File: path, Line: 1})
-	} else {
-		words, err = wordsOf(command)
-		words = append(words, string(path))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		slog.Warn("what the editor remembers not read", "file", path, "error", err)
 	}
+	return what
+}
+
+func writeAs[T any](path paths.OnDisk, what T) error {
+	if err := os.MkdirAll(string(path.Folder()), 0o755); err != nil {
+		return err
+	}
+	file, err := os.Create(string(path))
 	if err != nil {
-		return nil, fmt.Errorf("%w: set EDITOR to the name of your editor, or open the file yourself: %s", err, path)
+		return err
 	}
-	return exec.Command(words[0], words[1:]...), nil
+	return errors.Join(gob.NewEncoder(file).Encode(what), file.Close())
 }

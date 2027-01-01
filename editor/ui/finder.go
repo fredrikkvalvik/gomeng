@@ -13,6 +13,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
@@ -326,7 +327,7 @@ func (f *finder) everything() []found {
 		all = append(all, found{id: "file:" + string(file.Path), name: name, detail: string(file.Path.Folder()), mark: kindMark(api.RefKind{What: file.Kind}), do: func() {
 			m.browser.start(anyKind, filekind.NameOf(file.Path))
 			m.browser.search.Set(strings.TrimSuffix(name, path.Ext(name))) // or it could be far down in its folder
-			m.panels.reveal(session.FilesView)
+			m.panels.reveal(settings.FilesView)
 		}})
 	}
 	for _, a := range m.menuItems() {

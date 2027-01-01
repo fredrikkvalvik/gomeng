@@ -1,4 +1,4 @@
-package session
+package settings
 
 import (
 	"testing"
@@ -8,6 +8,10 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
+
+func foldersIn(dir paths.OnDisk) Folders {
+	return Folders{Settings: dir.Join("settings"), State: dir.Join("state")}
+}
 
 func TestFoldersOfTheUser(t *testing.T) {
 	home := paths.OnDisk(t.TempDir()) // a path that is absolute on this system
@@ -51,18 +55,17 @@ func TestTheFirstStartTakesOverWhatThereWas(t *testing.T) {
 			writeFile(t, old.Join("snapping"), "older")
 
 			require.NoError(t, f.takeOver(old))
-			w := NewWorkspace(f, FromSource, Output{})
-			assert.Equal(t, "ed {file}", w.CodeCommand())
-			assert.Equal(t, []paths.OnDisk{"/games/hop"}, w.Recent())
-			assert.Equal(t, old, w.NewGamesIn())
+			assert.Equal(t, "ed {file}", f.CodeCommand())
+			assert.Equal(t, []paths.OnDisk{"/games/hop"}, f.RecentGames())
+			assert.Equal(t, old, f.PlaceOfNewGames())
 			assert.NoFileExists(t, string(f.State.Join("snapping")))
 			assert.Equal(t, "ed {file}", readAs[string](old.Join("code-command")), "the old files stay")
 
 			require.NoError(t, f.KeepCodeCommand("vi"))
-			w.remember("/games/other")
+			require.NoError(t, f.KeepRecentGames([]paths.OnDisk{"/games/other", "/games/hop"}))
 			require.NoError(t, f.takeOver(old))
 			assert.Equal(t, "vi", f.CodeCommand(), "only the first time")
-			assert.Equal(t, []paths.OnDisk{"/games/other", "/games/hop"}, f.recent())
+			assert.Equal(t, []paths.OnDisk{"/games/other", "/games/hop"}, f.RecentGames())
 		})
 	}
 }
@@ -71,7 +74,7 @@ func TestTakingOverNothing(t *testing.T) {
 	f := foldersIn(paths.OnDisk(t.TempDir()))
 	require.NoError(t, f.takeOver(paths.OnDisk(t.TempDir()).Join("gone")))
 	assert.Empty(t, f.CodeCommand())
-	assert.Empty(t, f.recent())
+	assert.Empty(t, f.RecentGames())
 	assert.NoFileExists(t, string(f.ConfigFile()))
 }
 
@@ -111,28 +114,4 @@ func TestTheOtherSettingOfOnesOwnIsKeptToo(t *testing.T) {
 	assert.Contains(t, readFile(t, f.ConfigFile()), "update-unfocused = true\n")
 	require.NoError(t, f.KeepUpdateUnfocused(false))
 	assert.False(t, f.UpdateUnfocused())
-}
-
-func TestEditConfig(t *testing.T) {
-	f := foldersIn(paths.OnDisk(t.TempDir()))
-	env := map[string]string{}
-	get := func(name string) string { return env[name] }
-	file := string(f.ConfigFile())
-	_, err := f.EditConfig(get)
-	assert.ErrorContains(t, err, file, "without any editor, it says where the file is")
-	assert.FileExists(t, file)
-	assert.Empty(t, f.SettingsOf("").Problems(), "the new file is a good one")
-
-	require.NoError(t, f.KeepCodeCommand("ed -g {file}:{line}"))
-	command, err := f.EditConfig(get)
-	require.NoError(t, err)
-	assert.Equal(t, []string{"ed", "-g", file + ":1"}, command.Args)
-	env["EDITOR"] = "vi -R"
-	command, err = f.EditConfig(get)
-	require.NoError(t, err)
-	assert.Equal(t, []string{"vi", "-R", file}, command.Args)
-	env["VISUAL"] = "emacs"
-	command, err = f.EditConfig(get)
-	require.NoError(t, err)
-	assert.Equal(t, []string{"emacs", file}, command.Args)
 }

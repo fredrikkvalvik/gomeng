@@ -35,6 +35,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/editor/ui"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
@@ -97,7 +98,7 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 	// Outside the bubble, because removing it takes real time.
 	temp := func() paths.OnDisk { return paths.NewOnDisk(t.TempDir()) }
 	dir, cache := temp().Join(paths.NewOnDisk("game")), temp()
-	folders := session.Folders{Settings: temp(), State: temp()}
+	folders := settings.Folders{Settings: temp(), State: temp()}
 	project.writeTo(t, dir)
 	synctest.Test(t, func(t *testing.T) {
 		e := &Editor{t: t, system: system, began: time.Now()}

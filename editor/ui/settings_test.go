@@ -7,17 +7,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 func TestTheUsersOwnSettingsCountInEveryGame(t *testing.T) {
 	temp := func() paths.OnDisk { return paths.OnDisk(t.TempDir()) }
-	folders := session.Folders{Settings: temp(), State: temp()}
+	folders := settings.Folders{Settings: temp(), State: temp()}
 	m := NewWindow(Outside{Folders: folders}).m
-	assert.Equal(t, session.StartLayout, m.panels.first, "gomeng config shows these")
+	assert.Equal(t, settings.StartLayout, m.panels.first, "gomeng config shows these")
 	m.loadSettings(temp())
-	assert.Equal(t, session.StartLayout, m.panels.layout.Get())
+	assert.Equal(t, settings.StartLayout, m.panels.layout.Get())
 
 	require.NoError(t, os.WriteFile(string(folders.ConfigFile()), []byte("[panels.left]\nsize = 25\n[snapping]\nstep = 8\n"), 0o644))
 	m.loadSettings(temp())

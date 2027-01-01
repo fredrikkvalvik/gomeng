@@ -6,6 +6,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
@@ -25,7 +26,7 @@ func (noProject) Select(api.EntityID)                                           
 func (noProject) SetPlaying(bool)                                                             {}
 func (noProject) StandStill(bool)                                                             {}
 func (noProject) ShowPictures(protocol.Show)                                                  {}
-func (noProject) ShowOverlays(session.Overlays)                                               {}
+func (noProject) ShowOverlays(settings.Overlays)                                              {}
 func (noProject) ShowPreview(protocol.ShowPreview)                                            {}
 func (noProject) DrawThumbnail(paths.InGame, int)                                             {}
 func (noProject) Preview(scene.Edit)                                                          {}

@@ -48,3 +48,9 @@ Values are passed and code is moved. A border that needs many interfaces or call
 **Steps 1 and 2, 2027-01-01.** The duplicates of step 1 are joined, except where two only looked alike: waiting for the answer of a tool, of which there can be several at once, and what the scene and the preview paint around the picture.
 
 Every search uses `hasWords` in `editor/ui/words.go`. The entity list, the project list and the picker for an entity looked for the whole text before. The finder also found letters with others in between, such as `DayNight` for `dnt`; it no longer does, so that it works like the rest.
+
+**Step 3, 2027-01-01.** `editor/settings` has about 1,000 lines and does not know the session. It needed no interface and no callback. Opening `config.toml` stays in the session, with the other commands that open code, and so does finding the last game that is still there. The files and what `gomeng config` prints are the same.
+
+Better: the color picker, the panels and snapping do not use the session any more, the names and the format of the editor's files are known in one package, and its tests take half a second. Worse: what scenes are listed under and the overlays are now each in two files, and most of the window imports one more package.
+
+Of the last 100 commits in `editor/session`, 4 would have been in the settings only, 87 in the rest only, and 9 in both. A new setting still touches the window too. If steps 4 and 7 follow is for the owner to decide.
