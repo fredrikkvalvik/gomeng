@@ -265,6 +265,8 @@ func textField(m *workbench, r row, f *field, i int) fluidui.Element {
 				if m.tabbed {
 					selectAll(ui, elementID(event.ID))
 				}
+			case fluidui.Change:
+				m.goOn()
 			case fluidui.Commit:
 				ui.Blur() // so that the field shows what became of the edit
 			case fluidui.Blur:

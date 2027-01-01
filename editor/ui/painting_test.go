@@ -116,7 +116,9 @@ func TestPalettePicksATile(t *testing.T) {
 		e.Choose("Sheet", "None")
 		picked(1, 1, "Click a tile to paint with it")
 		e.Press("cmd+z")
+		before := e.Top("Tiles")
 		picked(22.5, 12.5, "Painting tile 6")
+		assert.Equal(t, before, e.Top("Tiles"), "the tiles stay where they are")
 		picked(21.5, 12.5, "Painting tile 6") // that is a gap
 		picked(33.5, 12.5, "Painting tile 6") // there is no tile
 		picked(0.5, 12.5, "Painting tile 4 (animated)")

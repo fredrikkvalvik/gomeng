@@ -3,6 +3,7 @@ package ui_test
 import (
 	"math"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -38,6 +39,39 @@ func TestArrowKeysMoveAnEntity(t *testing.T) {
 		})
 		e.Press("delete")
 		assert.NotContains(t, e.Game.Entities(), "Square")
+	})
+}
+
+func TestArrowKeysAreUndoneTogether(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			start := api.Vec2{X: 100, Y: 100}
+			e.Click(editortest.At(100, 100))
+			for range 3 {
+				e.Press("right")
+			}
+			e.Press("down")
+			e.Wait(2 * time.Second)
+			e.Press("right")
+			assert.Equal(t, api.Vec2{X: 104, Y: 101}, square.Place())
+			e.Press("cmd+z")
+			assert.Equal(t, api.Vec2{X: 103, Y: 101}, square.Place(), "it came later")
+			e.Press("cmd+z")
+			assert.Equal(t, start, square.Place())
+			e.Press("cmd+shift+z")
+			assert.Equal(t, api.Vec2{X: 103, Y: 101}, square.Place())
+
+			square.Field("Speed", func(speed *editortest.Field) {
+				was := speed.InGame()
+				speed.Click()
+				e.Press("up")
+				e.Press("up")
+				e.Press("escape")
+				e.Press("cmd+z")
+				assert.Equal(t, was, speed.InGame())
+				assert.Equal(t, api.Vec2{X: 103, Y: 101}, square.Place(), "another field is a step of its own")
+			})
+		})
 	})
 }
 

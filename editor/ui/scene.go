@@ -599,7 +599,7 @@ func (p *scenePanel) nudge(delta api.Vec2) {
 		}
 	}
 	if ok {
-		_ = p.m.edit(moveTo(state.ID, position)) // edit shows the error
+		p.m.session().Nudge(func() { _ = p.m.edit(moveTo(state.ID, position)) }) // edit shows the error
 	}
 }
 

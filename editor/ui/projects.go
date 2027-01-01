@@ -42,6 +42,7 @@ func (noProject) Touch(api.EntityID, []api.Vec2, func([]api.Vec3))              
 func (noProject) Add(session.New) (api.EntityID, error)                                       { return api.NoEntity, errNoProject }
 func (noProject) Duplicate(api.EntityID) (api.EntityID, error)                                { return api.NoEntity, errNoProject }
 func (noProject) Move(api.EntityID, scene.Destination) error                                  { return errNoProject }
+func (noProject) Nudge(do func())                                                             { do() }
 func (noProject) Undo() (session.Place, bool)                                                 { return session.Place{}, false }
 func (noProject) Redo() (session.Place, bool)                                                 { return session.Place{}, false }
 func (noProject) Save(bool) error                                                             { return errNoProject }

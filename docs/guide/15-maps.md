@@ -144,7 +144,7 @@ The eraser empties cells, and you can see through those. The arrow next to it, o
 
 Tiles that have something in common, such as being a wall or water, are in a **group**. You choose which groups there are, and scripts give them a meaning. A tile can be in several.
 
-While you have a tile to paint with, `Groups` shows the ones it is in. Type others there, with commas between them, to change that. A group that is new gets an entry in the table **tilegroups**, under **Data** in the project. There you can also rename it, and all sheets and scripts that use it follow.
+While you have a tile to paint with, `Groups` below the tiles shows the ones it is in. Type others there, with commas between them, to change that. A group that is new gets an entry in the table **tilegroups**, under **Data** in the project. There you can also rename it, and all sheets and scripts that use it follow.
 
 Which tiles are in a group is up to the sheet, so the change counts for every map that uses it. In `data/sheets.toml`, it looks like this:
 

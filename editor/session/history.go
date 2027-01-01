@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
@@ -30,6 +31,7 @@ type step struct {
 	do, undo []documentEdit
 	about    []api.DataID // see partsIn
 	made     int          // goes up with every step; 0 for one that is only just being made
+	nudged   nudge        // if it is a small change out of several that are undone together
 	at       Place        // where the user did it, if that is not what the edits are about
 	// restarts means that the running scripts can still have what is gone now, so the
 	// game starts over with the scene. It also does after a change to its settings.
@@ -37,6 +39,76 @@ type step struct {
 	// outdated means that a template has changed since, so the edits can have values of the
 	// old one.
 	outdated bool
+}
+
+// nudge says which small changes belong together. The zero value is for steps that are no nudge.
+type nudge struct {
+	first int       // made of the first one
+	last  time.Time // when this one was
+}
+
+// nudgesWithin is how soon a nudge has to follow another one to belong to it.
+const nudgesWithin = time.Second
+
+// Nudge is for a small change that the user often makes several times after each other, such as
+// with an arrow key. If do changes the same field as the nudge just before it, they are undone
+// together.
+func (w *Workbench) Nudge(do func()) {
+	s := w.s
+	s.mu.Lock()
+	before := s.lastStep
+	s.mu.Unlock()
+	do()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := len(s.past)
+	if n == 0 || s.past[n-1].made <= before {
+		return // it changed nothing
+	}
+	st := s.past[n-1]
+	st.nudged = nudge{first: st.made, last: time.Now()}
+	if n == 1 {
+		return
+	}
+	previous := s.past[n-2]
+	if previous.nudged.first > 0 && st.nudged.last.Sub(previous.nudged.last) <= nudgesWithin && sameField(previous, st) {
+		st.nudged.first = previous.nudged.first
+	}
+}
+
+// sameField says if two steps do nothing but set the same field.
+func sameField(a, b *step) bool {
+	field, ok := fieldOf(a)
+	other, also := fieldOf(b)
+	return ok && also && field == other
+}
+
+// fieldSet is a field that a step sets, in an entity or an entry.
+type fieldSet struct {
+	doc       document
+	entity    api.EntityID
+	component int
+	key       api.EntryKey
+	field     api.FieldName
+	item      int // of the numbers of a vector, if only that changes
+}
+
+// fieldOf returns the only field that a step sets, if that is all it does.
+func fieldOf(st *step) (f fieldSet, ok bool) {
+	if len(st.do) != 1 {
+		return f, false
+	}
+	switch made := st.do[0].(type) {
+	case sceneEdit:
+		if set, ok := made.edit.(scene.SetField); ok {
+			return fieldSet{doc: made.document(), entity: set.Entity, component: set.Component, field: set.Field, item: set.Item}, true
+		}
+	case tableEdit:
+		if set, ok := made.edit.(data.SetField); ok {
+			return fieldSet{doc: made.document(), key: set.Key, field: set.Field}, true
+		}
+	}
+	return f, false
 }
 
 // edits returns what does the step, or undoes it.
@@ -179,9 +251,26 @@ func (w *Workbench) Redo() (at Place, ok bool) {
 	return at, ok
 }
 
-// travel takes the last step of from that the workbench can take, and moves it to to. Call it
-// with mu held.
+// travel takes the last step of from that the workbench can take, with the nudges that belong
+// to it, and moves them to to. Call it with mu held.
 func (w *Workbench) travel(from, to *[]*step, undoing bool) (at Place, ok bool) {
+	next := func() int {
+		if i := w.last(*from, undoing); i >= 0 {
+			return (*from)[i].nudged.first
+		}
+		return 0
+	}
+	for nudges := next(); ; {
+		left := len(*from)
+		at, ok = w.travelOne(from, to, undoing)
+		if nudges == 0 || len(*from) == left || next() != nudges {
+			return at, ok
+		}
+	}
+}
+
+// travelOne is travel for a single step.
+func (w *Workbench) travelOne(from, to *[]*step, undoing bool) (at Place, ok bool) {
 	s := w.s
 	last := w.last(*from, undoing)
 	if last < 0 {

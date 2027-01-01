@@ -382,7 +382,7 @@ func (f *field) commitText(i int) bool {
 		return true         // the text may be rounded, so it must not replace the value
 	}
 	if err != nil {
-		f.model.report(err)
+		f.model.reportTyped(err)
 		return false
 	}
 	return f.put(v, i) == nil // it shows the error

@@ -29,6 +29,7 @@ type controls interface {
 	Touch(entity api.EntityID, at []api.Vec2, touched func(places []api.Vec3))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
+	Nudge(do func())
 	Follow(entity api.EntityID, component int, field api.FieldName) error
 	FollowAll(entity api.EntityID) error
 	Unlink(entity api.EntityID) error

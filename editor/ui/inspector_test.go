@@ -207,6 +207,27 @@ func TestArrowKeysChangeNumbers(t *testing.T) {
 	})
 }
 
+func TestAWrongTextIsForgottenWhenTheUserGoesOn(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			wrong := func() bool { return e.Sees("Speed must be a number") }
+			square.Field("Speed", func(speed *editortest.Field) {
+				speed.Click()
+				e.Type("abc")
+				e.Press("tab")
+				assert.True(t, wrong(), "leaving the field shows it")
+				speed.Click()
+				assert.False(t, wrong())
+				e.Type("abc")
+				e.Press("enter")
+				assert.True(t, wrong())
+				speed.Click()
+				assert.False(t, wrong())
+			})
+		})
+	})
+}
+
 func TestArrowKeysAtTheLimits(t *testing.T) {
 	for _, test := range []struct {
 		field, from, keys string

@@ -308,7 +308,6 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - Held keys repeat after 400 ms and then 30 times a second, whatever the OS is set to. That is set in FluidUI (`internal/fluidui/stage/timing.go`, also in the 3.3.0 nightly of 2026-12-26).
 - Wails 3.2.0 shows only a piece of the caret in our text fields, and a held Backspace removes a character every 450 ms. `go.work` replaces it with the tag `v3.2.1-gomeng.1` of [a fork](https://github.com/fredrikkvalvik/wails), which is 3.2.0 with a fix for each. Who installs with `go install` still has both faults. The fixes are on the branches `fix/fluidui-held-backspace` and `fix/fluidui-small-input-caret`, for pull requests. Remove `go.work` and `go.work.sum` with the first release that has them.
 - A double click in a text field selects all of it; in a native field it selects a word. That is FluidUI too. The keyboard shortcuts for moving, selecting, deleting and undoing work like native ones.
-- Each press of an arrow key in the scene panel is an undo step of its own.
 - Showing and hiding the game's window, the scene panel, and that this and the previews stand still without the focus are tried on macOS only.
 - Undo in one window waits when its newest step also changed something that another window has. Close that window first.
 - Which windows were open is not remembered, and neither are the panels in the window of an entry whose type has no workbench.
@@ -328,8 +327,6 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - When another program deletes the file of the open scene, the editor does not say so, and saves it again only after an edit.
 - A sheet whose frames are single pixels makes the sheet editor slow, because it looks through all of them for the one under the pointer.
 - Emptying one of the numbers of a vector in a form takes the whole vector out of the file.
-- After a text that does not fit, such as `abc` for a number, the message stays until the next edit or until the user leaves another field.
-- Picking a tile moves the palette down, because the row with the groups of the tile appears above it.
 - A new entity is at 0, 0, which can be out of sight, and shows nothing until it gets a component.
 - The menu for adding a component has those for 3D in games that are only 2D.
 - Not tried, only read in the code: undoing an edit to a stored value that did not fit its type loses that value, and undoing paint in a map with rows of different lengths leaves zeros at their ends.

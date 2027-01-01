@@ -24,6 +24,7 @@ type work interface {
 	UseTool(at session.ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string))
 	EditData(at session.Place, edits ...data.Edit) error
 	AddPart(owner api.DataID, path api.FieldPath) (key api.EntryKey, err error)
+	Nudge(do func())
 	Undo() (at session.Place, ok bool)
 	Redo() (at session.Place, ok bool)
 	Uses() ([]session.Use, error)
@@ -63,6 +64,7 @@ type workbench struct {
 	noGame  fluidui.Ref[string]       // why there is no game, unless the window says that elsewhere
 
 	// The text field with the focus, for the UI thread only.
+	mistyped    bool // the mistake is about a text from before, see goOn
 	active      *field
 	activeInput int
 	inField     atomic.Bool     // active is set; for other threads
@@ -232,6 +234,7 @@ func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Ele
 			if event.Type != fluidui.Focus {
 				return
 			}
+			m.goOn()
 			id := elementID(event.ID)
 			m.colors.focusWent(id)
 			m.sectionOfFocus(id)
@@ -324,7 +327,7 @@ func (m *workbench) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifie
 			selectAll(ui, id)
 			ui.TextInput(text)
 			selectAll(ui, id)
-			f.commitText(i)
+			m.session().Nudge(func() { f.commitText(i) })
 			return true
 		}
 		return false
@@ -472,6 +475,23 @@ func (m *workbench) typingInCell() bool {
 // asking says if a dialog waits for an answer.
 func (m *workbench) asking() bool {
 	return slices.ContainsFunc(m.dialogs, func(open fluidui.Ref[bool]) bool { return open.Get() })
+}
+
+// reportTyped is report for a text that does not fit. The field has the old value again, so
+// the error stays only until the user goes on, see goOn.
+func (m *workbench) reportTyped(err error) {
+	m.report(err)
+	if ui := m.ui.Load(); ui != nil {
+		ui.Post(func() { m.mistyped = m.mistake.Get() == err.Error() }) // the click that left the field is over then
+	}
+}
+
+// goOn clears what is wrong with a text that the user typed before.
+func (m *workbench) goOn() {
+	if m.mistyped {
+		m.mistyped = false
+		m.report(nil)
+	}
 }
 
 // report shows an error, or clears the last one.

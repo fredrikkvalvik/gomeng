@@ -8,7 +8,7 @@ The middle of the editor shows the running game. You can work in it while the ga
 
 - Click an image to select its entity. If several are on top of each other, you get the one in front. Click an empty place to select nothing.
 - Drag it to move it. The whole drag is one step for undo, and Escape takes you back to before it.
-- The arrow keys move the selected entity by 1 pixel on the screen, or by 10 if you hold Shift.
+- The arrow keys move the selected entity by 1 pixel on the screen, or by 10 if you hold Shift. Presses that quickly follow each other are one step for undo.
 - For a map, see [Painting](15-maps.md#painting).
 - The small handles around the selected entity change its size. A corner keeps the proportions, and a handle in the middle of a side changes one direction.
 - Drag the round handle above the entity to turn it around its position. How far away the pointer is decides where it stops, see "Stopping at steps" below.
@@ -98,7 +98,7 @@ The marks on the circle that you are in show where it stops.
 - Press Escape to cancel an edit.
 - Drag a number to the left or right to change it. The scene, or the preview of an entry, follows while you drag. The whole drag is one step for undo, and Escape puts the old number back. Large numbers change faster than small ones.
 - Click a number to type another one.
-- Tab goes to the next value. The up and down arrow keys change a number by 1, or by 10 if you hold Shift. If a number can only be from 0 to 1, for example, the steps are 0.1 and 1.
+- Tab goes to the next value. The up and down arrow keys change a number by 1, or by 10 if you hold Shift. If a number can only be from 0 to 1, for example, the steps are 0.1 and 1. Here too, presses that quickly follow each other are one step for undo.
 - Click a header, such as **Transform**, to give that component [the handles](#the-scene) in the scene. Click it again to fold what is below it.
 - A script's field gets a menu if it [points at an entry](19-data.md#pointing-at-another-entry) of the game's data, or is [a choice between a few words](20-inside-an-entry.md#a-choice-between-a-few-words).
 

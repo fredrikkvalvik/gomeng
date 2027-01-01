@@ -380,6 +380,12 @@ func (s *Scope) Description(target any) string {
 	return s.find(target).at.Description
 }
 
+// Top returns how far down in the window a target begins, in points.
+func (s *Scope) Top(target any) float64 {
+	s.e.t.Helper()
+	return s.find(target).at.Bounds.Y
+}
+
 // IsDisabled says if the user cannot use a control now.
 func (s *Scope) IsDisabled(target any) bool {
 	s.e.t.Helper()

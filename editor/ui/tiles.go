@@ -102,11 +102,12 @@ func (f *entityForm) tilemap(i int, c protocol.ComponentState) {
 		}
 		f.add(i, m.components.Fields(c.Type), field.Name, field.Value)
 	}
-	if b := m.panel.brush; b != nil && b.component == i && b.tile > 0 && tiles.Sheet.IsSet() {
-		f.form.add(m.groupsRow(key, tiles.Sheet, b.tile))
-	}
 	if !f.form.folded && !m.readOnly && m.link == nil {
 		f.form.rows = append(f.form.rows, row{kind: paletteRow, key: key + "/palette", entity: entity, component: i})
+	}
+	// Below the tiles, which must stay under the pointer when one is picked.
+	if b := m.panel.brush; b != nil && b.component == i && b.tile > 0 && tiles.Sheet.IsSet() {
+		f.form.add(m.groupsRow(key, tiles.Sheet, b.tile))
 	}
 }
 
