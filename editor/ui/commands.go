@@ -10,6 +10,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -21,31 +22,33 @@ import (
 // command is something the user can do. It is registered once, for the kind of thing that it is
 // about. Menus, shortcuts and buttons come from that.
 type command struct {
-	id, label string                // the ID stays the same
-	labelOf   func(of thing) string // in place of the label, if it depends on the thing
-	menu      menuName              // of the menu bar, for one that is about the whole window
-	keys      shortcut
-	do        func(of thing)
-	named     func(of thing, name string) error // see takes
-	can       func(of thing) error              // says why it cannot be done now; nil if it always can
-	is        func() bool                       // for one that turns something on or off: if it is on
-	apart     bool                              // a line comes before it in menus
-	stays     bool                              // Undo does not take it back, so it asks for something first
+	id      commandID
+	label   string
+	labelOf func(of thing) string // in place of the label, if it depends on the thing
+	menu    menuName              // of the menu bar, for one that is about the whole window
+	keys    shortcut
+	do      func(of thing)
+	named   func(of thing, name string) error // see takes
+	can     func(of thing) error              // says why it cannot be done now; nil if it always can
+	is      func() bool                       // for one that turns something on or off: if it is on
+	apart   bool                              // a line comes before it in menus
+	stays   bool                              // Undo does not take it back, so it asks for something first
 }
 
 // verb is what can be done to many kinds of things.
 type verb struct {
-	id, label string
-	keys      shortcut
+	id    commandID
+	label string
+	keys  shortcut
 }
 
 var (
-	addVerb       = verb{"add", "Add", mainKey(fluidui.KeyN)}
-	duplicateVerb = verb{"duplicate", "Duplicate", mainKey(fluidui.KeyD)}
-	deleteVerb    = verb{"delete", "Delete", plainKey(fluidui.KeyBackspace)}
-	renameVerb    = verb{"rename", "Rename", mainKey("r")}
-	moveUpVerb    = verb{id: "move-up", label: "Move Up"}
-	moveDownVerb  = verb{id: "move-down", label: "Move Down"}
+	addVerb       = verb{addCommand, "Add", mainKey(fluidui.KeyN)}
+	duplicateVerb = verb{duplicateCommand, "Duplicate", mainKey(fluidui.KeyD)}
+	deleteVerb    = verb{deleteCommand, "Delete", plainKey(fluidui.KeyBackspace)}
+	renameVerb    = verb{renameCommand, "Rename", mainKey("r")}
+	moveUpVerb    = verb{id: moveUpCommand, label: "Move Up"}
+	moveDownVerb  = verb{id: moveDownCommand, label: "Move Down"}
 )
 
 // as gives a verb the name that it has for one kind of thing.
@@ -123,16 +126,10 @@ type thingMenu struct {
 // editCommands are the same for every workbench. What they take back is not.
 func editCommands(m *workbench) []command {
 	return []command{
-		{id: "undo", label: "Undo", keys: mainKey(fluidui.KeyZ), do: just(func() { m.travel(fluidui.EditUndo, m.session().Undo) })},
-		{id: "redo", label: "Redo", keys: mainKey(fluidui.KeyZ).withShift(), do: just(func() { m.travel(fluidui.EditRedo, m.session().Redo) })},
+		{id: undoCommand, label: "Undo", keys: mainKey(fluidui.KeyZ), do: just(func() { m.travel(fluidui.EditUndo, m.session().Undo) })},
+		{id: redoCommand, label: "Redo", keys: mainKey(fluidui.KeyZ).withShift(), do: just(func() { m.travel(fluidui.EditRedo, m.session().Redo) })},
 	}
 }
-
-// addChildID is the command that adds an entity below another.
-const addChildID = "add-child"
-
-// goToID is the command that shows what a row refers to.
-const goToID = "go"
 
 // fitKeys are those of the command for how a view was at first.
 var fitKeys = mainKey("0")
@@ -140,9 +137,9 @@ var fitKeys = mainKey("0")
 // viewCommands are for the view that the user looks at: that of the surface, or the preview.
 func viewCommands(m *workbench) []command {
 	return []command{
-		{id: "show-selection", label: "Show the Selection (F)", do: just(m.inView(func(v *viewControls) { v.of.showSelected() }))},
-		{id: "show-all", label: "Show Everything (Shift+F)", do: just(m.inView(func(v *viewControls) { v.of.showAll() }))},
-		{id: "center", label: "Fit in the Window", keys: fitKeys, do: just(m.inView((*viewControls).back))},
+		{id: showSelectionCommand, label: "Show the Selection (F)", do: just(m.inView(func(v *viewControls) { v.of.showSelected() }))},
+		{id: showAllCommand, label: "Show Everything (Shift+F)", do: just(m.inView(func(v *viewControls) { v.of.showAll() }))},
+		{id: centerCommand, label: "Fit in the Window", keys: fitKeys, do: just(m.inView((*viewControls).back))},
 	}
 }
 
@@ -160,9 +157,9 @@ func (m *workbench) rowCommands() {
 	m.commands.on(aRow, of(deleteVerb)...)
 	references := of(deleteVerb.as("Take off the List")) // the entry stays
 	references[0].apart = true
-	m.commands.on(aReference, command{id: goToID, label: "Go to It", can: isRow, do: func(of thing) { m.follow(of.at) }})
+	m.commands.on(aReference, command{id: goToCommand, label: "Go to It", can: isRow, do: func(of thing) { m.follow(of.at) }})
 	m.commands.on(aReference, references...)
-	m.commands.on(aField, command{id: "clear", label: "Clear", can: hasValue, do: func(of thing) { of.field.clear() }})
+	m.commands.on(aField, command{id: clearCommand, label: "Clear", can: hasValue, do: func(of thing) { of.field.clear() }})
 }
 
 // menuItemsIn returns what a menu of the menu bar has.
@@ -172,7 +169,7 @@ func (m *workbench) menuItemsIn(name menuName) (items []command) {
 			items = append(items, c)
 		}
 	}
-	before := map[string]bool{}
+	before := map[commandID]bool{}
 	for _, menu := range m.thingMenus {
 		for _, c := range m.commands.about(menu.of) {
 			if menu.name == name && !before[c.id] {
@@ -318,7 +315,7 @@ func (c command) labelFor(of thing) string {
 }
 
 // find returns the command with an ID for a thing.
-func (m *workbench) find(id string, of thing) (command, bool) {
+func (m *workbench) find(id commandID, of thing) (command, bool) {
 	all := m.commands.about(of.kind)
 	i := slices.IndexFunc(all, func(c command) bool { return c.id == id })
 	if i < 0 {
@@ -329,7 +326,7 @@ func (m *workbench) find(id string, of thing) (command, bool) {
 
 // inFocus returns what a list or surface with the focus is about, or false if none has it.
 func (m *workbench) inFocus() (thing, bool) {
-	focused := m.ui.Load().Focused()
+	focused := focusedIn(m.ui.Load())
 	if g := m.gridWith(focused); g != nil {
 		return g.about(g.entry.Get()), true
 	}
@@ -345,7 +342,7 @@ func (m *workbench) inQuestion() thing {
 }
 
 // gridWith returns the grid whose rows have an ID, or nil.
-func (m *workbench) gridWith(rowsID string) *entryGrid {
+func (m *workbench) gridWith(rowsID elementID) *entryGrid {
 	for _, g := range m.grids() {
 		if g.rowsID() == rowsID {
 			return g
@@ -383,9 +380,9 @@ func (m *workbench) pressed(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 
 // commandMenu puts the menu for a right click around an element. at returns what is at a point
 // in the window.
-func (m *workbench) commandMenu(id string, element fluidui.Element, at func(x, y float64) thing) fluidui.Element {
+func (m *workbench) commandMenu(id elementID, element fluidui.Element, at func(x, y float64) thing) fluidui.Element {
 	var of thing
-	menu := fluidui.NewContextMenu(fluidui.ContextMenuProps{OnAction: func(id string) { m.act(id, of) }}, element).ID(id).Grow(1)
+	menu := fluidui.NewContextMenu(fluidui.ContextMenuProps{OnAction: func(id string) { m.act(commandID(id), of) }}, element).ID(string(id)).Grow(1)
 	menu.Widget.OptionsAt = func(x, y float64) []fluidui.SelectOption {
 		of = at(x, y)
 		options := m.optionsOf(of)
@@ -404,13 +401,13 @@ func (m *workbench) optionsOf(of thing) (options []fluidui.SelectOption) {
 		if c.apart {
 			options = append(options, fluidui.SelectOption{Kind: fluidui.MenuSeparator})
 		}
-		options = append(options, fluidui.SelectOption{Value: c.id, Label: c.labelFor(of), Shortcut: m.nameOf(c.keys), Disabled: c.check(of) != nil})
+		options = append(options, fluidui.SelectOption{Value: string(c.id), Label: c.labelFor(of), Shortcut: m.nameOf(c.keys), Disabled: c.check(of) != nil})
 	}
 	return options
 }
 
 // act does the command with an ID to a thing, for menus and buttons.
-func (m *workbench) act(id string, of thing) {
+func (m *workbench) act(id commandID, of thing) {
 	if c, ok := m.find(id, of); ok {
 		m.perform(c, of)
 	}
@@ -418,8 +415,8 @@ func (m *workbench) act(id string, of thing) {
 
 // buttonsFor returns what makes the buttons above a list. They are about the row that is
 // selected there, and grey while their command cannot be done.
-func buttonsFor[T, K any](m *workbench, list fluidui.Ref[T], selected fluidui.Ref[K], about func(key K) thing) func(id, icon, name, command string) fluidui.Element {
-	return func(id, icon, name, command string) fluidui.Element {
+func buttonsFor[T, K any](m *workbench, list fluidui.Ref[T], selected fluidui.Ref[K], about func(key K) thing) func(id elementID, icon lucide.Icon, name string, command commandID) fluidui.Element {
+	return func(id elementID, icon lucide.Icon, name string, command commandID) fluidui.Element {
 		return iconButton(id, icon, name, func() { m.act(command, about(selected.Get())) }).
 			BindEnabled(fluidui.Computed2(list, selected, func(_ T, key K) bool {
 				of := about(key)
@@ -723,14 +720,22 @@ func (m *model) leave() {
 
 // dialogs are the questions the window can ask.
 func dialogs(m *model) []fluidui.Element {
-	question := func(id, title, text string, open *fluidui.Property[bool], answers ...fluidui.Element) fluidui.Element {
-		cancel := fluidui.Button("Cancel").ID(id + "-cancel").Variant(fluidui.Outline).CloseTarget(id)
+	const (
+		leavingID  elementID = "leaving"
+		conflictID elementID = "conflict"
+		renamingID elementID = "renaming"
+		copyingID  elementID = "copying"
+		clearingID elementID = "clearing"
+	)
+	question := func(id elementID, title, text string, open *fluidui.Property[bool], answers ...fluidui.Element) fluidui.Element {
+		dialogID, cancelID := string(id), string(id+"-cancel")
+		cancel := fluidui.Button("Cancel").ID(cancelID).Variant(fluidui.Outline).CloseTarget(dialogID)
 		row := []fluidui.Element{cancel}
 		for _, answer := range answers {
-			row = append(row, answer.CloseTarget(id))
+			row = append(row, answer.CloseTarget(dialogID))
 		}
 		return fluidui.AlertDialog(fluidui.FlexRow(row...).Gap(2 * space).Justify(fluidui.JustifyEnd)).
-			ID(id).Title(title).Description(text).CancelID(id + "-cancel").BindOpen(open)
+			ID(dialogID).Title(title).Description(text).CancelID(cancelID).BindOpen(open)
 	}
 	return []fluidui.Element{
 		exportDialog(m),
@@ -738,29 +743,29 @@ func dialogs(m *model) []fluidui.Element {
 		settingsDialog(m),
 		finderDialog(m),
 		componentPickerDialog(m),
-		question("leaving", "Save your edits?", "Some of them are not saved yet, and would be lost.", m.leaving,
-			fluidui.Button("Don't save").ID("leaving-discard").Variant(fluidui.Destructive).OnClick(m.goOn),
-			fluidui.Button("Save").ID("leaving-save").OnClick(func() {
+		question(leavingID, "Save your edits?", "Some of them are not saved yet, and would be lost.", m.leaving,
+			fluidui.Button("Don't save").ID(string(leavingID+"-discard")).Variant(fluidui.Destructive).OnClick(m.goOn),
+			fluidui.Button("Save").ID(string(leavingID+"-save")).OnClick(func() {
 				if m.save() {
 					m.goOn()
 				} else {
 					m.goesOn = m.conflict.Get()
 				}
 			})),
-		question("conflict", "Files have changed on disk", "Something else has changed what you have edited too. Loading a file ends your edits to it. Edits to other files stay.", m.conflict,
-			fluidui.Button("Load from disk").ID("conflict-load").Variant(fluidui.Destructive).OnClick(func() { m.report(m.session().Revert()) }),
-			fluidui.Button("Keep my edits").ID("conflict-replace").OnClick(func() {
+		question(conflictID, "Files have changed on disk", "Something else has changed what you have edited too. Loading a file ends your edits to it. Edits to other files stay.", m.conflict,
+			fluidui.Button("Load from disk").ID(string(conflictID+"-load")).Variant(fluidui.Destructive).OnClick(func() { m.report(m.session().Revert()) }),
+			fluidui.Button("Keep my edits").ID(string(conflictID+"-replace")).OnClick(func() {
 				err := m.session().Save(true)
 				if m.report(err); err == nil && m.goesOn {
 					m.goOn()
 				}
 			})),
-		question("renaming", "Rename everywhere?", "", m.renaming,
-			fluidui.Button("Rename").ID("renaming-go").OnClick(m.goOn)).BindDescription(m.question),
-		question("copying", "Copy what belongs to it too?", "", m.copying,
-			fluidui.Button("Share").ID("copying-share").Variant(fluidui.Outline).OnClick(func() { m.share() }),
-			fluidui.Button("Copy too").ID("copying-go").OnClick(m.goOn)).BindDescription(m.question),
-		question("clearing", "Clear the build cache?", "", m.clearing,
-			fluidui.Button("Clear").ID("clearing-go").Variant(fluidui.Destructive).OnClick(m.goOn)).BindDescription(m.question),
+		question(renamingID, "Rename everywhere?", "", m.renaming,
+			fluidui.Button("Rename").ID(string(renamingID+"-go")).OnClick(m.goOn)).BindDescription(m.question),
+		question(copyingID, "Copy what belongs to it too?", "", m.copying,
+			fluidui.Button("Share").ID(string(copyingID+"-share")).Variant(fluidui.Outline).OnClick(func() { m.share() }),
+			fluidui.Button("Copy too").ID(string(copyingID+"-go")).OnClick(m.goOn)).BindDescription(m.question),
+		question(clearingID, "Clear the build cache?", "", m.clearing,
+			fluidui.Button("Clear").ID(string(clearingID+"-go")).Variant(fluidui.Destructive).OnClick(m.goOn)).BindDescription(m.question),
 	}
 }

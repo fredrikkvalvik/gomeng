@@ -91,8 +91,8 @@ type addableCard struct {
 	found bool
 }
 
-func (c addableCard) id() string {
-	return componentPickerID + "/" + string(c.component) + "/" + string(c.script)
+func (c addableCard) id() elementID {
+	return componentPickerID + "/" + elementID(c.component) + "/" + elementID(c.script)
 }
 
 // addableCards returns what has all words of a search in its name, its group or its comment. A
@@ -117,7 +117,7 @@ func addableCards(all []addable, search string) []addableCard {
 
 // highlighted returns the card that the keys have gone to. If they have not, or if it is gone,
 // that is the first one that a search has found, or an empty one.
-func highlighted(cards []addableCard, id string) addableCard {
+func highlighted(cards []addableCard, id elementID) addableCard {
 	if at := indexOfCard(cards, id); at >= 0 {
 		return cards[at]
 	}
@@ -127,7 +127,7 @@ func highlighted(cards []addableCard, id string) addableCard {
 	return addableCard{}
 }
 
-func indexOfCard(cards []addableCard, id string) int {
+func indexOfCard(cards []addableCard, id elementID) int {
 	return slices.IndexFunc(cards, func(c addableCard) bool { return c.id() == id })
 }
 
@@ -135,10 +135,10 @@ func indexOfCard(cards []addableCard, id string) int {
 type componentPicker struct {
 	m      *model
 	open   *fluidui.Property[bool]
-	opener *fluidui.Property[string] // the key of the addRow that has opened it
+	opener *fluidui.Property[elementID] // the key of the addRow that has opened it
 	search *fluidui.Property[string]
-	filter *fluidui.Property[string] // the group that the user has chosen
-	chosen *fluidui.Property[string] // the ID of the card that the keys have gone to
+	filter *fluidui.Property[string]    // the group that the user has chosen
+	chosen *fluidui.Property[elementID] // the card that the keys have gone to
 
 	group   fluidui.Ref[string]        // the filter, or allGroups if there is no such group now
 	shown   fluidui.Ref[[]addableCard] // what there is to choose from
@@ -146,14 +146,14 @@ type componentPicker struct {
 }
 
 const (
-	componentPickerID = "component-picker"
-	componentSearchID = componentPickerID + "/search"
+	componentPickerID elementID = "component-picker"
+	componentSearchID           = componentPickerID + "/search"
 )
 
 func newComponentPicker(m *model) *componentPicker {
 	p := &componentPicker{
-		m: m, open: fluidui.NewProperty(false), opener: fluidui.NewProperty(""),
-		search: fluidui.NewProperty(""), filter: fluidui.NewProperty(allGroups), chosen: fluidui.NewProperty(""),
+		m: m, open: fluidui.NewProperty(false), opener: fluidui.NewProperty(noElement),
+		search: fluidui.NewProperty(""), filter: fluidui.NewProperty(allGroups), chosen: fluidui.NewProperty(noElement),
 	}
 	p.group = fluidui.Computed2(m.addable, p.filter, func(all []addable, group string) string {
 		if len(inGroup(all, group)) == 0 {
@@ -185,9 +185,9 @@ func (p *componentPicker) start(r row) {
 
 // toTop is for when there are other cards: the keys begin again, and the first ones show.
 func (p *componentPicker) toTop() {
-	p.chosen.Set("")
+	p.chosen.Set(noElement)
 	if ui := p.m.ui.Load(); ui != nil {
-		ui.Post(func() { _ = ui.ScrollTo(componentPickerID+"/area", 0, 0) }) // it fails only before the dialog was open
+		ui.Post(func() { _ = ui.ScrollTo(string(componentPickerID+areaPart), 0, 0) }) // it fails only before the dialog was open
 	}
 }
 
@@ -236,17 +236,17 @@ func (p *componentPicker) move(key fluidui.Key) {
 	}
 	id := cards[to].id()
 	p.chosen.Set(id)
-	p.m.ui.Load().Reveal(id)
+	p.m.ui.Load().Reveal(string(id))
 }
 
 // inNextLine returns the card that is closest to another in the line below it, or above it if way
 // is -1. In the last line, that is the same one.
 func (p *componentPicker) inNextLine(cards []addableCard, at int, way float64) int {
 	ui := p.m.ui.Load()
-	from, _ := ui.Bounds(cards[at].id())
+	from, _ := ui.Bounds(string(cards[at].id()))
 	best, down, aside := at, math.Inf(1), math.Inf(1)
 	for i, c := range cards {
-		b, _ := ui.Bounds(c.id())
+		b, _ := ui.Bounds(string(c.id()))
 		d, a := way*(b.Y-from.Y), math.Abs(b.X-from.X)
 		if d >= 1 && (d < down-1 || d < down+1 && a < aside) {
 			best, down, aside = i, d, a
@@ -257,25 +257,25 @@ func (p *componentPicker) inNextLine(cards []addableCard, at int, way float64) i
 
 func componentPickerDialog(m *model) fluidui.Element {
 	p := m.adding
-	search := fluidui.Input().ID(componentSearchID).AccessibleName("Search for a component").Placeholder("Search").BindValue(p.search).
+	search := fluidui.Input().ID(string(componentSearchID)).AccessibleName("Search for a component").Placeholder("Search").BindValue(p.search).
 		Grow(1).Basis(fluidui.Px(0))
 	search.Widget.OnKey = p.key
 	filter := fluidui.NewNativeSelect(fluidui.NativeSelectProps{OnChange: func(group string) {
 		p.filter.Set(group)
 		m.focusLater(componentSearchID) // for the arrows
-	}}).ID(componentPickerID + "/group").AccessibleName("Group of components").
+	}}).ID(string(componentPickerID + "/group")).AccessibleName("Group of components").
 		BindOptions(fluidui.Computed(m.addable, groupOptions)).BindValue(p.group).Height(fluidui.Px(rowHeight)).Width(fluidui.Px(150))
 	return fluidui.Dialog(
 		fluidui.FlexColumn(
 			fluidui.FlexRow(search, filter).Gap(space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink(),
 			cardArea(componentPickerID, p.shown, p.cards),
-			fluidui.Text("").ID(componentPickerID+"/comment").BindText(fluidui.Computed(p.current, func(c addableCard) string { return c.purpose() })).
+			fluidui.Text("").ID(string(componentPickerID+"/comment")).BindText(fluidui.Computed(p.current, func(c addableCard) string { return c.purpose() })).
 				Muted().Width(fluidui.Percent(100)).Height(fluidui.Px(2*rowHeight)).NoShrink(),
 		).Gap(space).Width(fluidui.Percent(100)).Height(fluidui.Px(420)),
 		fluidui.FlexRow(
-			fluidui.Button("Cancel").ID(componentPickerID+"-cancel").Variant(fluidui.Outline).CloseTarget(componentPickerID),
+			fluidui.Button("Cancel").ID(string(componentPickerID+"-cancel")).Variant(fluidui.Outline).CloseTarget(string(componentPickerID)),
 		).Justify(fluidui.JustifyEnd),
-	).ID(componentPickerID).Title("Add component").BindOpen(p.open).Width(fluidui.Px(640))
+	).ID(string(componentPickerID)).Title("Add component").BindOpen(p.open).Width(fluidui.Px(640))
 }
 
 // cards shows each group below its name, or what a search has found.

@@ -111,9 +111,9 @@ func in3D(entities []session.Entity) bool {
 
 // viewSwitch is for scenes that have both a 3D world and what is on the game's screen.
 func viewSwitch(m *model) []fluidui.Element {
-	side := func(id, text, tooltip string, own bool) []fluidui.Element {
-		button := func(id string, variant fluidui.Variant) fluidui.Element {
-			return fluidui.Button(text).ID(id).Variant(variant).Size(34, rowHeight).AccessibleName(tooltip).WithTooltip(tooltip).WithTooltipOptions(tips).
+	side := func(id elementID, text, tooltip string, own bool) []fluidui.Element {
+		button := func(id elementID, variant fluidui.Variant) fluidui.Element {
+			return fluidui.Button(text).ID(string(id)).Variant(variant).Size(34, rowHeight).AccessibleName(tooltip).WithTooltip(tooltip).WithTooltipOptions(tips).
 				OnClick(func() { m.ownEye.Set(own) })
 		}
 		is := func(now bool) fluidui.Ref[bool] {
@@ -121,7 +121,8 @@ func viewSwitch(m *model) []fluidui.Element {
 		}
 		return []fluidui.Element{button(id, fluidui.Ghost).BindVisible(is(false)), button(id+"/now", fluidui.Secondary).BindVisible(is(true))}
 	}
-	return append(side("view-2d", "2D", "The game's screen, as the player sees it", false), side("view-3d", "3D", "Look around in the 3D world", true)...)
+	const view2D, view3D elementID = "view-2d", "view-3d"
+	return append(side(view2D, "2D", "The game's screen, as the player sees it", false), side(view3D, "3D", "Look around in the 3D world", true)...)
 }
 
 // eyeNow returns the user's own eye, or nil while the game's camera shows the scene.

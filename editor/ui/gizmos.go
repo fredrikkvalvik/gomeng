@@ -2,7 +2,6 @@ package ui
 
 import (
 	"cmp"
-	"fmt"
 	"math"
 	"slices"
 
@@ -46,9 +45,9 @@ const (
 
 // gizmo is a value that is shown next to what it belongs to, and can be dragged there.
 type gizmo struct {
-	id     string // different for every gizmo that can be shown at the same time
-	mark   markOf // the handle of a tool that it is for, if it is for one
-	name   string // for the user
+	id     elementID // different for every gizmo that can be shown at the same time
+	mark   markOf    // the handle of a tool that it is for, if it is for one
+	name   string    // for the user
 	kind   api.Gizmo
 	value  api.Value
 	unset  bool                // the value is what the field starts with
@@ -124,7 +123,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 			return scene.SetField{Entity: entity, Component: component, Field: field, Value: v}
 		}
 		return gizmo{
-			id: fmt.Sprintf("%s/%d/%s", entity, component, field), name: inWords(field), kind: kind, value: inFloats(v), echoes: true,
+			id: headerKey(entity, component) + "/" + elementID(field), name: inWords(field), kind: kind, value: inFloats(v), echoes: true,
 			preview: func(v api.Value) { m.session().Preview(edit(v)) },
 			change:  func(v api.Value) { _ = m.edit(edit(v)) }, // edit shows the error
 		}
@@ -216,9 +215,9 @@ func (m *workbench) entryGizmos(t session.Table, key api.EntryKey) (all []gizmo)
 	}
 	owner := session.Place{Table: t.Name, Key: key}
 	of, _ := m.entryTarget(owner)
-	add := func(place string, of target, siblings []api.FieldShape, path api.FieldPath) {
+	add := func(place elementID, of target, siblings []api.FieldShape, path api.FieldPath) {
 		known, _ := of.all.At(of.types, path)
-		g := gizmo{id: place + "/" + string(known.Name), name: inWords(known.Name), kind: known.Gizmo, value: inFloats(known.Now()), unset: known.Value.Kind == 0}
+		g := gizmo{id: place + "/" + elementID(known.Name), name: inWords(known.Name), kind: known.Gizmo, value: inFloats(known.Now()), unset: known.Value.Kind == 0}
 		if g.kind == api.NoGizmo || g.value.Kind == 0 {
 			return
 		}
@@ -248,7 +247,7 @@ func (m *workbench) entryGizmos(t session.Table, key api.EntryKey) (all []gizmo)
 			}
 			inside := t.Types.Structs[kind.Struct].Fields
 			for _, inner := range inside {
-				add(placeOfBlock(place+"/"+string(known.Name), i, b), whileKind(of, in.at(i), kind.Name), inside, in.at(i).Into(inner.Name))
+				add(placeOfBlock(place+"/"+elementID(known.Name), i, b), whileKind(of, in.at(i), kind.Name), inside, in.at(i).Into(inner.Name))
 			}
 		}
 	}

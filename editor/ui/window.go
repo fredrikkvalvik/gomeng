@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"runtime"
 	"slices"
+	"strconv"
 	"sync"
 	"time"
 
@@ -270,12 +271,20 @@ func (m *model) loadSettings(dir paths.OnDisk) {
 	m.panels.follow(settings.LayoutOf("", m.panels.first))
 }
 
+const (
+	playID     elementID = "play"
+	pauseID    elementID = "pause"
+	stopID     elementID = "stop"
+	runID      elementID = "run"
+	openCodeID elementID = "problem-code"
+)
+
 func toolbar(m *model) fluidui.Element {
 	return fluidui.FlexRow(append([]fluidui.Element{
-		iconButton("play", "play", "Play", m.play).BindVisible(m.canPlay).BindEnabled(m.running),
-		iconButton("pause", "pause", "Pause", m.pause).BindVisible(m.playing),
-		iconButton("stop", "square", "Stop", m.stop).BindEnabled(m.running),
-		iconButton("run", "rotate-cw", "Run the game again", m.run).BindVisible(m.stopped),
+		iconButton(playID, lucide.Play, "Play", m.play).BindVisible(m.canPlay).BindEnabled(m.running),
+		iconButton(pauseID, lucide.Pause, "Pause", m.pause).BindVisible(m.playing),
+		iconButton(stopID, lucide.Square, "Stop", m.stop).BindEnabled(m.running),
+		iconButton(runID, lucide.RotateCw, "Run the game again", m.run).BindVisible(m.stopped),
 		overlaySwitch(m),
 	}, slices.Concat(viewSwitch(m), snapControls(m))...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
 }
@@ -284,8 +293,8 @@ func toolbar(m *model) fluidui.Element {
 // the click that is meant for the button below it.
 var tips = fluidui.TooltipOptions{OpenDelay: new(600 * time.Millisecond), DisableHoverableContent: true}
 
-func iconButton(id, icon, name string, onClick func()) fluidui.Element {
-	return fluidui.Button("").ID(id).Icon(icon).AccessibleName(name).WithTooltip(name).WithTooltipOptions(tips).
+func iconButton(id elementID, icon lucide.Icon, name string, onClick func()) fluidui.Element {
+	return fluidui.Button("").ID(string(id)).Icon(icon.Name()).AccessibleName(name).WithTooltip(name).WithTooltipOptions(tips).
 		Variant(fluidui.Ghost).Size(26, rowHeight).OnClick(onClick)
 }
 
@@ -308,7 +317,7 @@ func problemStrip(m *workbench) fluidui.Element {
 					fluidui.Text("").ID("problem").BindText(m.problem).Tone(fluidui.ToneDestructive),
 				).Width(fluidui.Percent(100)).Padding(space, 2*space),
 			).ID("problems").Grow(1).Basis(fluidui.Px(0)).Height(fluidui.Percent(100)),
-			iconButton("problem-code", "square-pen", "Open the code", func() { m.openNamed(m.problem.Get()) }).
+			iconButton(openCodeID, lucide.SquarePen, "Open the code", func() { m.openNamed(m.problem.Get()) }).
 				BindVisible(fluidui.Computed(m.problem, func(text string) bool { _, ok := session.CodeIn(text); return ok })),
 		).Grow(1).Width(fluidui.Percent(100)).Padding(0, space, 0, 0),
 	).ID("problem-strip").Height(fluidui.Px(64)).NoShrink().BindVisible(m.hasProblem)
@@ -323,13 +332,13 @@ func line() fluidui.Element {
 func inspector(m *workbench) fluidui.Element { return rowsArea(m, inspectorID, m.rows) }
 
 // rowsArea shows some rows, as the inspector does.
-func rowsArea(m *workbench, id string, rows *fluidui.Property[[]row]) fluidui.Element {
-	return withRows(m, fluidui.ScrollArea().ID(id).Grow(1).Width(fluidui.Percent(100)), id, rows)
+func rowsArea(m *workbench, id elementID, rows *fluidui.Property[[]row]) fluidui.Element {
+	return withRows(m, fluidui.ScrollArea().ID(string(id)).Grow(1).Width(fluidui.Percent(100)), id, rows)
 }
 
 // withRows puts rows in an element with an ID.
-func withRows(m *workbench, area fluidui.Element, id string, rows *fluidui.Property[[]row]) fluidui.Element {
-	rowsID := id + "/rows"
+func withRows(m *workbench, area fluidui.Element, id elementID, rows *fluidui.Property[[]row]) fluidui.Element {
+	rowsID := string(id + "/rows")
 	return bind(area, rows, fluidui.Target[[]row]{
 		Name: "rows", OneWay: true,
 		Apply: func(ui *fluidui.UI, area *fluidui.Widget, now []row) error {
@@ -401,9 +410,9 @@ func rowElement(m *workbench, r row) fluidui.Element {
 	parts := []fluidui.Element{rowLabel(m, r)}
 	switch r.kind {
 	case boolRow:
-		parts = append(parts, faded(describedAs(fluidui.Switch().ID(r.key+"/on").AccessibleName(r.label), r.comment).BindChecked(f.on).OnChange(f.commitBool), f.missing))
+		parts = append(parts, faded(describedAs(fluidui.Switch().ID(string(r.key+"/on")).AccessibleName(r.label), r.comment).BindChecked(f.on).OnChange(f.commitBool), f.missing))
 	case choiceRow:
-		menu := describedAs(fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: r.options, OnChange: f.commitChoice}).ID(r.key+"/choice").AccessibleName(r.label), r.comment)
+		menu := describedAs(fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: r.options, OnChange: f.commitChoice}).ID(string(r.key+"/choice")).AccessibleName(r.label), r.comment)
 		parts = append(parts, faded(menu.BindValue(f.chosen).Height(fluidui.Px(rowHeight)).Grow(1).Basis(fluidui.Px(0)), f.missing))
 	case referenceRow:
 		return referenceElement(m, r, f)
@@ -416,7 +425,7 @@ func rowElement(m *workbench, r row) fluidui.Element {
 	case toolTextRow:
 		return toolText(r, f)
 	case readOnlyRow:
-		parts = append(parts, faded(fluidui.Text("").ID(r.key+"/value").BindText(f.inputs[0].text).Truncate().Grow(1), f.missing))
+		parts = append(parts, faded(fluidui.Text("").ID(string(r.key+valuePart)).BindText(f.inputs[0].text).Truncate().Grow(1), f.missing))
 	case vectorRow, vector3Row:
 		tones := []fluidui.Tone{fluidui.ToneDestructive, fluidui.ToneSuccess, fluidui.ToneInfo}
 		for i := range r.kind.numbers() {
@@ -499,9 +508,9 @@ func faded(e fluidui.Element, missing fluidui.Ref[bool]) fluidui.Element {
 
 // wideButton fills the row that it is in. A button centres its text, so this one has
 // none, and what is after it in the row lies on top.
-func wideButton(id, name string, onClick func()) fluidui.Element {
+func wideButton(id elementID, name string, onClick func()) fluidui.Element {
 	edge := fluidui.Px(0)
-	return fluidui.Button("").ID(id).AccessibleName(name).Variant(fluidui.Ghost).
+	return fluidui.Button("").ID(string(id)).AccessibleName(name).Variant(fluidui.Ghost).
 		WithFlex(fluidui.FlexStyle{Position: fluidui.Absolute, Left: edge, Right: edge, Top: edge, Bottom: edge}).OnClick(onClick)
 }
 
@@ -527,7 +536,7 @@ func headerElement(m *workbench, r row, more ...fluidui.Element) fluidui.Element
 func componentHeader(m *model, r row) fluidui.Element {
 	more := overlayButtons(m, r)
 	if r.script.IsSet() {
-		more = append(more, iconButton(r.key+"/code", "square-pen", "Open the code of "+string(r.script), func() { m.openScript(r.script) }).
+		more = append(more, iconButton(r.key+"/code", lucide.SquarePen, "Open the code of "+string(r.script), func() { m.openScript(r.script) }).
 			WithTabStop(func() bool { return false }))
 	}
 	if r.to != (session.Place{}) {
@@ -535,11 +544,11 @@ func componentHeader(m *model, r row) fluidui.Element {
 		if r.locked != "" {
 			name, look = "Go to "+r.locked, fluidui.Secondary
 		}
-		more = append(more, iconButton(r.key+"/window", "app-window", name, func() { m.openWorkbench(r.to) }).Variant(look).
+		more = append(more, iconButton(r.key+"/window", lucide.AppWindow, name, func() { m.openWorkbench(r.to) }).Variant(look).
 			WithTabStop(func() bool { return false }))
 	}
 	if r.component != scene.TransformIndex && !r.readOnly { // every entity has a transform
-		more = append(more, iconButton(r.key+"/remove", "x", "Remove "+r.label, func() { m.removeComponent(r) }).
+		more = append(more, iconButton(r.key+"/remove", lucide.X, "Remove "+r.label, func() { m.removeComponent(r) }).
 			WithTabStop(func() bool { return false }))
 	}
 	header := headerElement(m.workbench, r, more...)
@@ -549,7 +558,10 @@ func componentHeader(m *model, r row) fluidui.Element {
 	return tinted(header, m.handledHeader, r.key)
 }
 
-func inputID(r row, i int) string { return fmt.Sprintf("%s/%d", r.key, i) }
+// valuePart is the part of a row that shows a value that cannot be changed.
+const valuePart elementID = "/value"
+
+func inputID(r row, i int) elementID { return r.key + "/" + elementID(strconv.Itoa(i)) }
 
 // axes are the names of the numbers in a vector.
 var axes = []string{"X", "Y", "Z"}
@@ -561,7 +573,7 @@ func textField(m *workbench, r row, f *field, i int) fluidui.Element {
 	if r.kind.numbers() > 0 {
 		name += " " + axes[i]
 	}
-	element := describedAs(fluidui.Input().ID(inputID(r, i)).AccessibleName(name), r.comment).BindValue(in.text).Grow(1).Basis(fluidui.Px(0))
+	element := describedAs(fluidui.Input().ID(string(inputID(r, i))).AccessibleName(name), r.comment).BindValue(in.text).Grow(1).Basis(fluidui.Px(0))
 	if r.kind.numbers() > 0 {
 		element = element.Padding(0, space/2).MinWidth(fluidui.Px(leastNumber))
 	}
@@ -583,7 +595,7 @@ func textField(m *workbench, r row, f *field, i int) fluidui.Element {
 					f.pointed(ui, w, i)
 				}
 				if m.tabbed {
-					selectAll(ui, event.ID)
+					selectAll(ui, elementID(event.ID))
 				}
 			case fluidui.Commit:
 				ui.Blur() // so that the field shows what became of the edit
@@ -599,16 +611,16 @@ func textField(m *workbench, r row, f *field, i int) fluidui.Element {
 	})
 }
 
-func selectAll(ui *fluidui.UI, id string) {
-	if w, ok := ui.Lookup(id); ok {
-		_ = ui.SetSelection(id, 0, len([]rune(w.Text))) // it fails only for what is not a text field
+func selectAll(ui *fluidui.UI, id elementID) {
+	if w, ok := ui.Lookup(string(id)); ok {
+		_ = ui.SetSelection(w.ID, 0, len([]rune(w.Text))) // it fails only for what is not a text field
 	}
 }
 
 // openView returns the preview if the user is in it, and else the view in the middle, which
 // can be nil.
 func (m *workbench) openView() *viewControls {
-	if ui, preview := m.ui.Load(), m.shownEntry.controls; ui != nil && ui.Focused() == preview.id {
+	if ui, preview := m.ui.Load(), m.shownEntry.controls; ui != nil && focusedIn(ui) == preview.id {
 		return preview
 	}
 	return m.surface.view()
@@ -627,9 +639,9 @@ func (m *workbench) inView(do func(*viewControls)) func() {
 // viewAt returns the view that Space is for: the one that has the focus, or the one under
 // the pointer while the focus is in the list of the surface. It can be nil.
 func (m *workbench) viewAt(ui *fluidui.UI) *viewControls {
-	at := ui.Focused()
+	at := focusedIn(ui)
 	for _, v := range []*viewControls{m.surface.view(), m.shownEntry.controls} {
-		if v != nil && (at == v.id || v.isUnder(ui) && (at == "" || at == m.surface.list)) {
+		if v != nil && (at == v.id || v.isUnder(ui) && (!at.IsSet() || at == m.surface.list)) {
 			return v
 		}
 	}
@@ -670,7 +682,7 @@ func (m *workbench) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifie
 		if m.active == nil {
 			return key == fluidui.KeyEscape && m.leaveSections() // a surface has ended its own things before
 		}
-		f, i, id := m.active, m.activeInput, ui.Focused()
+		f, i, id := m.active, m.activeInput, focusedIn(ui)
 		switch key {
 		case fluidui.KeyEscape:
 			f.cancel(i)

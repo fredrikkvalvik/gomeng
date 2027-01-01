@@ -15,13 +15,24 @@ import (
 // any text.
 const textMark = "//gomeng:text"
 
-// isText is what the checker remembers about a type with a textMark, for the packages that use
-// it: those do not see its comments.
-type isText struct{}
+// partsMark is the comment above a type whose values are put together: text in quotes can be
+// added to one of them, as in id+"/menu". Alone, such text is still no value of the type.
+const partsMark = "//gomeng:parts"
+
+// isText and hasParts are what the checker remembers about a type with a textMark or a
+// partsMark, for the packages that use it: those do not see its comments.
+type (
+	isText   struct{}
+	hasParts struct{}
+)
 
 func (*isText) AFact() {}
 
 func (*isText) String() string { return "text" }
+
+func (*hasParts) AFact() {}
+
+func (*hasParts) String() string { return "parts" }
 
 // examples is the folder with games. They are not checked: a game gives names to the engine as
 // text, as the guide shows.
@@ -33,7 +44,7 @@ func checker(notYet []string) *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name:      "typedvalues",
 		Doc:       "finds text where a value should have a type of its own",
-		FactTypes: []analysis.Fact{new(isText)},
+		FactTypes: []analysis.Fact{new(isText), new(hasParts)},
 		Run: func(pass *analysis.Pass) (any, error) {
 			// Go vet also comes with the standard library, which is in no module, and with the
 			// modules that we use.
@@ -41,9 +52,9 @@ func checker(notYet []string) *analysis.Analyzer {
 				return nil, nil
 			}
 			for _, file := range pass.Files {
-				rememberTexts(pass, file)
+				rememberMarks(pass, file)
 			}
-			rules := check{pass: pass, others: interfacesOfOthers(pass), given: map[*ast.FuncType]bool{}}
+			rules := check{pass: pass, others: interfacesOfOthers(pass), given: map[*ast.FuncType]bool{}, added: map[ast.Expr]bool{}}
 			for _, file := range pass.Files {
 				name := nameOf(pass, file)
 				if strings.HasSuffix(name, "_test.go") || ast.IsGenerated(file) || strings.HasPrefix(name, examples) {
@@ -66,9 +77,8 @@ func nameOf(pass *analysis.Pass, file *ast.File) string {
 	return path.Join(folder, path.Base(pass.Fset.Position(file.FileStart).Filename))
 }
 
-// rememberTexts finds the types with a textMark.
-func rememberTexts(pass *analysis.Pass, file *ast.File) {
-	isMark := func(c *ast.Comment) bool { return c.Text == textMark }
+// rememberMarks finds the types with a textMark or a partsMark.
+func rememberMarks(pass *analysis.Pass, file *ast.File) {
 	for _, decl := range file.Decls {
 		group, ok := decl.(*ast.GenDecl)
 		if !ok || group.Tok != token.TYPE {
@@ -80,8 +90,16 @@ func rememberTexts(pass *analysis.Pass, file *ast.File) {
 			if !group.Lparen.IsValid() {
 				doc = group.Doc
 			}
-			if doc != nil && slices.ContainsFunc(doc.List, isMark) {
-				pass.ExportObjectFact(pass.TypesInfo.Defs[spec.Name], new(isText))
+			if doc == nil {
+				continue
+			}
+			for _, line := range doc.List {
+				switch line.Text {
+				case textMark:
+					pass.ExportObjectFact(pass.TypesInfo.Defs[spec.Name], new(isText))
+				case partsMark:
+					pass.ExportObjectFact(pass.TypesInfo.Defs[spec.Name], new(hasParts))
+				}
 			}
 		}
 	}
@@ -97,6 +115,8 @@ type check struct {
 	// given has the types of the function literals that another module gets, which decides their
 	// shape. What is around a literal is looked at before the literal itself.
 	given map[*ast.FuncType]bool
+	// added has the texts that are added to a value of a type with a partsMark.
+	added map[ast.Expr]bool
 	// others are the interfaces that can decide the shape of a method, see interfacesOfOthers.
 	others []*types.Interface
 }
@@ -157,6 +177,8 @@ func (c check) in(part ast.Node) {
 			for _, arg := range n.Args {
 				c.give(n.Fun, arg)
 			}
+		case *ast.BinaryExpr:
+			c.add(n)
 		case *ast.KeyValueExpr:
 			c.give(n.Key, n.Value)
 		case *ast.AssignStmt:
@@ -222,6 +244,24 @@ func (c check) give(to, what ast.Expr) {
 	}
 	if of := c.pass.TypesInfo.Uses[name]; of != nil && of.Pkg() != nil && !c.isOurs(of.Pkg()) {
 		c.given[literal.Type] = true
+	}
+}
+
+// add looks at a sum: it notes text in quotes that is added to a value of a type with a
+// partsMark, and reports a sum of nothing but texts that is used as a value of a type.
+func (c check) add(sum *ast.BinaryExpr) {
+	t := c.typed(sum)
+	if t == nil || sum.Op != token.ADD {
+		return
+	}
+	if c.pass.TypesInfo.TypeOf(sum.X) == types.Typ[types.UntypedString] { // then Y is too
+		if !c.mayMake(t) {
+			c.pass.Reportf(sum.Pos(), "text used as %s: use a constant or a constructor of that type", c.nameOf(t))
+		}
+		return
+	}
+	if c.pass.ImportObjectFact(t, new(hasParts)) {
+		c.added[sum.X], c.added[sum.Y] = true, true
 	}
 }
 
@@ -293,7 +333,7 @@ func (c check) plain(fields *ast.FieldList) {
 func (c check) literal(text *ast.BasicLit) {
 	t := c.typed(text)
 	switch {
-	case t == nil || c.mayMake(t):
+	case t == nil || c.mayMake(t) || c.added[text]:
 	case text.Value == `""`:
 		c.pass.Reportf(text.Pos(), "empty text used as %s: use its method IsSet, or a variable without a value", c.nameOf(t))
 	default:

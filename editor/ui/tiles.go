@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -151,11 +153,11 @@ func regroup(sheet *api.Sheet, frame int, text string) []api.FrameGroup {
 // groupsRow lets the user change the groups of the tile that the brush has. They are
 // in the sheet, so that is what changes. A group that is not there yet is made. Call it with
 // mu held.
-func (m *model) groupsRow(key string, sheet api.SheetRef, tile int) rowSpec {
+func (m *model) groupsRow(key elementID, sheet api.SheetRef, tile int) rowSpec {
 	table, of := m.tableNamed(api.SheetTable), api.NewEntryKey(sheet.String())
 	open := sheetIn(table, of)
 	spec := rowSpec{
-		key: fmt.Sprintf("%s/Groups/%d", key, tile), name: "Groups", kind: stringRow,
+		key: key + "/Groups/" + elementID(strconv.Itoa(tile)), name: "Groups", kind: stringRow,
 		value: api.Value{Kind: api.KindString, String: groupsOf(&open.sheet, tile-1)},
 	}
 	if whyReadOnly(table, of) != "" {
@@ -201,7 +203,7 @@ func paletteElement(m *model, r row) fluidui.Element {
 	surface := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
 		Paint:   func(renderer *fluidui.Renderer, bounds fluidui.Rect) { p.paint(renderer, bounds, r) },
 		Pointer: onSurface(func(event surfaceEvent) { p.pointer(event, r) }),
-	}).ID(r.key).AccessibleName("Tiles").Height(fluidui.Px(paletteHeight)).Width(fluidui.Percent(100))
+	}).ID(string(r.key)).AccessibleName("Tiles").Height(fluidui.Px(paletteHeight)).Width(fluidui.Percent(100))
 	surface = inFrames(surface, func(*fluidui.UI) bool {
 		if size, ok := m.sizeOnScreen(r.key); ok {
 			p.arrange(size, r)
@@ -209,9 +211,9 @@ func paletteElement(m *model, r row) fluidui.Element {
 		return p.now(r) != p.shown
 	}, nil)
 	tools := fluidui.FlexRow(
-		iconButton(r.key+"/select", "mouse-pointer", "Stop painting", func() { m.takeBrush(nil) }),
-		iconButton(r.key+"/erase", "eraser", "Erase", func() { m.takeBrush(&brush{r.entity, r.component, 0}) }),
-		fluidui.Text("").ID(r.key+"/brush").BindText(m.brushText).Muted().Grow(1),
+		iconButton(r.key+"/select", lucide.MousePointer, "Stop painting", func() { m.takeBrush(nil) }),
+		iconButton(r.key+"/erase", lucide.Eraser, "Erase", func() { m.takeBrush(&brush{r.entity, r.component, 0}) }),
+		fluidui.Text("").ID(string(r.key+"/brush")).BindText(m.brushText).Muted().Grow(1),
 	).Gap(space).Align(fluidui.AlignCenter).NoShrink()
 	return fluidui.FlexColumn(tools, surface).Gap(space).Padding(space, 2*space).NoShrink()
 }

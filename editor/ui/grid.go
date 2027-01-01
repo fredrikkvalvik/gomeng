@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -22,7 +23,7 @@ const keyColumn api.FieldName = "key"
 // what one of them has a list of. It is for the UI thread only.
 type entryGrid struct {
 	m     *workbench
-	id    string                          // of the DataGrid
+	id    elementID                       // of the DataGrid
 	entry *fluidui.Property[api.EntryKey] // the selected one
 
 	keyTitle string
@@ -52,7 +53,10 @@ type triedColor struct {
 }
 
 // rowsID is the part of the DataGrid that has the focus and scrolls.
-func (g *entryGrid) rowsID() string { return g.id + "::rows" }
+func (g *entryGrid) rowsID() elementID { return g.id + "::rows" }
+
+// cellsID is what FluidUI calls the part in there that has all rows.
+func (g *entryGrid) cellsID() string { return string(g.rowsID() + "::rows") }
 
 // in puts the grid of a table at the end of a pane, and keeps both the same.
 func (g *entryGrid) in(pane fluidui.Element, table fluidui.Ref[session.Table]) fluidui.Element {
@@ -69,7 +73,7 @@ func (g *entryGrid) in(pane fluidui.Element, table fluidui.Ref[session.Table]) f
 // show takes over a new version of the table. A grid keeps its columns, so
 // other fields need a new one.
 func (g *entryGrid) show(ui *fluidui.UI, pane string, t session.Table) error {
-	bodyID := g.id + "-body"
+	bodyID := string(g.id + "-body")
 	before := g.shown
 	g.shown = t
 	if g.grid != nil && t.Name == before.Name && t.ReadOnly == before.ReadOnly && reflect.DeepEqual(t.Fields, before.Fields) {
@@ -195,8 +199,8 @@ func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
 		OnSelect:        func(id string) { g.pick(api.NewEntryKey(id)) },
 		OnCellCommit:    func(id, column, text string) { g.commit(api.NewEntryKey(id), column, text) },
 		OnColumnsChange: g.keepOrder,
-	}).ID(g.id).Into(&g.grid).Grow(1).WithBeforeLayout(func(ui *fluidui.UI, _ *fluidui.Widget) {
-		if footer, ok := ui.Lookup(g.id + "::footer"); ok {
+	}).ID(string(g.id)).Into(&g.grid).Grow(1).WithBeforeLayout(func(ui *fluidui.UI, _ *fluidui.Widget) {
+		if footer, ok := ui.Lookup(string(g.id + "::footer")); ok {
 			footer.Hidden = true // one page has all rows
 		}
 	})
@@ -314,8 +318,8 @@ func (g *entryGrid) pickColor(key api.EntryKey, field api.FieldName) {
 
 // cellAt returns where a cell is in the window, or false if it is not there.
 func (g *entryGrid) cellAt(ui *fluidui.UI, key api.EntryKey, field api.FieldName) (fluidui.Rect, bool) {
-	rows, ok := ui.Bounds(g.rowsID() + "::rows")
-	if g.grid == nil || !ok || !ui.Visible(g.rowsID()) {
+	rows, ok := ui.Bounds(g.cellsID())
+	if g.grid == nil || !ok || !ui.Visible(string(g.rowsID())) {
 		return fluidui.Rect{}, false
 	}
 	row := slices.IndexFunc(g.grid.Visible(), func(r fluidui.DataGridRow) bool { return r.ID == string(key) })
@@ -421,8 +425,8 @@ func (g *entryGrid) keepOrder(layout []fluidui.DataGridColumnLayout) {
 
 // entryAt returns the key of the row at a point in the window, or nothing.
 func (g *entryGrid) entryAt(ui *fluidui.UI, x, y float64) api.EntryKey {
-	bounds, _ := ui.Bounds(g.rowsID())
-	rows, ok := ui.Lookup(g.rowsID())
+	bounds, _ := ui.Bounds(string(g.rowsID()))
+	rows, ok := ui.Lookup(string(g.rowsID()))
 	if !ok || !bounds.Contains(x, y) {
 		return api.NoKey
 	}
@@ -464,7 +468,7 @@ func (g *entryGrid) typing() bool {
 // paintOver draws what a grid has no way to show: greyed starting values where the
 // file has none, and marks on what does not fit.
 func (g *entryGrid) paintOver(ui *fluidui.UI) {
-	rows, ok := ui.Lookup(g.rowsID() + "::rows")
+	rows, ok := ui.Lookup(g.cellsID())
 	if !ok {
 		return
 	}
@@ -474,7 +478,7 @@ func (g *entryGrid) paintOver(ui *fluidui.UI) {
 		if g.grid == nil {
 			return
 		}
-		area, ok := ui.Lookup(g.rowsID())
+		area, ok := ui.Lookup(string(g.rowsID()))
 		if !ok {
 			return
 		}
@@ -554,13 +558,13 @@ func (g *entryGrid) hasProblem(key api.EntryKey, column api.FieldName) bool {
 }
 
 // gridButtons are above a grid that shows a list.
-func gridButtons[T any](g *entryGrid, id string, list fluidui.Ref[T]) fluidui.Element {
+func gridButtons[T any](g *entryGrid, id elementID, list fluidui.Ref[T]) fluidui.Element {
 	button := buttonsFor(g.m, list, g.entry, g.about)
 	return fluidui.FlexRow(
-		button(id+"-add", "plus", "Add", addVerb.id),
-		button(id+"-duplicate", "copy", "Duplicate", duplicateVerb.id),
-		button(id+"-delete", "trash", "Delete", deleteVerb.id),
-		button(id+"-up", "arrow-up", "Move up", moveUpVerb.id),
-		button(id+"-down", "arrow-down", "Move down", moveDownVerb.id),
+		button(id+"-add", lucide.Plus, "Add", addVerb.id),
+		button(id+"-duplicate", lucide.Copy, "Duplicate", duplicateVerb.id),
+		button(id+"-delete", lucide.Trash, "Delete", deleteVerb.id),
+		button(id+"-up", lucide.ArrowUp, "Move up", moveUpVerb.id),
+		button(id+"-down", lucide.ArrowDown, "Move down", moveDownVerb.id),
 	).Gap(space).NoShrink()
 }

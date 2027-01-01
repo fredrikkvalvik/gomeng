@@ -33,7 +33,7 @@ func (p *scenePanel) takeDrops(scene *fluidui.Widget) {
 			return
 		}
 		ui := p.m.ui.Load()
-		if bounds, some := ui.Bounds(sceneID); some {
+		if bounds, some := ui.Bounds(string(sceneID)); some {
 			p.drop(card, p.shown.toScreen(drag.X-bounds.X, drag.Y-bounds.Y))
 		}
 	}

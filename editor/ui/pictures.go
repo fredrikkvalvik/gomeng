@@ -86,12 +86,12 @@ func (p *pictures) paintNewest(r *fluidui.Renderer, surface, at fluidui.Rect) {
 // sizeOnScreen returns how large a surface is, without its place, or nothing if it has no
 // size yet. Surfaces work out where things are in Update as well as in Paint: the pointer can
 // come first.
-func (m *workbench) sizeOnScreen(id string) (fluidui.Rect, bool) {
+func (m *workbench) sizeOnScreen(id elementID) (fluidui.Rect, bool) {
 	ui := m.ui.Load()
 	if ui == nil {
 		return fluidui.Rect{}, false
 	}
-	w, ok := ui.Lookup(id)
+	w, ok := ui.Lookup(string(id))
 	if !ok {
 		return fluidui.Rect{}, false
 	}

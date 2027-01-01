@@ -16,7 +16,7 @@ type newScript struct {
 	name   *fluidui.Property[string]
 }
 
-const scriptNameID = "new-script-name"
+const scriptNameID elementID = "new-script-name"
 
 func newNewScript(m *model) *newScript {
 	return &newScript{m: m, entity: fluidui.NewProperty(api.NoEntity), name: fluidui.NewProperty("")}
@@ -26,7 +26,7 @@ func (n *newScript) begin(entity api.EntityID) {
 	n.name.Set("")
 	n.entity.Set(entity)
 	if ui := n.m.ui.Load(); ui != nil {
-		ui.Post(func() { _ = ui.Focus(scriptNameID) }) // it fails only if the entity is not selected any more
+		ui.Post(func() { _ = ui.Focus(string(scriptNameID)) }) // it fails only if the entity is not selected any more
 	}
 }
 
@@ -59,7 +59,7 @@ func (n *newScript) end() {
 }
 
 func (n *newScript) nameField() fluidui.Element {
-	input := fluidui.Input().ID(scriptNameID).AccessibleName("Name of the new script").BindValue(n.name).Height(fluidui.Px(rowHeight)).Grow(1).
+	input := fluidui.Input().ID(string(scriptNameID)).AccessibleName("Name of the new script").BindValue(n.name).Height(fluidui.Px(rowHeight)).Grow(1).
 		BindVisible(fluidui.Computed(n.entity, api.EntityID.IsSet))
 	input.Widget.OnKey = func(key fluidui.Key, _ fluidui.Modifiers) bool {
 		switch key {

@@ -117,7 +117,7 @@ func (f *form) addTools(tools []api.ToolType, of target) {
 	comment := f.m.comments.Get().Of(field.FieldShape)
 	for _, tool := range tools {
 		name := of.toolName(tool)
-		box, key := f.m.tools.named(name), of.place+"/tool/"+name.String()
+		box, key := f.m.tools.named(name), of.place+"/tool/"+elementID(name.String())
 		f.rows = append(f.rows, row{kind: toolRow, key: key, label: tool.Name, of: of.at.Field, comment: comment, tool: name, open: box != nil})
 		if box != nil && f.m.askTool(box, tool.ID, of) {
 			f.addControls(key+"/", box, box.look.Controls, of)
@@ -151,7 +151,7 @@ func (m *workbench) askTool(box *toolbox, tool api.ToolID, of target) bool {
 }
 
 // addControls adds the rows of a tool. place is what their keys begin with.
-func (f *form) addControls(place string, box *toolbox, controls []api.ToolControl, of target) {
+func (f *form) addControls(place elementID, box *toolbox, controls []api.ToolControl, of target) {
 	if box.problem != "" {
 		f.rows = append(f.rows, row{kind: problemRow, key: place + "problem", label: box.problem})
 	}
@@ -160,7 +160,7 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 		if folded.IsSet() && c.ID.IsIn(folded) {
 			continue
 		}
-		key := place + string(c.ID)
+		key := place + elementID(c.ID)
 		keep := func(v api.Value) error { f.m.keepControl(box.name, c.ID, v); return nil }
 		switch c.Kind {
 		case api.ToolField:
@@ -188,7 +188,7 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 			f.rows = append(f.rows, row{kind: toolSelectRow, key: key, label: c.Label, tool: box.name, selects: c.Name, open: c.Value.Bool, inside: !box.stays})
 		case api.ToolText:
 			// It is a value, so that the rows stay as they are when it changes.
-			f.add(rowSpec{key: place + "text" + strconv.Itoa(i), kind: toolTextRow, inside: !box.stays, value: valueOf(c.Label)})
+			f.add(rowSpec{key: place + "text" + elementID(strconv.Itoa(i)), kind: toolTextRow, inside: !box.stays, value: valueOf(c.Label)})
 		case api.ToolGroup:
 			header := row{kind: sectionRow, key: key, label: c.Label, tool: box.name, control: c.ID, inside: !box.stays}
 			name := header.foldName()
@@ -200,14 +200,14 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 			}
 			f.rows = append(f.rows, header)
 		case api.ToolProblem:
-			f.rows = append(f.rows, row{kind: problemRow, key: place + "problem" + strconv.Itoa(i), label: c.Label})
+			f.rows = append(f.rows, row{kind: problemRow, key: place + "problem" + elementID(strconv.Itoa(i)), label: c.Label})
 		}
 	}
 }
 
 // addToolField adds the row of a field that a tool shows, which can be inside another one.
-func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of target) {
-	key := place + string(c.ID)
+func (f *form) addToolField(place elementID, box *toolbox, c api.ToolControl, of target) {
+	key := place + elementID(c.ID)
 	if c.Remembered != "" {
 		inner, _ := data.Spot{Value: c.Value}.At(api.Types{}, c.Path)
 		now := orStart(inner.Value, data.EmptyOf(c.Shape))
@@ -485,7 +485,7 @@ func toolElement(m *workbench, r row) fluidui.Element {
 	if r.open {
 		look = fluidui.Secondary
 	}
-	button := fluidui.Button(r.label).ID(r.key).Variant(look).Height(fluidui.Px(rowHeight)).Grow(1).OnClick(func() { m.toggleTool(r.tool) })
+	button := fluidui.Button(r.label).ID(string(r.key)).Variant(look).Height(fluidui.Px(rowHeight)).Grow(1).OnClick(func() { m.toggleTool(r.tool) })
 	if !r.of.IsSet() {
 		return lineOf(r, button)
 	}
@@ -495,11 +495,11 @@ func toolElement(m *workbench, r row) fluidui.Element {
 func toolMenu(m *workbench, r row) fluidui.Element {
 	return lineOf(r, fluidui.NewDropdownMenu(r.label, fluidui.DropdownMenuProps{
 		Variant: fluidui.Outline, Options: r.options, OnAction: func(picked string) { m.clickTool(r.tool, api.NewControlID(picked).In(r.control)) },
-	}).ID(r.key).Height(fluidui.Px(rowHeight)).Grow(1))
+	}).ID(string(r.key)).Height(fluidui.Px(rowHeight)).Grow(1))
 }
 
 func toolButton(m *workbench, r row) fluidui.Element {
-	return lineOf(r, fluidui.Button(r.label).ID(r.key).Variant(fluidui.Outline).Height(fluidui.Px(rowHeight)).Grow(1).OnClick(func() { m.clickTool(r.tool, r.control) }))
+	return lineOf(r, fluidui.Button(r.label).ID(string(r.key)).Variant(fluidui.Outline).Height(fluidui.Px(rowHeight)).Grow(1).OnClick(func() { m.clickTool(r.tool, r.control) }))
 }
 
 // toolSelect is a row that selects something of a tool.
@@ -515,12 +515,12 @@ func toolSelect(m *workbench, r row) fluidui.Element {
 
 // toolText is a text of a tool, which can change at any time.
 func toolText(r row, f *field) fluidui.Element {
-	return lineOf(r, fluidui.Text("").ID(r.key).BindText(f.inputs[0].text).Muted().Truncate().Grow(1))
+	return lineOf(r, fluidui.Text("").ID(string(r.key)).BindText(f.inputs[0].text).Muted().Truncate().Grow(1))
 }
 
 // problemElement shows all of a problem, however long it is.
 func problemElement(r row) fluidui.Element {
-	return fluidui.FlexRow(fluidui.Text(r.label).ID(r.key).Tone(fluidui.ToneDestructive).Grow(1).Basis(fluidui.Px(0))).Padding(space, 2*space).NoShrink()
+	return fluidui.FlexRow(fluidui.Text(r.label).ID(string(r.key)).Tone(fluidui.ToneDestructive).Grow(1).Basis(fluidui.Px(0))).Padding(space, 2*space).NoShrink()
 }
 
 // toolsOfData returns the tools for the entries of a table. Call it with mu held.

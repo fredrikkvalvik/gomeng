@@ -100,7 +100,7 @@ func colorElement(m *workbench, r row, f *field) fluidui.Element {
 		} else {
 			paintSwatch(renderer, bounds, shown)
 		}
-		if m.ui.Load().Focused() == id { // the button that shows it is below this
+		if focusedIn(m.ui.Load()) == id { // the button that shows it is below this
 			renderer.Border(bounds, swatchRound, 2, renderer.Theme.Ring)
 		}
 	}).Size(swatchWide, swatchHigh)
@@ -120,7 +120,7 @@ func colorElement(m *workbench, r row, f *field) fluidui.Element {
 			}
 			return text
 		})
-		parts = append(parts, faded(fluidui.Text("").ID(r.key+"/value").BindText(text).Truncate().Grow(1), f.missing))
+		parts = append(parts, faded(fluidui.Text("").ID(string(r.key+valuePart)).BindText(text).Truncate().Grow(1), f.missing))
 	} else {
 		parts = append(parts, textField(m, r, f, 0))
 	}

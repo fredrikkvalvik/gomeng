@@ -3,7 +3,6 @@ package ui
 import (
 	"maps"
 	"slices"
-	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -96,10 +95,10 @@ func (m *workbench) sectionRows() (headers []row) {
 }
 
 // sectionOfFocus selects the section with the control that the user has gone to.
-func (m *workbench) sectionOfFocus(id string) {
+func (m *workbench) sectionOfFocus(id elementID) {
 	in := row{}
 	for _, r := range m.sectionRows() {
-		if strings.HasPrefix(id, r.key+"/") {
+		if id.isIn(r.key + "/") {
 			in = r // the last one is the innermost
 		}
 	}

@@ -34,8 +34,9 @@ type making struct {
 }
 
 const (
-	newRow      = "new:" // the ID of the node
-	nameFieldID = "new-name"
+	newRow = "new:" // the ID of the node
+
+	nameFieldID elementID = "new-name"
 )
 
 func (n making) heading() string {
@@ -218,8 +219,8 @@ func (l *projectList) nameField() fluidui.Element {
 
 // rowNameField lies over a row of a tree, to type its name in: a tree of FluidUI has no such
 // field. It shows while row has the ID of one.
-func rowNameField(id, treeID string, view **fluidui.TreeView, node func(id string) fluidui.TreeNode, row fluidui.Ref[string], name *fluidui.Property[string], enter, escape func()) fluidui.Element {
-	input := fluidui.Input().ID(id).AccessibleName("Name").BindValue(name).Height(fluidui.Px(rowHeight)).
+func rowNameField(id, treeID elementID, view **fluidui.TreeView, node func(id string) fluidui.TreeNode, row fluidui.Ref[string], name *fluidui.Property[string], enter, escape func()) fluidui.Element {
+	input := fluidui.Input().ID(string(id)).AccessibleName("Name").BindValue(name).Height(fluidui.Px(rowHeight)).
 		Absolute(fluidui.Px(0), fluidui.Px(space), fluidui.Length{}, fluidui.Px(0)).
 		BindVisible(fluidui.Computed(row, func(id string) bool { return id != "" }))
 	input.Widget.OnKey = func(key fluidui.Key, _ fluidui.Modifiers) bool {
@@ -239,7 +240,7 @@ func rowNameField(id, treeID string, view **fluidui.TreeView, node func(id strin
 		}
 		over := node(row.Get())
 		bounds, ok := (*view).RowBounds(over.ID)
-		list, shown := ui.Bounds(treeID)
+		list, shown := ui.Bounds(string(treeID))
 		if !ok || !shown {
 			return
 		}
@@ -256,10 +257,10 @@ func rowNameField(id, treeID string, view **fluidui.TreeView, node func(id strin
 }
 
 // typeIn gives the focus to a text field that shows with the next frame, with its text selected.
-func (m *model) typeIn(id string) {
+func (m *model) typeIn(id elementID) {
 	if ui := m.ui.Load(); ui != nil {
 		ui.Post(func() {
-			if ui.Focus(id) == nil {
+			if ui.Focus(string(id)) == nil {
 				selectAll(ui, id)
 			}
 		})
@@ -270,18 +271,18 @@ func (m *model) typeIn(id string) {
 // command is about.
 func (l *projectList) register() {
 	m := l.m
-	group := command{id: "group", label: "Put in a New Group", apart: true, stays: true, can: l.canGroup, do: l.newGroup}
+	group := command{id: groupCommand, label: "Put in a New Group", apart: true, stays: true, can: l.canGroup, do: l.newGroup}
 	remove := deleteVerb.with(m.isOpen, m.deleteScene)
 	remove.apart = true
 	const startField, globalField api.FieldName = "Start", "Global" // of the settings
-	start := command{id: "start-here", label: "Start with This Scene", apart: true, can: m.canHaveRole, do: m.giveRole(startField)}
-	global := command{id: "make-global", label: "Make Global", can: m.canHaveRole, do: m.giveRole(globalField)}
+	start := command{id: startHereCommand, label: "Start with This Scene", apart: true, can: m.canHaveRole, do: m.giveRole(startField)}
+	global := command{id: makeGlobalCommand, label: "Make Global", can: m.canHaveRole, do: m.giveRole(globalField)}
 	twin := duplicateVerb.with(m.isOpen, l.newCopy)
 	twin.labelOf, twin.stays = func(of thing) string { return "New Copy of " + string(filekind.NameOf(of.at.Scene)) }, true
 	scene, template := addVerb.as("New Scene").with(m.isOpen, l.newScene(false)), addVerb.as("New Template").with(m.isOpen, l.newTemplate)
 	scene.stays, template.stays = true, true
-	scene3D := command{id: "new-scene-3d", label: "New Scene in 3D", stays: true, can: m.isOpen, do: l.newScene(true)}
-	otherTemplate := command{id: newTemplateID, label: "New Template", stays: true, can: m.isOpen, do: l.newTemplate}
+	scene3D := command{id: newScene3DCommand, label: "New Scene in 3D", stays: true, can: m.isOpen, do: l.newScene(true)}
+	otherTemplate := command{id: newTemplateCommand, label: "New Template", stays: true, can: m.isOpen, do: l.newTemplate}
 
 	m.commands.on(aScene, scene, scene3D, twin, start, global, group, m.usesCommand(), remove)
 	m.commands.on(aTemplate, template, group, m.usesCommand(), remove)
@@ -290,9 +291,6 @@ func (l *projectList) register() {
 	m.commands.on(someTemplates, template, group)
 	m.commands.on(theProject, scene, scene3D, otherTemplate)
 }
-
-// newTemplateID is the command where a new scene has the shortcut.
-const newTemplateID = "new-template"
 
 // thing returns what a node is.
 func (l *projectList) thing(node string) thing {

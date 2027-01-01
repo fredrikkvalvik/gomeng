@@ -32,32 +32,32 @@ func (m *model) register() {
 	m.panels.changed, m.panels.choosing = m.leaveTable, m.takeFromMiddle
 
 	m.addCommands(fileMenu,
-		command{id: "new-project", label: "New Project…", stays: true, do: just(m.askForProject)},
-		command{id: "open", label: "Open Project…", keys: mainKey(fluidui.KeyO), do: just(m.pickProject)},
-		command{id: "new-scene", label: "New Scene", stays: true, can: m.isOpen, do: m.list.newScene(false)},
-		command{id: newTemplateID, label: "New Template", stays: true, can: m.isOpen, do: m.list.newTemplate},
-		command{id: "save", label: "Save", keys: mainKey(fluidui.KeyS), do: just(func() { m.save() })},
-		command{id: "export", label: "Export…", do: just(m.export)},
-		command{id: "settings", label: "Settings…", keys: mainKey(","), do: just(m.showSettings)},
+		command{id: newProjectCommand, label: "New Project…", stays: true, do: just(m.askForProject)},
+		command{id: openCommand, label: "Open Project…", keys: mainKey(fluidui.KeyO), do: just(m.pickProject)},
+		command{id: newSceneCommand, label: "New Scene", stays: true, can: m.isOpen, do: m.list.newScene(false)},
+		command{id: newTemplateCommand, label: "New Template", stays: true, can: m.isOpen, do: m.list.newTemplate},
+		command{id: saveCommand, label: "Save", keys: mainKey(fluidui.KeyS), do: just(func() { m.save() })},
+		command{id: exportCommand, label: "Export…", do: just(m.export)},
+		command{id: settingsCommand, label: "Settings…", keys: mainKey(","), do: just(m.showSettings)},
 	)
 	m.addCommands(editMenu, editCommands(m.workbench)...)
 	m.addCommands(viewMenu, slices.Concat([]command{
-		{id: "back", label: "Back", keys: mainKey(fluidui.KeyLeft).withAlt(), do: just(m.goBack)},
-		{id: "forward", label: "Forward", keys: mainKey(fluidui.KeyRight).withAlt(), do: just(m.goForward)},
-		{id: "go-to", label: "Go to Anything…", keys: mainKey("p"), do: just(m.finder.start)},
-		{id: "find", label: "Search the List", keys: mainKey("f"), do: just(m.findEntity)},
+		{id: backCommand, label: "Back", keys: mainKey(fluidui.KeyLeft).withAlt(), do: just(m.goBack)},
+		{id: forwardCommand, label: "Forward", keys: mainKey(fluidui.KeyRight).withAlt(), do: just(m.goForward)},
+		{id: goToAnythingCommand, label: "Go to Anything…", keys: mainKey("p"), do: just(m.finder.start)},
+		{id: findCommand, label: "Search the List", keys: mainKey("f"), do: just(m.findEntity)},
 	}, viewCommands(m.workbench))...)
 	m.addCommands(overlayMenu, m.overlayCommands(nil)...) // followOverlays adds those of the game
 	m.addCommands(panelMenu, append(panelCommands(m.workbench),
-		command{id: "share-panels", label: "Use These Panels for the Project", do: just(func() { m.report(m.panels.share(m.panels.layout.Get())) })})...)
+		command{id: sharePanelsCommand, label: "Use These Panels for the Project", do: just(func() { m.report(m.panels.share(m.panels.layout.Get())) })})...)
 
 	m.commands.on(anEntity,
 		addVerb.with(m.isOpen, m.addEntity),
-		command{id: addChildID, label: "Add Child", keys: mainKey(fluidui.KeyN).withShift(), can: m.canEditEntity, do: m.addChild},
+		command{id: addChildCommand, label: "Add Child", keys: mainKey(fluidui.KeyN).withShift(), can: m.canEditEntity, do: m.addChild},
 		duplicateVerb.with(m.canEditEntity, m.duplicateEntity),
 		deleteVerb.with(m.canEditEntity, m.removeEntity),
 		renameVerb.with(m.canEditEntity, m.tree.typeName).takes(m.renameEntity),
-		command{id: makeTemplateID, label: "Make Template", stays: true, can: m.canEditEntity, do: m.makeTemplate},
+		command{id: makeTemplateCommand, label: "Make Template", stays: true, can: m.canEditEntity, do: m.makeTemplate},
 		m.usesCommand(),
 	)
 	m.commands.on(anEntry,
@@ -67,7 +67,7 @@ func (m *model) register() {
 		renameVerb.with(m.canEditEntry, m.typeKey).takes(func(of thing, key string) error { return m.renameEntry(of.at.DataID, api.NewEntryKey(key)) }),
 		moveUpVerb.with(m.canEditEntry, m.moveEntry(-1)),
 		moveDownVerb.with(m.canEditEntry, m.moveEntry(1)),
-		command{id: "workbench", label: "Open Workbench", keys: mainKey("e"), apart: true, can: m.isEntry, do: func(of thing) { m.openWorkbench(of.at) }},
+		command{id: workbenchCommand, label: "Open Workbench", keys: mainKey("e"), apart: true, can: m.isEntry, do: func(of thing) { m.openWorkbench(of.at) }},
 	)
 	m.commands.on(aTable, addVerb.with(m.canAddEntry, m.addEntry))
 	m.rowCommands()
@@ -134,9 +134,9 @@ func (m *model) tableView(table api.TableName) panelView {
 	return panelView{
 		name: viewOfTable(table), title: title, home: bottomPanel,
 		controls: func() []fluidui.Element {
-			t = newDataTable(m, gridID+"/"+title, fluidui.NewProperty(table))
+			t = newDataTable(m, gridID+"/"+elementID(title), fluidui.NewProperty(table))
 			m.panelTables[table] = t
-			return t.controls("table/" + title)
+			return t.controls(tableButtonsID + "/" + elementID(title))
 		},
 		content: func(*fluidui.UI) fluidui.Element { return t.element() },
 		gone:    func() { delete(m.panelTables, table) },
@@ -165,14 +165,15 @@ func (m *model) takeFromMiddle(view session.ViewName) {
 
 // thingWithFocus returns what is selected in the scene or in one of the lists of the project, if
 // it has the focus.
-func (m *model) thingWithFocus(id string) (thing, bool) {
+func (m *model) thingWithFocus(id elementID) (thing, bool) {
 	switch id {
 	case treeID, sceneID:
 		return m.entity(m.selected.Get()), true
 	case projectListID:
 		return m.list.thing(m.list.view.State().Selected), true
+	default:
+		return thing{}, false
 	}
-	return thing{}, false
 }
 
 // lookedAt returns what the inspector shows: what was clicked last.
@@ -185,7 +186,7 @@ func (m *model) lookedAt() thing {
 
 // keyInScene is for the keys that mean something in the scene and its list, but are no commands.
 func (m *model) keyInScene(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Modifiers) bool {
-	at := ui.Focused()
+	at := focusedIn(ui)
 	switch key {
 	case fluidui.KeyF:
 		if at != treeID || !m.panel.controls.key(key, modifiers) {
@@ -193,7 +194,7 @@ func (m *model) keyInScene(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Mo
 		}
 		// The letter comes as text too, and the list would go to a name with it. So the
 		// scene has the focus until the key is up.
-		m.lentFocus = ui.Focus(sceneID) == nil
+		m.lentFocus = ui.Focus(string(sceneID)) == nil
 		return true
 	case fluidui.KeyEscape:
 		if _, dragging := ui.DragState(); dragging || !m.inside.Get() || m.active != nil || m.typingInCell() {
@@ -217,7 +218,7 @@ func (m *model) takeBackFocus(ui *fluidui.UI, key fluidui.Key) {
 		return
 	}
 	m.lentFocus = false
-	if ui.Focused() == sceneID {
-		_ = ui.Focus(treeID)
+	if focusedIn(ui) == sceneID {
+		_ = ui.Focus(string(treeID))
 	}
 }

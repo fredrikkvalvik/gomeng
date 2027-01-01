@@ -95,7 +95,6 @@ The fields and components that the code itself knows are constants: in `engine/a
 **Names in the editor's window, 2027-01-01.** An open tool has a `toolName`, a header that folds a `foldName`, and what a panel shows a `session.ViewName`.
 
 - Found on the way: one map had the names of tables and of tools as its keys, and another the labels of headers and the names of sections. The names of the views were written down twice, in `session` and in `ui`.
-- The keys of rows are still text. They are the IDs of elements in FluidUI, and about 70 places add a part such as `/menu` to one, which is used only there. A constant for each would not find mistakes.
 - The modes and panels of a workbench are still text too: games name them, and people read them.
 
 **The list of the checker, 2027-01-01.** It is turned around: the checker looks at every file, except the 205 in `notYet` that do not follow the rules yet. So a new file follows them from its first line. Another 159 files do so already.
@@ -103,3 +102,12 @@ The fields and components that the code itself knows are constants: in `engine/a
 - The games in `examples` are not checked. They give names to the engine as text, as the guide shows, and each script returns its own name as text.
 - `editor/editortest` and `engine/gametest` are checked like the rest. Most of their files are in the list, because tests look for text on the screen.
 - With an empty list the checker would report about 1,100 places. All are plain text. By a sample, about half of that is for people, such as titles and problems, and a fifth are IDs of elements in the window.
+
+**The rule for text, 2027-01-01.** The owner decided: text for people, such as labels and errors, stays a plain `string`. What the code refers to gets a type, and a constant if it is used in more than one place.
+
+**IDs of elements and commands, 2027-01-01.** An element of the window has an `elementID`, a command a `commandID`, and an icon is a `lucide.Icon`. So `iconButton` and `wideButton` cannot get them in the wrong order.
+
+- Both types have a new mark for the checker, `//gomeng:parts`. Text can be added to a value of such a type, as in `r.key + "/menu"`, but is none by itself. A part that two places use is a constant.
+- All commands are in one list, `commandids.go`.
+- The nodes of trees are still text. Their IDs are those of entities, scenes and groups, which FluidUI gives back as text.
+- Found on the way: five places each put together the key of a component's row, and a gizmo is only found with its row while they all do that the same way. They use `headerKey` now. The checker did not see a text that is put together from literals alone.

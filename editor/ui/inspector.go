@@ -55,7 +55,7 @@ const (
 // row is a line in the inspector. It holds no values: those are in the field
 // with the same key, so that rows only change when the shape of what they show does.
 type row struct {
-	key      string
+	key      elementID
 	kind     rowKind
 	label    string
 	comment  string                 // what the code says about the field or the component, or about the field that a toolRow is for
@@ -188,7 +188,7 @@ type field struct {
 	changeItem func(v api.Value, item int) error // see rowSpec
 	optional   bool                              // it can have no value, as in data
 	strict     bool                              // see rowSpec
-	gizmo      string                            // guarded by the model's mu: the ID of its gizmo in the preview, or empty
+	gizmo      elementID                         // guarded by the model's mu: its gizmo in the preview, or empty
 	inputs     []*input
 	on         *fluidui.Property[bool]
 	chosen     *fluidui.Property[string]
@@ -212,7 +212,7 @@ type input struct {
 	before  string                    // the text as of the last commit
 }
 
-func newField(m *workbench, id, name string, kind rowKind, optional bool, change func(api.Value) error) *field {
+func newField(m *workbench, id elementID, name string, kind rowKind, optional bool, change func(api.Value) error) *field {
 	f := &field{
 		model: m, name: name, kind: kind, optional: optional, change: change,
 		on: fluidui.NewProperty(false), chosen: fluidui.NewProperty(""), missing: fluidui.NewProperty(false), own: fluidui.NewProperty(false),

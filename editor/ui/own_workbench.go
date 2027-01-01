@@ -13,18 +13,18 @@ import (
 // This file has what the workbench of an entry shows if the game has one of its own for that, see script.RegisterWorkbench. Its panels and modes are one tool, which stays open.
 
 const (
-	modesID     = "modes"
-	modeButtons = modesID + "/buttons"
-	modeRows    = "mode-rows" // what the mode in use shows on the surface
-	modeWidth   = 230         // of that
-	ownPanels   = "own/"      // what the names of its panels begin with, for the settings
-	ownWidth    = 25          // how wide the panels at the sides are at first
+	modesID  elementID = "modes"
+	modeRows elementID = "mode-rows" // what the mode in use shows on the surface
+
+	modeWidth = 230    // of that
+	ownPanels = "own/" // what the names of its panels begin with, for the settings
+	ownWidth  = 25     // how wide the panels at the sides are at first
 )
 
 // registerOwn gives the window the panels of a workbench of the game, and then those that
 // every one has. Without a preview, the Inspector is in the middle.
 func (w *entryWorkbench) registerOwn(m *model, name string) {
-	files := newFileBrowser(w.workbench, "files", w.assets, func(a asset) {
+	files := newFileBrowser(w.workbench, filesID, w.assets, func(a asset) {
 		if a.kind.What == api.RefSound {
 			w.listen(a)
 			return
@@ -69,7 +69,7 @@ func (m *workbench) ownPanel(name string) panelView {
 		m.mu.Lock()
 		rows := m.ownRows(name)
 		m.mu.Unlock()
-		return rowsArea(m, ownPanels+name, rows)
+		return rowsArea(m, elementID(ownPanels+name), rows)
 	}}
 }
 
@@ -110,7 +110,7 @@ func (m *workbench) showOwnPanels() {
 			}
 		}
 		f := &form{m: m}
-		f.addControls(on.place+"/"+ownPanels+panel+"/", box, controls, on)
+		f.addControls(on.place+"/"+elementID(ownPanels+panel)+"/", box, controls, on)
 		m.ownRows(panel).Set(f.rows)
 	}
 }
@@ -131,7 +131,7 @@ func (w *entryWorkbench) followCommands() bool {
 		}
 	}
 	for _, t := range types {
-		c := command{id: "own/" + t.Name, label: t.Name, do: just(func() { w.useCommand(t.Name) })}
+		c := command{id: ownCommands + commandID(t.Name), label: t.Name, do: just(func() { w.useCommand(t.Name) })}
 		if t.Shortcut.Key != "" {
 			c.keys = mainKey(fluidui.Key(strings.ToLower(t.Shortcut.Key)))
 			c.keys.shift = t.Shortcut.Shift
@@ -176,7 +176,7 @@ func (m *workbench) useCommand(name string) {
 // focusSurface makes the keys be for what is on the surface, if the window has one.
 func (m *workbench) focusSurface() {
 	if v := m.surface.view(); v != nil {
-		m.ui.Load().RestoreFocus(v.id)
+		m.ui.Load().RestoreFocus(string(v.id))
 	}
 }
 
@@ -208,28 +208,30 @@ func (m *workbench) modesElement(surface *viewControls) fluidui.Element {
 		}
 		return ""
 	})
+	const buttonsID = string(modesID + "/buttons")
 	buttons := func(names string) fluidui.Element {
 		var all []fluidui.Element
 		for name := range strings.SplitSeq(names, "\n") {
-			button := func(id string, variant fluidui.Variant, when bool) fluidui.Element {
-				return fluidui.Button(name).ID(modesID + "/" + name + id).Variant(variant).Height(fluidui.Px(rowHeight)).
+			id := modesID + "/" + elementID(name)
+			button := func(id elementID, variant fluidui.Variant, when bool) fluidui.Element {
+				return fluidui.Button(name).ID(string(id)).Variant(variant).Height(fluidui.Px(rowHeight)).
 					OnClick(func() {
 						m.mode.Set(name)
-						m.ui.Load().RestoreFocus(surface.id) // so that the keys are for what the mode shows
+						m.ui.Load().RestoreFocus(string(surface.id)) // so that the keys are for what the mode shows
 					}).
 					BindVisible(fluidui.Computed2(m.tables, m.mode, func(tables []session.Table, chosen string) bool {
 						return (modeOf(tableIn(tables, m.of.Table).Workbench, chosen) == name) == when
 					}))
 			}
-			all = append(all, button("", fluidui.Ghost, false), button("/now", fluidui.Secondary, true))
+			all = append(all, button(id, fluidui.Ghost, false), button(id+"/now", fluidui.Secondary, true))
 		}
-		return fluidui.FlexRow(all...).ID(modeButtons)
+		return fluidui.FlexRow(all...).ID(buttonsID)
 	}
 	bar := bind(surface.onPicture(modesID).AccessibleName("Modes"), modes, fluidui.Target[string]{
 		Name: "modes", OneWay: true,
 		Apply: func(ui *fluidui.UI, bar *fluidui.Widget, names string) error {
-			if _, exists := ui.Lookup(modeButtons); exists {
-				if err := ui.Remove(modeButtons); err != nil {
+			if _, exists := ui.Lookup(buttonsID); exists {
+				if err := ui.Remove(buttonsID); err != nil {
 					return err
 				}
 			}

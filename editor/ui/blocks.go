@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -93,7 +94,7 @@ func (f *form) addBlocks(of target, path api.FieldPath, known data.Spot, as rowS
 			continue
 		}
 		for _, field := range of.types.Structs[kind.Struct].Fields {
-			f.addField(whileKind(of, place, kind.Name), place.Into(field.Name), rowSpec{key: key + "/" + string(field.Name), owner: as.owner, inside: true, optional: true})
+			f.addField(whileKind(of, place, kind.Name), place.Into(field.Name), rowSpec{key: key + "/" + elementID(field.Name), owner: as.owner, inside: true, optional: true})
 		}
 	}
 }
@@ -114,8 +115,8 @@ func whileKind(of target, path api.FieldPath, kind string) target {
 
 // placeOfBlock is what the keys of a block's rows begin with. field is that of the
 // field it is in.
-func placeOfBlock(field string, at int, block api.Value) string {
-	return field + "/" + strconv.Itoa(at) + "/" + value.KindOf(block)
+func placeOfBlock(field elementID, at int, block api.Value) elementID {
+	return field + "/" + elementID(strconv.Itoa(at)) + "/" + elementID(value.KindOf(block))
 }
 
 // editBlocks changes the blocks in a field, in one step. change gets a copy of the list
@@ -187,7 +188,7 @@ func blocksElement(m *workbench, r row) fluidui.Element {
 		}
 		parts = append(parts, fluidui.NewDropdownMenu(title, fluidui.DropdownMenuProps{
 			Variant: fluidui.Outline, Options: r.options, OnAction: func(kind string) { m.addBlock(r.blocks, kind) },
-		}).ID(r.key+"/add").AccessibleName(title+" "+r.label).Height(fluidui.Px(rowHeight)))
+		}).ID(string(r.key+"/add")).AccessibleName(title+" "+r.label).Height(fluidui.Px(rowHeight)))
 	}
 	return lineOf(r, parts...)
 }
@@ -195,18 +196,18 @@ func blocksElement(m *workbench, r row) fluidui.Element {
 // blockElement is the first row of a block.
 func blockElement(m *workbench, r row) fluidui.Element {
 	parts := []fluidui.Element{fluidui.Text(r.label).Weight(600).Truncate().Grow(1)}
-	button := func(id, icon, name string, enabled bool, do func()) {
-		b := iconButton(r.key+"/"+id, icon, name, do).AccessibleName(name + " " + r.label)
+	button := func(id elementID, icon lucide.Icon, name string, enabled bool, do func()) {
+		b := iconButton(id, icon, name, do).AccessibleName(name + " " + r.label)
 		b.Widget.Disabled = !enabled
 		parts = append(parts, b)
 	}
 	if r.blocks.list && !r.readOnly {
-		button("up", "arrow-up", "Move up", r.at > 0, func() { m.moveBlock(r, -1) })
-		button("down", "arrow-down", "Move down", r.at < r.lines-1, func() { m.moveBlock(r, 1) })
-		button("duplicate", "copy", "Duplicate", true, func() { m.duplicateBlock(r) })
+		button(r.key+"/up", lucide.ArrowUp, "Move up", r.at > 0, func() { m.moveBlock(r, -1) })
+		button(r.key+"/down", lucide.ArrowDown, "Move down", r.at < r.lines-1, func() { m.moveBlock(r, 1) })
+		button(r.key+"/duplicate", lucide.Copy, "Duplicate", true, func() { m.duplicateBlock(r) })
 	}
 	if !r.readOnly {
-		button("remove", "trash", "Remove", true, func() { m.removeBlock(r) })
+		button(r.key+"/remove", lucide.Trash, "Remove", true, func() { m.removeBlock(r) })
 	}
 	return lineOf(r, parts...)
 }

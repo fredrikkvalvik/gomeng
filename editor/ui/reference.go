@@ -196,7 +196,7 @@ func referenceElement(m *workbench, r row, f *field) fluidui.Element {
 	}
 	to := func() (session.Place, bool) { return session.PlaceOf(m.targetOf(assetIn(r.refers, name.Get()))) }
 	if _, ok := to(); ok {
-		parts = append(parts, iconButton(r.key+"/go", "arrow-right", "Go to it", func() {
+		parts = append(parts, iconButton(r.key+"/go", lucide.ArrowRight, "Go to it", func() {
 			at, _ := to()
 			m.follow(at)
 		}).
@@ -227,8 +227,8 @@ func takeEntity(on *fluidui.Widget, f *field, kind api.RefKind) {
 }
 
 // mistakeMark shows that what a field refers to is not right.
-func mistakeMark(id, what string, visible fluidui.Ref[bool]) fluidui.Element {
-	return fluidui.NewIcon(lucide.TriangleAlert, fluidui.IconOptions{Color: fluidui.ColorDestructive}).ID(id).Size(14, 14).
+func mistakeMark(id elementID, what string, visible fluidui.Ref[bool]) fluidui.Element {
+	return fluidui.NewIcon(lucide.TriangleAlert, fluidui.IconOptions{Color: fluidui.ColorDestructive}).ID(string(id)).Size(14, 14).
 		WithTooltip(what).BindVisible(visible)
 }
 
@@ -265,11 +265,13 @@ type assetPicker struct {
 	asked      choice
 }
 
+const assetBrowserID elementID = "pick-asset"
+
 func newAssetPicker(m *workbench) *assetPicker {
 	p := &assetPicker{open: fluidui.NewProperty(false), title: fluidui.NewProperty(""), canAdd: fluidui.NewProperty(false), ofEntities: fluidui.NewProperty(false)}
 	p.entities = newEntityPicker(m, func(id string) { p.choose(api.NewRefName(id)) })
 	all := fluidui.Computed(m.assets, func(all []asset) []asset { return append([]asset{pixelFont}, all...) })
-	p.browser = newFileBrowser(m, "pick-asset", all, func(a asset) { p.choose(a.name) })
+	p.browser = newFileBrowser(m, assetBrowserID, all, func(a asset) { p.choose(a.name) })
 	p.open.Watch(func(open bool) {
 		if !open && p.asked.now.kind.What == api.RefSound {
 			_ = m.playSound(paths.Nowhere) // which cannot fail; nothing here could stop it any more

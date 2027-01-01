@@ -12,8 +12,8 @@ import (
 // a script of an entity.
 type target struct {
 	at       session.ToolPlace
-	in3D     bool   // it is in the 3D world; for an entry, its preview says so
-	place    string // what the keys of its rows begin with
+	in3D     bool      // it is in the 3D world; for an entry, its preview says so
+	place    elementID // what the keys of its rows begin with
 	all      data.Spot
 	types    api.Types
 	problems []data.Problem // of the table that it is in

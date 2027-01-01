@@ -13,8 +13,9 @@ import (
 )
 
 const (
-	colorPickerID = "color-picker"
-	colorPadsID   = colorPickerID + "/pads"
+	colorPickerID elementID = "color-picker"
+	colorCodeID             = colorPickerID + "/code"
+	colorPadsID             = colorPickerID + "/pads"
 
 	pickerWidth  = 280
 	pickerAround = 12 // between its edge and what is in it
@@ -63,8 +64,8 @@ type colorPicker struct {
 
 // colorSpot is where the color is that the user picks.
 type colorSpot struct {
-	optional bool   // it can have no value
-	focus    string // the ID of what gets the focus after it
+	optional bool      // it can have no value
+	focus    elementID // what gets the focus after it
 	// bounds says where it is in the window, or false if it is not there anymore.
 	bounds func(ui *fluidui.UI) (fluidui.Rect, bool)
 	value  func() (value, start api.Value)
@@ -96,7 +97,7 @@ func newColorPicker(m *workbench) *colorPicker {
 			}
 		},
 	})
-	p.code = newField(m, colorPickerID+"/code", "Color", colorRow, true, func(v api.Value) error {
+	p.code = newField(m, colorCodeID, "Color", colorRow, true, func(v api.Value) error {
 		if v.Kind == 0 && !p.of.optional {
 			v = valueOf("")
 		}
@@ -104,7 +105,7 @@ func newColorPicker(m *workbench) *colorPicker {
 	})
 	for _, way := range session.ColorWays {
 		for i, name := range colorNumbers[way] {
-			f := newField(m, colorPickerID+"/"+string(way)+strconv.Itoa(i), name, intRow, false, nil)
+			f := newField(m, colorNumberID(way, i), name, intRow, false, nil)
 			f.change = func(v api.Value) error { return p.giveNumber(f, way == session.HSLA, i, v) }
 			p.numbers[way] = append(p.numbers[way], f)
 		}
@@ -112,16 +113,21 @@ func newColorPicker(m *workbench) *colorPicker {
 	return p
 }
 
-// askField opens it for a row, whose swatch has an ID.
-func (p *colorPicker) askField(f *field, swatch string) {
+// colorNumberID is for the field of a number that says which color it is.
+func colorNumberID(way session.ColorWay, at int) elementID {
+	return colorPickerID + "/" + elementID(way) + elementID(strconv.Itoa(at))
+}
+
+// askField opens it for a row with a swatch.
+func (p *colorPicker) askField(f *field, swatch elementID) {
 	in := f.inputs[0]
 	p.ask(colorSpot{
 		optional: f.optional, focus: swatch, change: f.change,
 		bounds: func(ui *fluidui.UI) (fluidui.Rect, bool) {
-			if !ui.Visible(swatch) || !ui.Enabled(swatch) {
+			if !ui.Visible(string(swatch)) || !ui.Enabled(string(swatch)) {
 				return fluidui.Rect{}, false
 			}
-			return ui.Bounds(swatch)
+			return ui.Bounds(string(swatch))
 		},
 		value: func() (value, start api.Value) {
 			f.mu.Lock()
@@ -146,7 +152,7 @@ func (p *colorPicker) ask(of colorSpot) {
 	p.follow()
 	p.turnPads()
 	ui := p.m.ui.Load()
-	ui.Post(func() { ui.FocusWidget(colorPadsID + colorPad) })
+	ui.Post(func() { ui.FocusWidget(string(colorPadsID) + colorPad) })
 }
 
 // close ends it, and what the user does in it.
@@ -158,7 +164,7 @@ func (p *colorPicker) close() {
 	if d := p.m.dragged; d != nil && p.hasField(d.f) {
 		p.m.putBackNumber()
 	}
-	if ui := p.m.ui.Load(); p.has(ui.Focused()) {
+	if ui := p.m.ui.Load(); p.has(focusedIn(ui)) {
 		ui.Blur()
 	}
 	p.open.Set(false)
@@ -173,13 +179,13 @@ func (p *colorPicker) escape() bool {
 	}
 	if !p.putBack() {
 		p.close()
-		p.m.ui.Load().FocusWidget(p.of.focus)
+		p.m.ui.Load().FocusWidget(string(p.of.focus))
 	}
 	return true
 }
 
-// has says if a widget is a part of it.
-func (p *colorPicker) has(id string) bool { return strings.HasPrefix(id, colorPickerID) }
+// has says if an element is a part of it.
+func (p *colorPicker) has(id elementID) bool { return id.isIn(colorPickerID) }
 
 // hasField says if a text field is in it.
 func (p *colorPicker) hasField(f *field) bool {
@@ -381,7 +387,7 @@ func (p *colorPicker) turn(hue float64) {
 }
 
 // focusWent closes it if the user goes on with something else.
-func (p *colorPicker) focusWent(to string) {
+func (p *colorPicker) focusWent(to elementID) {
 	if !p.has(to) {
 		p.close()
 	}
@@ -407,22 +413,22 @@ func (p *colorPicker) element() fluidui.Element {
 	}
 	pads, padsHeight := p.padsElement()
 	parts := []fluidui.Element{pads, line(
-		textField(m, row{key: colorPickerID + "/code", kind: colorRow, label: "Color"}, p.code, 0),
-		fluidui.Button("None").ID(colorPickerID+"/none").Variant(fluidui.Outline).Height(fluidui.Px(rowHeight)).OnClick(p.none),
-		fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: ways, OnChange: func(way string) { m.colorWay.choose(session.NewColorWay(way)) }}).ID(colorPickerID+"/way").
+		textField(m, row{key: colorCodeID, kind: colorRow, label: "Color"}, p.code, 0),
+		fluidui.Button("None").ID(string(colorPickerID+"/none")).Variant(fluidui.Outline).Height(fluidui.Px(rowHeight)).OnClick(p.none),
+		fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: ways, OnChange: func(way string) { m.colorWay.choose(session.NewColorWay(way)) }}).ID(string(colorPickerID+"/way")).
 			AccessibleName("Numbers").BindValue(m.colorWay.asText()).Width(fluidui.Px(92)).Height(fluidui.Px(rowHeight)),
 	)}
 	for _, way := range session.ColorWays {
 		var numbers []fluidui.Element
 		for i, name := range colorNumbers[way] {
-			r := row{key: colorPickerID + "/" + string(way) + strconv.Itoa(i), kind: intRow, label: name}
+			r := row{key: colorNumberID(way, i), kind: intRow, label: name}
 			numbers = append(numbers, fluidui.Text(strings.ToUpper(string(way[i:i+1]))).Muted().NoShrink(),
 				textField(m, r, p.numbers[way][i], 0).Padding(0, space/2).MinWidth(fluidui.Px(leastNumber)))
 		}
 		parts = append(parts, line(numbers...).BindVisible(fluidui.Computed(m.colorWay.now, func(now session.ColorWay) bool { return now == way })))
 	}
 	height, free := padsHeight+2*(pickerGap+rowHeight)+2*pickerAround, fluidui.Length{}
-	return fluidui.FlexColumn(parts...).ID(colorPickerID).AccessibleName("Color picker").
+	return fluidui.FlexColumn(parts...).ID(string(colorPickerID)).AccessibleName("Color picker").
 		Absolute(fluidui.Px(0), free, free, fluidui.Px(0)).Width(fluidui.Px(pickerWidth)).Height(fluidui.Px(height)).
 		Padding(pickerAround).Gap(pickerGap).
 		Background(paint(fluidui.ColorPopover)).Border(1, paint(fluidui.ColorBorder)).Radius(6).
@@ -445,12 +451,13 @@ func (p *colorPicker) element() fluidui.Element {
 
 // padsElement returns the pads, and how high they are together.
 func (p *colorPicker) padsElement() (fluidui.Element, float64) {
-	pads := p.pads.Element(colorPadsID)
-	pads.Children = slices.DeleteFunc(pads.Children, func(e fluidui.Element) bool { return e.Widget.ID == colorPadsID+padsHexText })
+	const id = string(colorPadsID)
+	pads := p.pads.Element(id)
+	pads.Children = slices.DeleteFunc(pads.Children, func(e fluidui.Element) bool { return e.Widget.ID == id+padsHexText })
 	height := pickerGap * float64(len(pads.Children)-1)
 	for _, child := range pads.Children {
 		w := child.Widget
-		pad := strings.TrimPrefix(w.ID, colorPadsID)
+		pad := strings.TrimPrefix(w.ID, id)
 		name, pointer, key := colorPads[pad], w.OnPointer, w.OnKey
 		w.Accessibility = &fluidui.AccessibilityOptions{Label: &name, Role: fluidui.AccessibilityImage}
 		w.Tooltip = "" // it explains which keys there are

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -78,17 +79,17 @@ func (f *form) addItems(of target, path api.FieldPath, known data.Spot, as rowSp
 				continue
 			}
 			deeper := l.pathOf(at, inner.Name)
-			below.addField(of, deeper, rowSpec{key: key + "/" + deeper[len(path):].ID(), owner: as.owner, inside: true, optional: true})
+			below.addField(of, deeper, rowSpec{key: key + "/" + elementID(deeper[len(path):].ID()), owner: as.owner, inside: true, optional: true})
 		}
 		if len(below.rows) > 0 {
-			title := row{kind: groupRow, key: key + "/" + strconv.Itoa(at), label: oneOf(inWords(known.Name)) + " " + strconv.Itoa(at+1), inside: as.inside}
+			title := row{kind: groupRow, key: key + "/" + elementID(strconv.Itoa(at)), label: oneOf(inWords(known.Name)) + " " + strconv.Itoa(at+1), inside: as.inside}
 			below.rows = slices.Insert(below.rows, 0, title)
 		}
 	}
 	l.below.Set(below.rows)
 }
 
-func newItemList(m *workbench, id string, of target, path api.FieldPath, name string) *itemList {
+func newItemList(m *workbench, id elementID, of target, path api.FieldPath, name string) *itemList {
 	l := &itemList{of: of, path: path, field: name, table: fluidui.NewProperty(session.Table{}), below: fluidui.NewProperty([]row(nil))}
 	l.entryGrid = &entryGrid{
 		m: m, id: id, entry: fluidui.NewProperty(placeKey(0)), keyTitle: "#", keyWidth: 40,
@@ -176,16 +177,17 @@ func (l *itemList) element(r row) fluidui.Element {
 		gridButtons(l.entryGrid, l.id, l.table),
 	}
 	if l.refers() {
-		parts = append(parts, buttonsFor(l.m, l.table, l.entry, l.row)(l.id+"-go", "arrow-right", "Go to the selected one", goToID))
+		parts = append(parts, buttonsFor(l.m, l.table, l.entry, l.row)(l.id+"-go", lucide.ArrowRight, "Go to the selected one", goToCommand))
 	}
 	if r.template.IsSet() {
 		parts = append(parts, followButton(r, l.mark))
 	}
 	head := listHead(parts...)
 	rows := min(max(len(l.table.Get().Entries), 1), mostRows)
-	pane := fluidui.FlexColumn().ID(l.id + "-pane").Height(fluidui.Px(float64(header + rows*rowHeight + around))).
+	pane := fluidui.FlexColumn().ID(string(l.id + "-pane")).Height(fluidui.Px(float64(header + rows*rowHeight + around))).
 		Width(fluidui.Percent(100)).NoShrink()
-	below := withRows(l.m, fluidui.FlexColumn().ID(l.id+"-below").Width(fluidui.Percent(100)).NoShrink(), l.id+"-below", l.below)
+	belowID := l.id + "-below"
+	below := withRows(l.m, fluidui.FlexColumn().ID(string(belowID)).Width(fluidui.Percent(100)).NoShrink(), belowID, l.below)
 	list := fluidui.FlexColumn(head, line(), l.in(pane, l.table), line()).Width(fluidui.Percent(100)).NoShrink().AccessibleName(l.field)
 	return fluidui.FlexColumn(list, below).Width(fluidui.Percent(100)).NoShrink()
 }

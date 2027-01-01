@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
@@ -102,7 +101,7 @@ type model struct {
 	overlays   *fluidui.Property[session.Overlays]
 	overlaysOn fluidui.Ref[bool] // some show
 
-	handledHeader *fluidui.Property[string] // the key of the header of the component that is handled
+	handledHeader *fluidui.Property[elementID] // the key of the header of the component that is handled
 
 	outside *fluidui.Property[bool]   // the user has left the inside of the scene
 	inside  fluidui.Ref[bool]         // the project view shows that
@@ -155,7 +154,7 @@ func newModel() *model {
 		panelTables:  map[api.TableName]*dataTable{},
 		overlays:     fluidui.NewProperty(session.Overlays{}),
 
-		handledHeader: fluidui.NewProperty(""),
+		handledHeader: fluidui.NewProperty(noElement),
 	}
 	m.overlaysOn = fluidui.Computed(m.overlays, func(o session.Overlays) bool { return o.On && o.Any() })
 	m.thumbnails = newThumbnails(func() {
@@ -164,7 +163,7 @@ func newModel() *model {
 		}
 	}, func(file paths.InGame) { m.session().DrawThumbnail(file, thumbnailSide) })
 	m.snapping = newSnapping()
-	m.browser = newFileBrowser(m.workbench, "files", m.assets, m.openCard)
+	m.browser = newFileBrowser(m.workbench, filesID, m.assets, m.openCard)
 	m.finder = newFinder(m)
 	m.browser.drags, m.browser.about = true, m.cardThing
 	m.panel = newScenePanel(m)
@@ -258,7 +257,7 @@ func (m *model) showEntity() []row {
 	}
 	entity := state.ID
 	form := &form{m: m.workbench, readOnly: m.readOnly, linked: m.link != nil}
-	show := func(key string, of scene.OwnField, kind rowKind, v api.Value, known api.FieldShape, edit func(api.Value) scene.Edit) {
+	show := func(key elementID, of scene.OwnField, kind rowKind, v api.Value, known api.FieldShape, edit func(api.Value) scene.Edit) {
 		if known.Hidden {
 			return
 		}
@@ -283,15 +282,15 @@ func (m *model) showEntity() []row {
 			shape = known[at]
 			kind = kindOfShape(shape.Shape)
 		}
-		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), scene.OwnField{Component: component, Field: name}, kind, v, shape, func(v api.Value) scene.Edit {
+		show(headerKey(state.ID, component)+"/"+elementID(name), scene.OwnField{Component: component, Field: name}, kind, v, shape, func(v api.Value) scene.Edit {
 			return scene.SetField{Entity: entity, Component: component, Field: name, Value: v}
 		})
 	}
 	header := func(component int, label, comment string, script api.ScriptName, overlays []string) {
-		form.header(row{label: label, comment: comment, script: script, entity: state.ID, component: component, overlays: overlays, key: fmt.Sprintf("%s/%d", state.ID, component)})
+		form.header(row{label: label, comment: comment, script: script, entity: state.ID, component: component, overlays: overlays, key: headerKey(state.ID, component)})
 	}
 
-	show(string(entity)+"/name", scene.OwnField{Component: scene.TransformIndex, Field: api.NameField}, stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
+	show(elementID(entity)+"/name", scene.OwnField{Component: scene.TransformIndex, Field: api.NameField}, stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
 		return scene.Rename{Entity: entity, Name: scene.EntityName(v.String)}
 	})
 	form.rows = append(form.rows, m.templateRows(state.ID)...)
@@ -310,7 +309,7 @@ func (m *model) showEntity() []row {
 		}
 		header(i, label, componentComment(m.comments.Get(), m.components, m.types.Scripts, c.Type, c.Script), c.Script, m.overlaysFor(c.Type, c.Script))
 		if c.Type == api.TilemapComponent {
-			tiles, key := tilemapOf(c), fmt.Sprintf("%s/%d", state.ID, i)
+			tiles, key := tilemapOf(c), headerKey(state.ID, i)
 			for _, f := range c.Fields {
 				switch {
 				case f.Name == api.RowsField:
@@ -328,7 +327,7 @@ func (m *model) showEntity() []row {
 			continue
 		}
 		if m.told && !m.components.Has(c.Type) && !form.folded {
-			form.rows = append(form.rows, row{kind: problemRow, key: fmt.Sprintf("%s/%d/problem", state.ID, i), label: "The game has no " + string(c.Type)})
+			form.rows = append(form.rows, row{kind: problemRow, key: headerKey(state.ID, i) + "/problem", label: "The game has no " + string(c.Type)})
 		}
 		known := m.components.Fields(c.Type)
 		if c.Script.IsSet() {
@@ -338,14 +337,14 @@ func (m *model) showEntity() []row {
 		form.addTools(m.toolsOfScript(c.Script), on)
 		if c.Type == api.SpriteComponent {
 			form.add(rowSpec{
-				key: fmt.Sprintf("%s/%d/picture", state.ID, i), name: "Picture", kind: spriteRow, value: api.Value{Kind: api.KindStruct, Fields: c.Fields},
+				key: headerKey(state.ID, i) + "/picture", name: "Picture", kind: spriteRow, value: api.Value{Kind: api.KindStruct, Fields: c.Fields},
 				change: func(v api.Value) error { return m.edit(spriteEdits(state.ID, i, c.Fields, v.Fields)) },
 			})
 		}
 		for _, f := range c.Fields {
 			inner, ok := on.all.At(on.types, api.PathTo(f.Name))
 			if ok && c.Script.IsSet() && len(inner.Shape.Tools) == 0 && (isItems(inner.Shape) || isGroup(inner.Shape)) {
-				form.addField(on, api.PathTo(f.Name), rowSpec{key: on.place + "/" + string(f.Name), link: m.linkRow(state, scene.OwnField{Component: i, Field: f.Name})})
+				form.addField(on, api.PathTo(f.Name), rowSpec{key: on.place + "/" + elementID(f.Name), link: m.linkRow(state, scene.OwnField{Component: i, Field: f.Name})})
 				continue
 			}
 			add(i, known, f.Name, f.Value)
@@ -357,7 +356,7 @@ func (m *model) showEntity() []row {
 	if m.readOnly || m.link != nil {
 		return form.rows
 	}
-	return append(form.rows, row{kind: addRow, label: "Add component", key: string(entity) + "/add"})
+	return append(form.rows, row{kind: addRow, label: "Add component", key: elementID(entity) + "/add"})
 }
 
 // scriptTarget returns the target for a component of the selected entity, whose fields known
@@ -365,7 +364,7 @@ func (m *model) showEntity() []row {
 func (m *model) scriptTarget(i int, known []api.FieldShape, in3D bool) target {
 	id, c := m.state.ID, m.state.Components[i]
 	return target{
-		at: session.ToolPlace{Place: session.Place{Entity: id}, Component: i}, in3D: in3D, place: fmt.Sprintf("%s/%d", id, i),
+		at: session.ToolPlace{Place: session.Place{Entity: id}, Component: i}, in3D: in3D, place: headerKey(id, i),
 		all: data.SpotOf(known, c.Fields, nil), types: m.types,
 		set: func(field api.FieldName, v api.Value) error {
 			return m.edit(scene.SetField{Entity: id, Component: i, Field: field, Value: v})

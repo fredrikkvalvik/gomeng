@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
@@ -39,17 +40,17 @@ const (
 var panelNames = [3]panelName{leftPanel, rightPanel, bottomPanel}
 
 const (
-	panesID  = "panes"  // the panels at the sides, and what is between them
-	centreID = "centre" // the middle and the panel below it
-	middleID = "middle"
+	panesID  elementID = "panes"  // the panels at the sides, and what is between them
+	centreID elementID = "centre" // the middle and the panel below it
+	middleID elementID = "middle"
 
-	inspectorPartsID = "inspector-parts" // the preview and the fields below it
-	previewPaneID    = "preview-pane"
-	inspectorID      = "inspector"
+	inspectorPartsID elementID = "inspector-parts" // the preview and the fields below it
+	previewPaneID    elementID = "preview-pane"
+	inspectorID      elementID = "inspector"
 )
 
 // edgesOf are what has edges to drag.
-var edgesOf = []string{panesID, centreID, inspectorPartsID}
+var edgesOf = []elementID{panesID, centreID, inspectorPartsID}
 
 // panels are what is around the middle. Which view is where is a setting.
 type panels struct {
@@ -204,13 +205,13 @@ func (p *panels) toggle(panel panelName) {
 func (p *panels) element(middle fluidui.Element) fluidui.Element {
 	side := fluidui.ResizablePanelOptions{MinSize: 10, MaxSize: 60}
 	centre := fluidui.NewResizable(fluidui.ResizableProps{
-		Options:  fluidui.ResizableOptions{Vertical: true, Panels: map[string]fluidui.ResizablePanelOptions{middleID: {MinSize: 15}, string(bottomPanel): {MinSize: 10}}},
+		Options:  fluidui.ResizableOptions{Vertical: true, Panels: map[string]fluidui.ResizablePanelOptions{string(middleID): {MinSize: 15}, string(bottomPanel): {MinSize: 10}}},
 		OnCommit: p.resized,
-	}, middle.ID(middleID), p.panel(bottomPanel)).ID(centreID)
+	}, middle.ID(string(middleID)), p.panel(bottomPanel)).ID(string(centreID))
 	all := fluidui.NewResizable(fluidui.ResizableProps{
-		Options:  fluidui.ResizableOptions{Panels: map[string]fluidui.ResizablePanelOptions{string(leftPanel): side, centreID: {MinSize: 20}, string(rightPanel): side}},
+		Options:  fluidui.ResizableOptions{Panels: map[string]fluidui.ResizablePanelOptions{string(leftPanel): side, string(centreID): {MinSize: 20}, string(rightPanel): side}},
 		OnCommit: p.resized,
-	}, p.panel(leftPanel), centre, p.panel(rightPanel)).ID(panesID)
+	}, p.panel(leftPanel), centre, p.panel(rightPanel)).ID(string(panesID))
 	all = inFrames(all, func(ui *fluidui.UI) bool {
 		p.letEdgesPass(ui)
 		return false
@@ -235,16 +236,16 @@ func (p *panels) element(middle fluidui.Element) fluidui.Element {
 // Otherwise a surface below the pointer, such as the scene, takes the drag and its release.
 func (p *panels) letEdgesPass(ui *fluidui.UI) {
 	has := noPanel // the one that the edge is in, if it is in one
-	if strings.HasPrefix(ui.Focused(), inspectorPartsID) {
+	if focusedIn(ui).isIn(inspectorPartsID) {
 		has = p.whereIs(session.InspectorView)
 	}
-	ids := []string{middleID, previewPaneID, inspectorID}
+	ids := []elementID{middleID, previewPaneID, inspectorID}
 	for _, panel := range panelNames {
-		ids = append(ids, string(panel))
+		ids = append(ids, elementID(panel))
 	}
 	for _, id := range ids {
-		if w, ok := ui.Lookup(id); ok {
-			w.Inert = id != string(has) && dragsEdge(ui)
+		if w, ok := ui.Lookup(string(id)); ok {
+			w.Inert = id != elementID(has) && dragsEdge(ui)
 		}
 	}
 }
@@ -252,8 +253,8 @@ func (p *panels) letEdgesPass(ui *fluidui.UI) {
 // dragsEdge reports whether the pointer drags an edge between panels. FluidUI does not tell,
 // but a press gives the edge the focus, and the pointer stays over it until the release.
 func dragsEdge(ui *fluidui.UI) bool {
-	edge := ui.Focused()
-	return edge == ui.Hovered() && slices.ContainsFunc(edgesOf, func(id string) bool { return strings.HasPrefix(edge, id+"::handle:") })
+	edge := focusedIn(ui)
+	return edge == elementID(ui.Hovered()) && slices.ContainsFunc(edgesOf, func(id elementID) bool { return edge.isIn(id + "::handle:") })
 }
 
 func (p *panels) panel(name panelName) fluidui.Element {
@@ -320,12 +321,12 @@ func (p *panels) named(name session.ViewName) panelView {
 func (p *panels) view(ui *fluidui.UI, panel panelName, v panelView) fluidui.Element {
 	menu := fluidui.NewDropdownMenu(v.title, fluidui.DropdownMenuProps{Variant: fluidui.Ghost, OnAction: func(view string) {
 		ui.Post(func() { p.choose(panel, session.NewViewName(view)) }) // which takes this menu away
-	}}).ID(string(panel) + "/menu").Icon("chevron-down").Height(fluidui.Px(rowHeight)).BindOptions(fluidui.Computed(p.views, viewChoices))
+	}}).ID(string(panel) + "/menu").Icon(lucide.ChevronDown.Name()).Height(fluidui.Px(rowHeight)).BindOptions(fluidui.Computed(p.views, viewChoices))
 	head := []fluidui.Element{menu, fluidui.FlexRow().Grow(1)}
 	if v.controls != nil {
 		head = append(head, v.controls()...)
 	}
-	head = append(head, iconButton(string(panel)+"/hide", "x", "Hide this panel", func() { ui.Post(func() { p.toggle(panel) }) }))
+	head = append(head, iconButton(elementID(panel)+"/hide", lucide.X, "Hide this panel", func() { ui.Post(func() { p.toggle(panel) }) }))
 	parts := []fluidui.Element{
 		fluidui.FlexRow(head...).Gap(space).Padding(0, space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight + 2*space)).NoShrink(),
 		line(),
@@ -350,7 +351,7 @@ func viewChoices(views []panelView) (options []fluidui.SelectOption) {
 // resize gives the panels the sizes of the layout. The middle has the rest.
 func (p *panels) resize(ui *fluidui.UI) {
 	l := p.layout.Get()
-	apply := func(group, rest string, panels ...panelName) {
+	apply := func(group, rest elementID, panels ...panelName) {
 		sizes, left := map[string]float64{}, 100.
 		for _, name := range panels {
 			if at := panelIn(&l, name); !at.Hidden {
@@ -358,13 +359,13 @@ func (p *panels) resize(ui *fluidui.UI) {
 				left -= at.Size
 			}
 		}
-		sizes[rest] = max(left, 1)
-		p.m.report(ui.SetResizableLayout(group, sizes))
+		sizes[string(rest)] = max(left, 1)
+		p.m.report(ui.SetResizableLayout(string(group), sizes))
 	}
 	apply(panesID, centreID, leftPanel, rightPanel)
 	apply(centreID, middleID, bottomPanel)
-	if w, ok := ui.Lookup(previewPaneID); ok && !w.Hidden {
-		p.m.report(ui.SetResizableLayout(inspectorPartsID, map[string]float64{previewPaneID: l.Preview, inspectorID: 100 - l.Preview}))
+	if w, ok := ui.Lookup(string(previewPaneID)); ok && !w.Hidden {
+		p.m.report(ui.SetResizableLayout(string(inspectorPartsID), map[string]float64{string(previewPaneID): l.Preview, string(inspectorID): 100 - l.Preview}))
 	}
 }
 
@@ -379,7 +380,7 @@ func (p *panels) resized(sizes []fluidui.ResizablePanelSize) {
 			size := float64(int(s.Size*10+0.5)) / 10
 			if panel := panelName(s.ID); slices.Contains(panelNames[:], panel) {
 				panelIn(l, panel).Size = size
-			} else if s.ID == previewPaneID {
+			} else if s.ID == string(previewPaneID) {
 				l.Preview = size
 			}
 		}
@@ -388,19 +389,22 @@ func (p *panels) resized(sizes []fluidui.ResizablePanelSize) {
 
 // panelButtons show and hide the panels.
 func panelButtons(m *workbench) fluidui.Element {
-	button := func(name panelName, title string) fluidui.Element {
-		return iconButton("toggle-"+string(name), "panel-"+string(name), title, func() { m.panels.toggle(name) })
+	button := func(name panelName, icon lucide.Icon, title string) fluidui.Element {
+		return iconButton("toggle-"+elementID(name), icon, title, func() { m.panels.toggle(name) })
 	}
-	return fluidui.FlexRow(button(leftPanel, "Left panel"), button(bottomPanel, "Bottom panel"), button(rightPanel, "Right panel")).
-		Gap(space).NoShrink().BindVisible(m.hasProject)
+	return fluidui.FlexRow(
+		button(leftPanel, lucide.PanelLeft, "Left panel"),
+		button(bottomPanel, lucide.PanelBottom, "Bottom panel"),
+		button(rightPanel, lucide.PanelRight, "Right panel"),
+	).Gap(space).NoShrink().BindVisible(m.hasProject)
 }
 
 // panelCommands are the same for every workbench.
 func panelCommands(m *workbench) []command {
 	return []command{
-		{id: "left-panel", label: "Left Panel", keys: mainKey("1"), do: just(func() { m.panels.toggle(leftPanel) })},
-		{id: "bottom-panel", label: "Bottom Panel", keys: mainKey("2"), do: just(func() { m.panels.toggle(bottomPanel) })},
-		{id: "right-panel", label: "Right Panel", keys: mainKey("3"), do: just(func() { m.panels.toggle(rightPanel) })},
-		{id: "reset-panels", label: "Reset the Panels", do: just(func() { m.panels.set(m.panels.reset()) })},
+		{id: leftPanelCommand, label: "Left Panel", keys: mainKey("1"), do: just(func() { m.panels.toggle(leftPanel) })},
+		{id: bottomPanelCommand, label: "Bottom Panel", keys: mainKey("2"), do: just(func() { m.panels.toggle(bottomPanel) })},
+		{id: rightPanelCommand, label: "Right Panel", keys: mainKey("3"), do: just(func() { m.panels.toggle(rightPanel) })},
+		{id: resetPanelsCommand, label: "Reset the Panels", do: just(func() { m.panels.set(m.panels.reset()) })},
 	}
 }

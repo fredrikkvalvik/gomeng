@@ -91,7 +91,7 @@ func hasWords(text string, words []string) bool {
 // folders. It is for the UI thread, except for its properties.
 type fileBrowser struct {
 	m       *workbench
-	id      string
+	id      elementID
 	pick    func(asset)
 	drags   bool              // cards can be dragged; then Space no longer opens one, but Enter does
 	about   func(asset) thing // what the menu of a card is about; nil if cards have none
@@ -102,7 +102,10 @@ type fileBrowser struct {
 	shown   fluidui.Ref[[]fileCard]
 }
 
-func newFileBrowser(m *workbench, id string, all fluidui.Ref[[]asset], pick func(asset)) *fileBrowser {
+// filesID is the browser in the panel Files.
+const filesID elementID = "files"
+
+func newFileBrowser(m *workbench, id elementID, all fluidui.Ref[[]asset], pick func(asset)) *fileBrowser {
 	b := &fileBrowser{
 		m: m, id: id, pick: pick,
 		kind: fluidui.NewProperty(anyKind), folder: fluidui.NewProperty(filekind.AssetDir),
@@ -162,24 +165,26 @@ func (b *fileBrowser) element(more ...fluidui.Element) fluidui.Element {
 	hasFolders := fluidui.Computed(b.kind, inFolders)
 	inFolder := fluidui.Computed(b.folder, func(folder paths.InGame) bool { return folder != filekind.AssetDir })
 	top := fluidui.FlexRow(append([]fluidui.Element{
-		fluidui.Input().ID(b.id + "/search").AccessibleName("Search for a file").Placeholder("Search").BindValue(b.search).
+		fluidui.Input().ID(string(b.id + "/search")).AccessibleName("Search for a file").Placeholder("Search").BindValue(b.search).
 			OnCommit(func(string) { b.openFirst() }).Grow(1).Basis(fluidui.Px(0)),
-		iconButton(b.id+"/up", "arrow-up", "Go to the folder above", func() { b.folder.Set(b.folder.Get().Folder()) }).BindEnabled(inFolder).BindVisible(hasFolders),
-		fluidui.Text("").ID(b.id + "/folder").BindText(fluidui.Computed(b.folder, func(folder paths.InGame) string { return string(folder) })).Muted().Truncate().Grow(1).Basis(fluidui.Px(0)).BindVisible(hasFolders),
+		iconButton(b.id+"/up", lucide.ArrowUp, "Go to the folder above", func() { b.folder.Set(b.folder.Get().Folder()) }).BindEnabled(inFolder).BindVisible(hasFolders),
+		fluidui.Text("").ID(string(b.id + "/folder")).BindText(fluidui.Computed(b.folder, func(folder paths.InGame) string { return string(folder) })).Muted().Truncate().Grow(1).Basis(fluidui.Px(0)).BindVisible(hasFolders),
 	}, more...)...).Gap(space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink()
 	area := cardArea(b.id, b.shown, b.cards)
 	if b.about != nil {
 		area = b.m.commandMenu(b.id+"/menu", area, b.cardAt)
 	}
-	return fluidui.FlexColumn(top, area).ID(b.id).Gap(space).Width(fluidui.Percent(100))
+	return fluidui.FlexColumn(top, area).ID(string(b.id)).Gap(space).Width(fluidui.Percent(100))
 }
 
-// cardArea scrolls through cards, which element makes again when there are others. Its ID is that
-// of what it is in with /area behind it.
-func cardArea[T comparable](in string, shown fluidui.Ref[[]T], element func([]T) fluidui.Element) fluidui.Element {
-	cardsID := in + "/cards"
+// areaPart is the part with the cards of what has a cardArea.
+const areaPart elementID = "/area"
+
+// cardArea scrolls through cards, which element makes again when there are others.
+func cardArea[T comparable](in elementID, shown fluidui.Ref[[]T], element func([]T) fluidui.Element) fluidui.Element {
+	cardsID := string(in + "/cards")
 	var now []T // what the cards are for
-	return bind(fluidui.ScrollArea().ID(in+"/area").Grow(1).Width(fluidui.Percent(100)), shown, fluidui.Target[[]T]{
+	return bind(fluidui.ScrollArea().ID(string(in+areaPart)).Grow(1).Width(fluidui.Percent(100)), shown, fluidui.Target[[]T]{
 		Name: "cards", OneWay: true,
 		Apply: func(ui *fluidui.UI, area *fluidui.Widget, cards []T) error {
 			if _, exists := ui.Lookup(cardsID); exists {
@@ -218,11 +223,13 @@ func cardText(text string) fluidui.Element {
 	return fluidui.Text(text).FontSize(11).Truncate().MaxWidth(fluidui.Px(cardWidth - space))
 }
 
+func (b *fileBrowser) cardID(c fileCard) elementID { return b.id + "/" + elementID(c.path()) }
+
 // cardAt returns what the card at a point in the window is about.
 func (b *fileBrowser) cardAt(x, y float64) thing {
 	ui := b.m.ui.Load()
 	for _, c := range b.shown.Get() {
-		if at, ok := ui.Bounds(b.id + "/" + c.path()); ok && !c.folder.IsSet() && at.Contains(x, y) {
+		if at, ok := ui.Bounds(string(b.cardID(c))); ok && !c.folder.IsSet() && at.Contains(x, y) {
 			return b.about(c.asset)
 		}
 	}
@@ -250,7 +257,7 @@ func (b *fileBrowser) card(c fileCard) fluidui.Element {
 	case c.folder.IsSet():
 		picture = fluidui.NewIcon(lucide.Folder, fluidui.IconOptions{Color: fileInk}).Size(cardPicture/2, cardPicture/2)
 	case c.asset.kind.What == api.RefSound:
-		picture = iconButton(b.id+"/"+c.path()+"/play", "play", "Play or stop "+c.name(), func() { b.m.listen(c.asset) })
+		picture = iconButton(b.cardID(c)+"/play", lucide.Play, "Play or stop "+c.name(), func() { b.m.listen(c.asset) })
 	default:
 		picture = fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) {
 			if !b.paint(r, bounds, c.asset) {
@@ -260,7 +267,7 @@ func (b *fileBrowser) card(c fileCard) fluidui.Element {
 		}).Size(cardPicture, cardPicture)
 	}
 	marked := !c.folder.IsSet() && b.current.Get() == c.asset.name
-	button := wideButton(b.id+"/"+c.path(), c.name(), func() { b.open(c) }).WithTooltip(c.path()).WithTooltipOptions(tips)
+	button := wideButton(b.cardID(c), c.name(), func() { b.open(c) }).WithTooltip(c.path()).WithTooltipOptions(tips)
 	button.Widget.Draggable, button.Widget.DragType, button.Widget.DragData = b.drags && !c.folder.IsSet(), cardDrag, c
 	button.Widget.DragPaint = func(r *fluidui.Renderer, bounds fluidui.Rect) { b.paintDragged(r, bounds, c) }
 	card := cardElement(button, picture, cardPicture, c.name()).Height(fluidui.Px(cardHeight))

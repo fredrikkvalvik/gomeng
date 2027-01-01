@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -23,7 +24,7 @@ type form struct {
 
 // rowSpec is what a form needs to know for the row of a field.
 type rowSpec struct {
-	key      string // different for every field of everything there is
+	key      elementID // different for every field of everything there is
 	name     string
 	comment  string // see row
 	kind     rowKind
@@ -64,7 +65,7 @@ func (f *form) add(spec rowSpec) {
 		behind = newField(f.m, r.key, spec.name, r.kind, spec.optional, spec.change)
 		f.m.fields[r.key] = behind
 	}
-	behind.gizmo = "" // new scripts can change it
+	behind.gizmo = noElement // new scripts can change it
 	if spec.gizmo {
 		behind.gizmo = spec.key
 	}
@@ -81,7 +82,9 @@ func (f *form) add(spec rowSpec) {
 }
 
 // keyOfRow has the kind in it, so a field that changes type gets a new row.
-func keyOfRow(field string, kind rowKind) string { return fmt.Sprintf("%s/%d", field, kind) }
+func keyOfRow(field elementID, kind rowKind) elementID {
+	return field + "/" + elementID(strconv.Itoa(int(kind)))
+}
 
 // header begins a new part, which the user can fold.
 func (f *form) header(r row) {
@@ -124,7 +127,7 @@ func (m *workbench) showEntry(t session.Table) []row {
 		if f.addTools(known.Shape.Tools, on.ofField(known.Name)); len(known.Shape.Tools) > 0 && !f.readOnly {
 			continue // they show the value
 		}
-		rowKey := place + "/" + string(known.Name)
+		rowKey := place + "/" + elementID(known.Name)
 		if m.elsewhere != nil && m.elsewhere(t.Name, known.Name) {
 			f.add(rowSpec{key: rowKey, name: inWords(known.Name), comment: m.comments.Get().Of(known), kind: readOnlyRow, value: valueIn(t.Entries[at].Fields, known.Name)})
 			continue
@@ -157,7 +160,7 @@ func (f *form) addField(of target, path api.FieldPath, as rowSpec) {
 		as.kind = groupRow
 		f.add(as)
 		for _, inner := range known.Fields(of.types) {
-			f.addField(of, path.Into(inner.Name), rowSpec{key: as.key + "/" + string(inner.Name), owner: as.owner, inside: true, optional: as.optional})
+			f.addField(of, path.Into(inner.Name), rowSpec{key: as.key + "/" + elementID(inner.Name), owner: as.owner, inside: true, optional: as.optional})
 		}
 		return
 	}
@@ -180,7 +183,9 @@ func isGroup(shape api.Shape) bool {
 }
 
 // placeOfEntry is what the keys of an entry's rows begin with.
-func placeOfEntry(at session.Place) string { return fmt.Sprintf("data/%s/%s", at.Table, at.Key) }
+func placeOfEntry(at session.Place) elementID {
+	return "data/" + elementID(at.Table) + "/" + elementID(at.Key)
+}
 
 func (m *workbench) setEntryField(at session.Place, field api.FieldName, v api.Value) error {
 	return m.editData(data.SetField{Table: at.Table, Key: at.Key, Field: field, Value: v})

@@ -7,6 +7,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 	"github.com/wailsapp/wails/v3/pkg/fluidui/flow"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -36,7 +37,7 @@ type viewed interface {
 // viewed. It is for the UI thread only.
 type viewControls struct {
 	m        *workbench
-	id       string // of the surface
+	id       elementID // of the surface
 	of       viewed
 	gestures *fluidui.PanZoom
 	surface  *fluidui.Widget
@@ -47,7 +48,7 @@ type viewControls struct {
 	dragged  *api.Vec2                 // where the pointer is while it drags the view, or nil
 }
 
-func newViewControls(m *workbench, id string, of viewed) *viewControls {
+func newViewControls(m *workbench, id elementID, of viewed) *viewControls {
 	return &viewControls{m: m, id: id, of: of, percent: fluidui.NewProperty(""), hand: fluidui.NewProperty(false)}
 }
 
@@ -58,23 +59,23 @@ func (v *viewControls) around(surface fluidui.Element, pointer func(event surfac
 	v.surface = surface.Widget
 	all, edge, free := fluidui.Px(0), fluidui.Px(space), fluidui.Length{}
 	flat := fluidui.Computed(in3D, func(in3D bool) bool { return !in3D })
-	hand := func(id string, variant fluidui.Variant, when bool) fluidui.Element {
-		return iconButton(v.id+id, "hand", "Drag to move the view (or hold Space)", func() { v.hand.Set(!when); v.showHand() }).
+	hand := func(id elementID, variant fluidui.Variant, when bool) fluidui.Element {
+		return iconButton(id, lucide.Hand, "Drag to move the view (or hold Space)", func() { v.hand.Set(!when); v.showHand() }).
 			Variant(variant).BindVisible(fluidui.Computed(v.hand, func(on bool) bool { return on == when }))
 	}
 	buttons := v.onPicture(v.id+"/view",
-		hand("/hand", fluidui.Ghost, false), hand("/hand/on", fluidui.Secondary, true),
-		iconButton(v.id+"/out", "minus", "Zoom out (pinch, wheel or −)", func() { v.step(1 - zoomStep) }),
-		fluidui.Button("").ID(v.id+"/percent").BindText(v.percent).Variant(fluidui.Ghost).Size(64, rowHeight).
+		hand(v.id+"/hand", fluidui.Ghost, false), hand(v.id+"/hand/on", fluidui.Secondary, true),
+		iconButton(v.id+"/out", lucide.Minus, "Zoom out (pinch, wheel or −)", func() { v.step(1 - zoomStep) }),
+		fluidui.Button("").ID(string(v.id+"/percent")).BindText(v.percent).Variant(fluidui.Ghost).Size(64, rowHeight).
 			AccessibleName("Fit in the window").WithTooltip("Fit in the window ("+v.m.nameOf(fitKeys)+")").WithTooltipOptions(tips).OnClick(v.back).BindVisible(flat),
-		iconButton(v.id+"/home", "house", "Go back to the start ("+v.m.nameOf(fitKeys)+")", v.back).BindVisible(in3D),
-		iconButton(v.id+"/in", "plus", "Zoom in (pinch, wheel or +)", func() { v.step(1 / (1 - zoomStep)) }),
-		iconButton(v.id+"/all", "maximize", "Show everything (Shift+F). F shows what is selected", v.of.showAll),
+		iconButton(v.id+"/home", lucide.House, "Go back to the start ("+v.m.nameOf(fitKeys)+")", v.back).BindVisible(in3D),
+		iconButton(v.id+"/in", lucide.Plus, "Zoom in (pinch, wheel or +)", func() { v.step(1 / (1 - zoomStep)) }),
+		iconButton(v.id+"/all", lucide.Maximize, "Show everything (Shift+F). F shows what is selected", v.of.showAll),
 	).Align(fluidui.AlignCenter).Absolute(free, edge, edge, free).BindVisible(shown)
 	parts := []fluidui.Element{v.newGestures(), surface.Absolute(all, all, all, all)}
 	if pointer != nil {
 		g := &glass{of: v, pointer: pointer}
-		over := fluidui.FlexColumn().ID(v.glassID())
+		over := fluidui.FlexColumn().ID(string(v.glassID()))
 		over.Widget.OnPointer = g.held
 		over = inFrames(over, g.rests, nil)
 		v.glass = over.Widget
@@ -83,11 +84,11 @@ func (v *viewControls) around(surface fluidui.Element, pointer func(event surfac
 	return fluidui.FlexColumn(append(parts, buttons)...).Grow(1).Width(fluidui.Percent(100))
 }
 
-func (v *viewControls) glassID() string { return v.id + "/glass" }
+func (v *viewControls) glassID() elementID { return v.id + "/glass" }
 
 // isUnder says if the pointer is over the surface.
 func (v *viewControls) isUnder(ui *fluidui.UI) bool {
-	at := ui.Hovered()
+	at := elementID(ui.Hovered())
 	return at == v.id || at == v.glassID()
 }
 
@@ -134,7 +135,7 @@ func (g *glass) held(event fluidui.PointerEvent) bool {
 	case fluidui.PointerPress:
 		at.phase, g.down = pointerDown, true
 		if ui := g.of.m.ui.Load(); ui != nil {
-			ui.RestoreFocus(g.of.id)
+			ui.RestoreFocus(string(g.of.id))
 		}
 	case fluidui.PointerMove:
 		at.phase = pointerMove
@@ -150,7 +151,7 @@ func (g *glass) held(event fluidui.PointerEvent) bool {
 // rests tells the surface where the pointer is with no button down, if that is another place
 // than in the last frame. It returns true if the surface may look different for it.
 func (g *glass) rests(ui *fluidui.UI) bool {
-	id := g.of.glassID()
+	id := string(g.of.glassID())
 	bounds, ok := ui.PartBounds(id, fluidui.Rect{})
 	switch {
 	case g.down:
@@ -174,8 +175,8 @@ func (g *glass) rests(ui *fluidui.UI) bool {
 }
 
 // onPicture is a row that can be read on top of any picture.
-func (v *viewControls) onPicture(id string, inside ...fluidui.Element) fluidui.Element {
-	return fluidui.FlexRow(inside...).ID(id).Background(paint(fluidui.ColorBackground)).Border(1, paint(fluidui.ColorBorder)).Radius(6)
+func (v *viewControls) onPicture(id elementID, inside ...fluidui.Element) fluidui.Element {
+	return fluidui.FlexRow(inside...).ID(string(id)).Background(paint(fluidui.ColorBackground)).Border(1, paint(fluidui.ColorBorder)).Radius(6)
 }
 
 func (v *viewControls) back() { v.of.goBack(); v.of.repaint() }

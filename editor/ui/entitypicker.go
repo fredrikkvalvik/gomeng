@@ -21,7 +21,7 @@ type entityPicker struct {
 	pressed string // the ID of the one under the pointer
 }
 
-const entityPickerID = "pick-entity"
+const entityPickerID elementID = "pick-entity"
 
 func newEntityPicker(m *workbench, pick func(id string)) *entityPicker {
 	return &entityPicker{m: m, pick: pick, search: fluidui.NewProperty(""), current: fluidui.NewProperty("")}
@@ -36,7 +36,7 @@ func (p *entityPicker) start(current string) {
 func (p *entityPicker) element() fluidui.Element {
 	tree := fluidui.NewTreeView(fluidui.TreeViewOptions{
 		RowHeight: rowHeight, TextSize: 12, Indent: listIndent, ManualPress: true, OnActivate: p.pick,
-	}).ID(entityPickerID + "/tree").Into(&p.view).Grow(1)
+	}).ID(string(entityPickerID + "/tree")).Into(&p.view).Grow(1)
 	tree = bind(tree, fluidui.Computed2(p.m.entities, p.search, pickable), fluidui.Target[[]session.Entity]{
 		Name: "entities", OneWay: true,
 		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, entities []session.Entity) error { return p.show(entities) },
@@ -50,10 +50,10 @@ func (p *entityPicker) element() fluidui.Element {
 		inkIcons(ui, p.view, listIndent, func() map[string]treeMark { return p.marks })
 	})
 	return fluidui.FlexColumn(
-		fluidui.Input().ID(entityPickerID+"/search").AccessibleName("Search for an entity").Placeholder("Search").BindValue(p.search).
+		fluidui.Input().ID(string(entityPickerID+"/search")).AccessibleName("Search for an entity").Placeholder("Search").BindValue(p.search).
 			OnCommit(func(string) { p.pickFirst() }).Width(fluidui.Percent(100)).NoShrink(),
 		tree,
-	).ID(entityPickerID).Gap(space).Width(fluidui.Percent(100))
+	).ID(string(entityPickerID)).Gap(space).Width(fluidui.Percent(100))
 }
 
 // pickable returns the entities of the open scene whose name contains a search, and those

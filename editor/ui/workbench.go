@@ -53,7 +53,7 @@ type workbench struct {
 	// performOver does a command in a list that lies over the window, if one is open and has it.
 	performOver func(is func(command) bool) bool
 	// focusedThing returns what something with the focus is about, by its ID, besides grids.
-	focusedThing  func(id string) (thing, bool)
+	focusedThing  func(id elementID) (thing, bool)
 	selectedThing func() thing // what commands are about if nothing with the focus says so
 
 	mistake    *fluidui.Property[string] // what is wrong with what the user typed
@@ -99,7 +99,7 @@ type workbench struct {
 	rename    func(id api.DataID, to api.EntryKey) error             // nil if entries keep their key here
 	elsewhere func(table api.TableName, field api.FieldName) bool    // the window has an editor of its own for a field of the selected entry; nil if it never has
 	onHeader  func(header row) bool                                  // hears a click on a header, and says if that has chosen something; can be nil
-	focused   func(id string)                                        // hears what gets the focus; can be nil
+	focused   func(id elementID)                                     // hears what gets the focus; can be nil
 	others    func() []row                                           // what the inspector shows while no table is open; called with mu held
 	drawn     map[rowKind]func(row) fluidui.Element                  // the rows that only this window has
 	try       func(box *toolbox, ask toolAsked, changed []api.Field) // shows what a tool would do to something that is no entry
@@ -109,9 +109,9 @@ type workbench struct {
 	// components and told are as in a View.
 	components *scene.Catalogue
 	told       bool
-	folded     map[foldName]bool    // for all there is
-	fields     map[string]*field    // by row key; kept, because old rows may still show
-	lists      map[string]*itemList // by row key too
+	folded     map[foldName]bool       // for all there is
+	fields     map[elementID]*field    // by row key; kept, because old rows may still show
+	lists      map[elementID]*itemList // by row key too
 	found      usesFound
 	tools      toolboxes
 	own        map[string]*fluidui.Property[[]row] // of the panels that the game has for the window, by name, and of its mode without one
@@ -122,7 +122,7 @@ type workbench struct {
 type surface struct {
 	element func() fluidui.Element
 	view    func() *viewControls // for looking around in what is there now, or nil if that cannot be
-	list    string               // the ID of a list that belongs to it: with the focus there, Space is for what is below the pointer
+	list    elementID            // a list that belongs to it: with the focus there, Space is for what is below the pointer
 }
 
 // newWorkbench returns a workbench for an entry, or the main one.
@@ -142,13 +142,13 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		grids:    func() []*entryGrid { return nil },
 
 		commands:      commands{by: map[kind][]command{}},
-		focusedThing:  func(string) (thing, bool) { return thing{}, false },
+		focusedThing:  func(elementID) (thing, bool) { return thing{}, false },
 		selectedThing: func() thing { return thing{} },
 
 		others: func() []row { return nil },
 		folded: map[foldName]bool{},
-		fields: map[string]*field{},
-		lists:  map[string]*itemList{},
+		fields: map[elementID]*field{},
+		lists:  map[elementID]*itemList{},
 		own:    map[string]*fluidui.Property[[]row]{},
 		mode:   fluidui.NewProperty(""),
 	}
@@ -230,10 +230,11 @@ func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Ele
 			if event.Type != fluidui.Focus {
 				return
 			}
-			m.colors.focusWent(event.ID)
-			m.sectionOfFocus(event.ID)
+			id := elementID(event.ID)
+			m.colors.focusWent(id)
+			m.sectionOfFocus(id)
 			if m.focused != nil {
-				m.focused(event.ID)
+				m.focused(id)
 			}
 		}
 		ui.OnKeyUp = func(key fluidui.Key, _ fluidui.Modifiers) {
@@ -318,7 +319,7 @@ func (m *workbench) showRows() []row {
 	return m.others()
 }
 
-func (m *workbench) field(key string) *field {
+func (m *workbench) field(key elementID) *field {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.fields[key]

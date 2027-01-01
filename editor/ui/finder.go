@@ -44,8 +44,9 @@ type found struct {
 }
 
 const (
-	finderID  = "finder"
-	findingID = "finder/list"
+	finderID  elementID = "finder"
+	findingID           = finderID + "/list"
+
 	mostFound = 50 // more than one looks through; more letters find the rest
 
 	finderWidth   = 560
@@ -72,7 +73,7 @@ func (f *finder) start() {
 
 // usesCommand lists the places that refer to a thing, to go to one of them.
 func (m *model) usesCommand() command {
-	return command{id: "uses", label: "Used by…", apart: true, can: m.isOpen, do: func(of thing) { m.finder.showUses(of.target()) }}
+	return command{id: usesCommand, label: "Used by…", apart: true, can: m.isOpen, do: func(of thing) { m.finder.showUses(of.target()) }}
 }
 
 func (f *finder) showUses(of data.Target) {
@@ -104,11 +105,11 @@ func (f *finder) fill(all []found, query, chosen string) error {
 	case f.uses != nil && len(f.uses) == 0:
 		empty = "Nothing uses it."
 	}
-	if list, ok := ui.Lookup(findingID); ok {
+	if list, ok := ui.Lookup(string(findingID)); ok {
 		list.Command.Placeholder, list.Command.EmptyText = name, empty
 	}
 	f.all, f.query = all, query
-	return errors.Join(ui.SetCommandQuery(findingID, query), f.show(chosen))
+	return errors.Join(ui.SetCommandQuery(string(findingID), query), f.show(chosen))
 }
 
 // show lists the best matches. If the chosen one is not there, the one that is in its place now
@@ -126,7 +127,7 @@ func (f *finder) show(chosen string) error {
 			items[i].PaintIcon = one.mark.paint
 		}
 	}
-	if err := ui.SetCommandItems(findingID, items); err != nil {
+	if err := ui.SetCommandItems(string(findingID), items); err != nil {
 		return err
 	}
 	if now := indexOfFound(f.shown, chosen); now >= 0 {
@@ -135,7 +136,7 @@ func (f *finder) show(chosen string) error {
 	if at = min(at, len(items)-1); at < 0 || items[at].Disabled {
 		return nil // the list has chosen the first that it can
 	}
-	return ui.SetCommandSelected(findingID, items[at].ID)
+	return ui.SetCommandSelected(string(findingID), items[at].ID)
 }
 
 func indexOfFound(all []found, id string) int {
@@ -144,7 +145,7 @@ func indexOfFound(all []found, id string) int {
 
 // chosen returns the ID of the highlighted row.
 func (f *finder) chosen() string {
-	state, _ := f.m.ui.Load().CommandState(findingID)
+	state, _ := f.m.ui.Load().CommandState(string(findingID))
 	return state.Selected
 }
 
@@ -222,7 +223,7 @@ func (f *finder) lookInto() {
 func (f *finder) askName(c command) {
 	f.lookInto()
 	f.naming = &c
-	f.m.report(f.fill([]found{{id: c.id, name: c.label}}, f.about.name, ""))
+	f.m.report(f.fill([]found{{id: string(c.id), name: c.label}}, f.about.name, ""))
 	selectAll(f.m.ui.Load(), findingID+"::input")
 }
 
@@ -248,7 +249,7 @@ func (f *finder) listCommands() {
 	f.lookInto()
 	var all []found
 	for _, c := range f.m.commands.about(of.kind) {
-		all = append(all, found{id: c.id, name: c.labelFor(of), detail: f.m.nameOf(c.keys.overText()), disabled: c.check(of) != nil})
+		all = append(all, found{id: string(c.id), name: c.labelFor(of), detail: f.m.nameOf(c.keys.overText()), disabled: c.check(of) != nil})
 	}
 	f.m.report(f.fill(all, "", ""))
 }
@@ -329,12 +330,12 @@ func (f *finder) everything() []found {
 		}})
 	}
 	for _, a := range m.menuItems() {
-		if a.id != "go-to" {
+		if a.id != goToAnythingCommand {
 			detail := "command"
 			if a.is != nil {
 				detail = map[bool]string{true: "on", false: "off"}[a.is()]
 			}
-			all = append(all, found{id: "command:" + a.id, name: strings.TrimSuffix(a.label, "…"), detail: detail, do: func() { m.performItem(a, m.inQuestion()) }})
+			all = append(all, found{id: "command:" + string(a.id), name: strings.TrimSuffix(a.label, "…"), detail: detail, do: func() { m.performItem(a, m.inQuestion()) }})
 		}
 	}
 	return all
@@ -351,7 +352,7 @@ func (f *finder) pick(id string) {
 		return
 	}
 	if f.about != nil {
-		f.perform(func(c command) bool { return c.id == id })
+		f.perform(func(c command) bool { return string(c.id) == id })
 		return
 	}
 	one := f.shown[i]
@@ -381,12 +382,12 @@ func finderDialog(m *model) fluidui.Element {
 			}
 		},
 		OnSelect: func(chosen fluidui.CommandSelection) { f.pick(chosen.ID) },
-	}).ID(findingID).Height(fluidui.Px(foundHeight))
+	}).ID(string(findingID)).Height(fluidui.Px(foundHeight))
 	list.Widget.OnKey = f.key
 	refusal := fluidui.ScrollArea(
-		fluidui.FlexColumn(fluidui.Text("").ID("finder/refusal").BindText(m.mistake).Tone(fluidui.ToneDestructive)).Padding(space, legendSide).Width(fluidui.Percent(100)),
+		fluidui.FlexColumn(fluidui.Text("").ID(string(finderID+"/refusal")).BindText(m.mistake).Tone(fluidui.ToneDestructive)).Padding(space, legendSide).Width(fluidui.Percent(100)),
 	).Width(fluidui.Percent(100)).Height(fluidui.Px(refusalHeight)).BindVisible(fluidui.Computed(m.mistake, func(text string) bool { return text != "" }))
-	legend := fluidui.NewCustom(f.paintLegend).ID("finder/legend").Width(fluidui.Percent(100)).Height(fluidui.Px(legendHeight)).NoShrink().
+	legend := fluidui.NewCustom(f.paintLegend).ID(string(finderID + "/legend")).Width(fluidui.Percent(100)).Height(fluidui.Px(legendHeight)).NoShrink().
 		WithBeforeLayout(func(_ *fluidui.UI, w *fluidui.Widget) {
 			text := f.legendText()
 			w.Accessibility = &fluidui.AccessibilityOptions{Label: &text, Role: fluidui.AccessibilityText}
@@ -394,7 +395,7 @@ func finderDialog(m *model) fluidui.Element {
 	const border = 1
 	content := fluidui.FlexColumn(list.Width(fluidui.Percent(100)).NoShrink(), refusal, line(), legend).Width(fluidui.Px(finderWidth - 2*border)).Height(fluidui.Percent(100))
 	// A dialog with a place of its own has no margins around what is in it.
-	return fluidui.Dialog(content).ID(finderID).AccessibleName("Go to Anything").Manual().BindOpen(f.open).HideClose().Width(fluidui.Px(finderWidth)).
+	return fluidui.Dialog(content).ID(string(finderID)).AccessibleName("Go to Anything").Manual().BindOpen(f.open).HideClose().Width(fluidui.Px(finderWidth)).
 		Absolute(fluidui.Px(0), fluidui.Length{}, fluidui.Length{}, fluidui.Px(0)).
 		WithBeforeLayout(func(ui *fluidui.UI, w *fluidui.Widget) {
 			height := float64(foundHeight + legendHeight + 3*border) // around it, and above the legend
@@ -431,7 +432,7 @@ func (f *finder) legend() (hints []hint) {
 	hints = append(hints, named(fluidui.KeyEnter, "Open"))
 	all := f.m.commands.about(of.kind)
 	for _, c := range all {
-		if c.keys.key != "" && c.id != addVerb.id && c.id != addChildID && c.check(of) == nil {
+		if c.keys.key != "" && c.id != addVerb.id && c.id != addChildCommand && c.check(of) == nil {
 			hints = append(hints, hint{f.m.nameOf(c.keys.overText()), c.labelFor(of)})
 		}
 	}

@@ -96,8 +96,8 @@ func (w *entryWorkbench) register(m *model) {
 		w.addCommands(panelMenu, panelCommands(w.workbench)...)
 	}
 	w.addCommands(fileMenu,
-		command{id: "save", label: "Save", keys: mainKey(fluidui.KeyS), do: just(func() { m.save() })},
-		command{id: "close", label: "Close Window", keys: mainKey("w"), do: just(func() { w.leave(m) })},
+		command{id: saveCommand, label: "Save", keys: mainKey(fluidui.KeyS), do: just(func() { m.save() })},
+		command{id: closeCommand, label: "Close Window", keys: mainKey("w"), do: just(func() { w.leave(m) })},
 	)
 	w.addCommands(editMenu, editCommands(w.workbench)...)
 	w.addCommands(viewMenu, viewCommands(w.workbench)...)

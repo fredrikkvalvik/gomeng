@@ -66,7 +66,7 @@ func (g *entryGrid) titles(fields []api.FieldShape) []fluidui.Element {
 		if f.In == "" {
 			continue // it is no field in the code
 		}
-		title := fluidui.FlexRow().ID(g.id+"-title/"+string(f.Name)).Absolute(fluidui.Px(0), fluidui.Length{}, fluidui.Length{}, fluidui.Px(0)).
+		title := fluidui.FlexRow().ID(string(g.id+"-title/"+elementID(f.Name))).Absolute(fluidui.Px(0), fluidui.Length{}, fluidui.Length{}, fluidui.Px(0)).
 			WithTooltipOptions(commentTips).WithTabStop(func() bool { return false })
 		title.Widget.OnPointer = func(event fluidui.PointerEvent) bool { return g.onHeader(title.Widget, event) }
 		title = bind(title, g.m.comments, fluidui.Target[project.Comments]{
@@ -74,7 +74,7 @@ func (g *entryGrid) titles(fields []api.FieldShape) []fluidui.Element {
 			Apply: func(_ *fluidui.UI, w *fluidui.Widget, now project.Comments) error { w.Tooltip = now.Of(f); return nil },
 		})
 		all = append(all, title.WithBeforeLayout(func(ui *fluidui.UI, w *fluidui.Widget) {
-			header, ok := ui.Lookup(g.id + "::header")
+			header, ok := ui.Lookup(g.headerID())
 			layout := g.grid.ColumnLayout()
 			if !ok || w.Tooltip == "" || i+1 >= len(layout) {
 				w.Flex.Width = fluidui.Px(0) // one that is hidden would not get here again
@@ -91,10 +91,13 @@ func (g *entryGrid) titles(fields []api.FieldShape) []fluidui.Element {
 	return all
 }
 
+// headerID is what FluidUI calls the header of the DataGrid.
+func (g *entryGrid) headerID() string { return string(g.id + "::header") }
+
 // onHeader gives the header what the mouse does on a title.
 func (g *entryGrid) onHeader(title *fluidui.Widget, event fluidui.PointerEvent) bool {
 	ui := g.m.ui.Load()
-	header, ok := ui.Lookup(g.id + "::header")
+	header, ok := ui.Lookup(g.headerID())
 	if !ok {
 		return false
 	}

@@ -74,6 +74,16 @@ func uses(text zoo.Sign) {
 	_ = local
 }
 
+// Text in quotes can be added to a zoo.Path, but is none alone.
+func walk(path zoo.Path) zoo.Path {
+	const last = "/end"
+	if path == "/gate" { // want `text used as zoo.Path`
+		return "/gate" + "/end" // want `text used as zoo.Path`
+	}
+	walk(path + last) // want `last has no type, but is used as zoo.Path`
+	return "/north" + path + "/pond" + "/end"
+}
+
 func swapped(from, to string) (string, error) { // want `plain string` `plain string`
 	return from, errors.New(to)
 }

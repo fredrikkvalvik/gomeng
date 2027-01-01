@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -16,9 +17,13 @@ import (
 )
 
 const (
-	projectListID = "project-list"
-	projectDrag   = "project" // what is dragged, for FluidUI
-	listIndent    = 14
+	projectListID elementID = "project-list"
+	projectMenuID elementID = "project-menu"
+	outsideID     elementID = "outside"
+	enterID       elementID = "enter"
+
+	projectDrag = "project" // what is dragged, for FluidUI
+	listIndent  = 14
 )
 
 // contents is what there is in a game: scenes, templates and tables of data.
@@ -92,8 +97,8 @@ func (p contents) top() string { return nodeOf(session.Place{Scene: p.global}) }
 func projectPane(m *model) fluidui.Element {
 	outside := fluidui.Computed(m.inside, func(in bool) bool { return !in })
 	inProject := thing{kind: theProject}
-	add := fluidui.NewDropdownMenu("", fluidui.DropdownMenuProps{Variant: fluidui.Ghost, OnAction: func(id string) { m.act(id, inProject) }}).
-		ID("make").Icon("plus").AccessibleName("New").WithTooltip("New").WithTooltipOptions(tips).Size(26, rowHeight).BindEnabled(m.hasScene).
+	add := fluidui.NewDropdownMenu("", fluidui.DropdownMenuProps{Variant: fluidui.Ghost, OnAction: func(id string) { m.act(commandID(id), inProject) }}).
+		ID("make").Icon(lucide.Plus.Name()).AccessibleName("New").WithTooltip("New").WithTooltipOptions(tips).Size(26, rowHeight).BindEnabled(m.hasScene).
 		BindOptions(fluidui.Computed(m.hasScene, func(bool) []fluidui.SelectOption { return m.optionsOf(inProject) }))
 	icon := fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) {
 		m.markOf(session.Place{Scene: m.sceneFile.Get()}).paint(r, bounds)
@@ -102,7 +107,7 @@ func projectPane(m *model) fluidui.Element {
 		fluidui.FlexRow(add).Padding(space).NoShrink().BindVisible(outside),
 		fluidui.FlexColumn(
 			fluidui.FlexRow(
-				iconButton("outside", "arrow-left", "Show the project", m.showProject),
+				iconButton(outsideID, lucide.ArrowLeft, "Show the project", m.showProject),
 				icon,
 				fluidui.Text("").ID("inside").BindText(fluidui.Computed(m.sceneFile, func(file paths.InGame) string { return string(filekind.NameOf(file)) })).Weight(600).Truncate().Grow(1),
 			).Gap(space).Padding(space, space, 0, space).Align(fluidui.AlignCenter).NoShrink(),
@@ -123,9 +128,9 @@ func (m *model) showProject() {
 }
 
 // focusLater gives the focus to something that shows with the next frame.
-func (m *model) focusLater(id string) {
+func (m *model) focusLater(id elementID) {
 	if ui := m.ui.Load(); ui != nil {
-		ui.Post(func() { ui.RestoreFocus(id) }) // without a ring after a click
+		ui.Post(func() { ui.RestoreFocus(string(id)) }) // without a ring after a click
 	}
 }
 
@@ -188,7 +193,7 @@ func (l *projectList) element() fluidui.Element {
 				l.folded[change.ID] = !change.Expanded
 			}
 		},
-	}).ID(projectListID).Into(&l.view).Grow(1)
+	}).ID(string(projectListID)).Into(&l.view).Grow(1)
 	l.nodes = nil
 	element = bind(element, fluidui.Computed2(fluidui.Computed2(m.project, m.search, projectNodes), l.making, withNewRow), fluidui.Target[[]fluidui.TreeNode]{
 		Name: "project", OneWay: true,
@@ -209,7 +214,7 @@ func (l *projectList) element() fluidui.Element {
 		inkIcons(ui, l.view, listIndent, func() map[string]treeMark { return l.marks })
 		l.handlePointer(ui)
 	})
-	menu := m.commandMenu("project-menu", element, func(x, y float64) thing {
+	menu := m.commandMenu(projectMenuID, element, func(x, y float64) thing {
 		node, _ := l.view.RowAt(x, y)
 		return l.thing(node)
 	})
@@ -221,7 +226,7 @@ func (l *projectList) withEnterButton(list, nameField fluidui.Element) fluidui.E
 	m := l.m
 	const nowhere = -1
 	top := fluidui.NewProperty[float64](nowhere) // of the button in the list, if all of its row is in view
-	button := iconButton("enter", "arrow-right", "Show its entities", func() { l.enter(nodeOf(session.Place{Scene: m.sceneFile.Get()})) }).
+	button := iconButton(enterID, lucide.ArrowRight, "Show its entities", func() { l.enter(nodeOf(session.Place{Scene: m.sceneFile.Get()})) }).
 		Absolute(fluidui.Px(0), fluidui.Px(2*space), fluidui.Length{}, fluidui.Length{}).
 		BindVisible(fluidui.Computed(top, func(top float64) bool { return top != nowhere })).
 		WithBeforeLayout(func(_ *fluidui.UI, w *fluidui.Widget) { w.Flex.Top = fluidui.Px(top.Get()) })
@@ -230,7 +235,7 @@ func (l *projectList) withEnterButton(list, nameField fluidui.Element) fluidui.E
 		now := float64(nowhere)
 		if at := inMiddle(m.middle.Get(), m.sceneFile.Get()); !at.Table.IsSet() && l.making.Get().kind == nothingNew {
 			row, ok := l.view.RowBounds(nodeOf(at))
-			if view, _ := ui.Bounds(projectListID); ok && row.Y >= view.Y && row.Y+row.H <= view.Y+view.H {
+			if view, _ := ui.Bounds(string(projectListID)); ok && row.Y >= view.Y && row.Y+row.H <= view.Y+view.H {
 				now = row.Y - view.Y
 			}
 		}

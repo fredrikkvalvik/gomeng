@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	sceneID = "scene"
+	sceneID elementID = "scene"
 	// clickSlack is how far the pointer can move in a click.
 	clickSlack = 3
 	// markerSize is the distance from the middle of a marker to its corners.
@@ -121,7 +121,7 @@ func (p *scenePanel) element() fluidui.Element {
 		Key:     p.key,
 		Text:    p.controls.text,
 		Removed: p.close,
-	}).ID(sceneID).AccessibleName("Scene")
+	}).ID(string(sceneID)).AccessibleName("Scene")
 	picture = inFrames(picture, func(*fluidui.UI) bool { return p.changed() }, nil)
 	column := p.controls.around(picture, p.pointer, p.m.ownView3D, p.m.running)
 	p.takeDrops(column.Widget)
@@ -336,7 +336,7 @@ func (p *scenePanel) pointer(event surfaceEvent, shift bool) {
 	in := event.Vec2
 	if p.drawing.stroke != nil || p.held == nil && p.draws() && p.gripAt(in) == nil {
 		p.leave()
-		if event.phase == pointerDown && p.m.clicks.isDouble(sceneID) && p.pressLine(in, true) {
+		if event.phase == pointerDown && p.m.clicks.isDouble(string(sceneID)) && p.pressLine(in, true) {
 			return
 		}
 		p.draw(event.phase, in, at)
@@ -345,7 +345,7 @@ func (p *scenePanel) pointer(event surfaceEvent, shift bool) {
 	p.leaveTool()
 	if event.phase == pointerDown {
 		defer p.chooseMark()
-		if double := p.m.clicks.isDouble(sceneID); p.gripAt(in) == nil && p.pressLine(in, double) {
+		if double := p.m.clicks.isDouble(string(sceneID)); p.gripAt(in) == nil && p.pressLine(in, double) {
 			return
 		}
 	}

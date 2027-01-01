@@ -6,11 +6,15 @@ import (
 	"strconv"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
 
-const logID = "log-lines"
+const (
+	logID      elementID = "log-lines"
+	clearLogID elementID = "log-clear"
+)
 
 // showLog takes over the lines of the log.
 func (m *model) showLog(lines []session.LogLine) { m.logged.Set(lines) }
@@ -56,7 +60,7 @@ func logControls(m *model) []fluidui.Element {
 	return []fluidui.Element{
 		fluidui.Text("Only problems").Muted().Truncate(),
 		fluidui.Switch().ID("log-problems").AccessibleName("Only problems").BindChecked(m.onlyProblems),
-		iconButton("log-clear", "trash", "Clear the log", m.clearLog),
+		iconButton(clearLogID, lucide.Trash, "Clear the log", m.clearLog),
 	}
 }
 
@@ -73,7 +77,7 @@ func logList(m *model) fluidui.Element {
 			}
 			m.openNamed(line.Text)
 			return nil
-		}).ID(logID).Grow(1)
+		}).ID(string(logID)).Grow(1)
 	return followEnd(list, m.shownLog, rows)
 }
 

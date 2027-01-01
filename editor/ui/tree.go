@@ -14,30 +14,35 @@ import (
 )
 
 const (
-	treeID     = "tree"
-	searchID   = "search"
-	entityDrag = "entity" // what is dragged, for FluidUI
+	treeID       elementID = "tree"
+	treeMenuID   elementID = "tree-menu"
+	searchID     elementID = "search"
+	entityNameID elementID = "entity-name"
+	addID        elementID = "add"
+	duplicateID  elementID = "duplicate"
+	deleteID     elementID = "delete"
+	templateID   elementID = "make-template"
+	foldID       elementID = "fold"
 
-	entityNameID   = "entity-name"
-	makeTemplateID = "make-template" // the command
+	entityDrag = "entity" // what is dragged, for FluidUI
 )
 
 // entityButtons are above the tree.
 func entityButtons(m *model) fluidui.Element {
 	button := buttonsFor(m.workbench, m.entities, m.selected, m.entity)
 	return fluidui.FlexRow(
-		button("add", "plus", "Add entity", addVerb.id),
-		button("duplicate", "copy", "Duplicate", duplicateVerb.id),
-		button("delete", "trash", "Delete", deleteVerb.id),
-		button("make-template", "component", "Make a template of it", makeTemplateID),
+		button(addID, lucide.Plus, "Add entity", addVerb.id),
+		button(duplicateID, lucide.Copy, "Duplicate", duplicateVerb.id),
+		button(deleteID, lucide.Trash, "Delete", deleteVerb.id),
+		button(templateID, lucide.Component, "Make a template of it", makeTemplateCommand),
 		fluidui.FlexRow().Grow(1), // the last one goes to the right
-		iconButton("fold", "chevrons-up-down", "Open or close all", m.tree.foldAll).BindEnabled(fluidui.Computed(m.search, func(search string) bool { return search == "" })),
+		iconButton(foldID, lucide.ChevronsUpDown, "Open or close all", m.tree.foldAll).BindEnabled(fluidui.Computed(m.search, func(search string) bool { return search == "" })),
 	).Gap(space).Padding(space).NoShrink()
 }
 
 // searchField has what the names in the list must contain. Escape empties it.
 func searchField(m *model) fluidui.Element {
-	input := fluidui.Input().ID(searchID).AccessibleName("Search the list").Placeholder("Search").BindValue(m.search).Grow(1).Basis(fluidui.Px(0))
+	input := fluidui.Input().ID(string(searchID)).AccessibleName("Search the list").Placeholder("Search").BindValue(m.search).Grow(1).Basis(fluidui.Px(0))
 	input.Widget.OnKey = func(key fluidui.Key, _ fluidui.Modifiers) bool {
 		if key != fluidui.KeyEscape || m.search.Get() == "" {
 			return false
@@ -46,13 +51,13 @@ func searchField(m *model) fluidui.Element {
 		return true
 	}
 	return fluidui.FlexRow(input,
-		iconButton(searchID+"/clear", "x", "Clear the search", m.clearSearch).
+		iconButton(searchID+"/clear", lucide.X, "Clear the search", m.clearSearch).
 			BindVisible(fluidui.Computed(m.search, func(search string) bool { return search != "" })),
 	).Gap(space).Padding(0, space, space, space).Align(fluidui.AlignCenter).NoShrink()
 }
 
 func (m *model) clearSearch() {
-	if ui := m.ui.Load(); ui != nil && ui.Focused() == searchID {
+	if ui := m.ui.Load(); ui != nil && focusedIn(ui) == searchID {
 		ui.Blur() // a text that has the focus only changes by typing
 	}
 	m.search.Set("")
@@ -65,7 +70,7 @@ func (m *model) findEntity() {
 		return
 	}
 	find := func() error {
-		err := ui.Focus(searchID)
+		err := ui.Focus(string(searchID))
 		if err == nil {
 			selectAll(ui, searchID)
 		}
@@ -87,7 +92,7 @@ func tree(m *model) fluidui.Element {
 				t.unfolded[change.ID] = change.Expanded
 			}
 		},
-	}).ID(treeID).Into(&t.view).Grow(1)
+	}).ID(string(treeID)).Into(&t.view).Grow(1)
 	// A search can leave out what is selected. show selects it when it is back.
 	element = bind(element, fluidui.Mapped(m.selected, nodeOfEntity, t.entityOf), fluidui.Target[string]{Name: "value", Show: func(id string) string {
 		if t.node(id).ID == "" {
@@ -125,7 +130,7 @@ func tree(m *model) fluidui.Element {
 		Name: "renaming", OneWay: true,
 		Apply: func(*fluidui.UI, *fluidui.Widget, api.EntityID) error { return t.show(t.entities) },
 	})
-	menu := m.commandMenu("tree-menu", element, func(x, y float64) thing {
+	menu := m.commandMenu(treeMenuID, element, func(x, y float64) thing {
 		node, _ := t.view.RowAt(x, y)
 		id := t.entityOf(node)
 		t.choose(id)

@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	spritePickerID = "sprite-picker"
+	spritePickerID elementID = "sprite-picker"
 
 	spriteRowHeight                   = 44
 	spriteSide                        = 40 // of the picture in a row and on a card
@@ -141,7 +141,7 @@ func spriteElement(m *workbench, r row, f *field) fluidui.Element {
 		button = button.Disabled(true)
 	}
 	parts := []fluidui.Element{rowLabel(m, r), faded(fluidui.FlexRow(
-		button, picture, fluidui.Text("").ID(r.key+"/name").BindText(f.inputs[0].text).Truncate().Grow(1),
+		button, picture, fluidui.Text("").ID(string(r.key+"/name")).BindText(f.inputs[0].text).Truncate().Grow(1),
 	).Gap(space).Align(fluidui.AlignCenter).Grow(1).Basis(fluidui.Px(0)).Height(fluidui.Px(spriteRowHeight)), f.missing)}
 	if r.template.IsSet() {
 		parts = append(parts, followButton(r, f))
@@ -261,9 +261,9 @@ func (p *spritePicker) chooseFirst() {
 }
 
 func spritePickerDialog(m *workbench) fluidui.Element {
-	const spriteCardsPart = spritePickerID + "/cards"
+	const spriteCardsPart = string(spritePickerID + "/cards")
 	p := m.spritePicker
-	area := fluidui.ScrollArea().ID(spritePickerID + "/area").Grow(1).Width(fluidui.Percent(100))
+	area := fluidui.ScrollArea().ID(string(spritePickerID + areaPart)).Grow(1).Width(fluidui.Percent(100))
 	area = bind(area, p.shown, fluidui.Target[[]spriteGroup]{
 		Name: "sprites", OneWay: true,
 		Apply: func(ui *fluidui.UI, area *fluidui.Widget, groups []spriteGroup) error {
@@ -277,15 +277,15 @@ func spritePickerDialog(m *workbench) fluidui.Element {
 	})
 	return fluidui.Dialog(
 		fluidui.FlexColumn(
-			fluidui.Input().ID(spritePickerID+"/search").AccessibleName("Search for a picture").Placeholder("Search").BindValue(p.search).
+			fluidui.Input().ID(string(spritePickerID+"/search")).AccessibleName("Search for a picture").Placeholder("Search").BindValue(p.search).
 				OnCommit(func(string) { p.chooseFirst() }).Width(fluidui.Percent(100)),
 			area,
 		).Gap(space).Width(fluidui.Percent(100)).Height(fluidui.Px(380)),
 		fluidui.FlexRow(
-			fluidui.Button("None").ID(spritePickerID+"-none").Variant(fluidui.Outline).OnClick(func() { p.choose(api.Sprite{}) }),
-			fluidui.Button("Cancel").ID(spritePickerID+"-cancel").Variant(fluidui.Outline).CloseTarget(spritePickerID),
+			fluidui.Button("None").ID(string(spritePickerID+"-none")).Variant(fluidui.Outline).OnClick(func() { p.choose(api.Sprite{}) }),
+			fluidui.Button("Cancel").ID(string(spritePickerID+"-cancel")).Variant(fluidui.Outline).CloseTarget(string(spritePickerID)),
 		).Gap(2*space).Justify(fluidui.JustifyEnd),
-	).ID(spritePickerID).BindTitle(p.title).BindOpen(p.open).Width(fluidui.Px(640))
+	).ID(string(spritePickerID)).BindTitle(p.title).BindOpen(p.open).Width(fluidui.Px(640))
 }
 
 func (p *spritePicker) cards(groups []spriteGroup) fluidui.Element {
@@ -310,7 +310,7 @@ func (p *spritePicker) card(s api.Sprite) fluidui.Element {
 	name := nameOfSprite(s)
 	short := strings.TrimPrefix(name, s.Shown().String())[1:] // without what is between them
 	card := fluidui.FlexColumn(
-		wideButton(spritePickerID+"/"+name, name, func() { p.choose(s) }).WithTooltip(name).WithTooltipOptions(tips),
+		wideButton(spritePickerID+"/"+elementID(name), name, func() { p.choose(s) }).WithTooltip(name).WithTooltipOptions(tips),
 		fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) { p.m.sprites.paint(r, bounds, s) }).Size(spriteSide, spriteSide),
 		fluidui.Text(short).FontSize(10).Truncate().MaxWidth(fluidui.Px(spriteCardWidth-space)),
 	).Size(spriteCardWidth, spriteCardHeight).Padding(space / 2).Align(fluidui.AlignCenter).NoShrink()

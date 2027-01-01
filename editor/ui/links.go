@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -41,7 +42,7 @@ func (m *model) linkRow(state *protocol.EntityState, of scene.OwnField) fieldLin
 
 // followButton marks a field that has a value of its own, and gives that up.
 func followButton(r row, f *field) fluidui.Element {
-	return iconButton(r.key+"/follow", "undo-2", "Set here. Click to follow the template "+r.template.String()+" again", func() { f.follow() }).
+	return iconButton(r.key+"/follow", lucide.Undo2, "Set here. Click to follow the template "+r.template.String()+" again", func() { f.follow() }).
 		AccessibleName("Follow the template for " + r.label).
 		BindVisible(f.own).WithTabStop(func() bool { return false })
 }
@@ -52,7 +53,7 @@ func (m *model) templateRows(entity api.EntityID) []row {
 	if m.link == nil {
 		return nil
 	}
-	key := string(entity) + "/template"
+	key := elementID(entity) + "/template"
 	rows := []row{{kind: templateRow, key: key, label: "Template", template: m.link.Template, entity: m.link.Top}}
 	note := func(text string) {
 		rows = append(rows, row{kind: noteRow, key: key + "/note", label: text})
@@ -67,15 +68,15 @@ func (m *model) templateRows(entity api.EntityID) []row {
 }
 
 func templateElement(m *model, r row) fluidui.Element {
-	button := func(id, icon, name string, onClick func()) fluidui.Element {
-		return iconButton(r.key+"/"+id, icon, name, onClick).WithTabStop(func() bool { return false })
+	button := func(id elementID, icon lucide.Icon, name string, onClick func()) fluidui.Element {
+		return iconButton(id, icon, name, onClick).WithTabStop(func() bool { return false })
 	}
 	return lineOf(r,
 		fluidui.Text(r.label).Muted().Width(fluidui.Px(labelWidth)).NoShrink(),
 		fluidui.Text(r.template.String()).Truncate().Grow(1),
-		button("follow-all", "undo-2", "Reset all: follow the template in everything but the place", func() { m.report(m.session().FollowAll(r.entity)) }),
-		button("unlink", "unlink", "Unlink: make ordinary entities of it", func() { m.report(m.session().Unlink(r.entity)) }),
-		button("open", "arrow-right", "Open the template", func() { m.visit(session.Place{Scene: filekind.FileOf(r.template)}) }),
+		button(r.key+"/follow-all", lucide.Undo2, "Reset all: follow the template in everything but the place", func() { m.report(m.session().FollowAll(r.entity)) }),
+		button(r.key+"/unlink", lucide.Unlink, "Unlink: make ordinary entities of it", func() { m.report(m.session().Unlink(r.entity)) }),
+		button(r.key+"/open", lucide.ArrowRight, "Open the template", func() { m.visit(session.Place{Scene: filekind.FileOf(r.template)}) }),
 	)
 }
 

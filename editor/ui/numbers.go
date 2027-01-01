@@ -150,7 +150,7 @@ func sliderElement(r row, f *field) fluidui.Element {
 	slider := fluidui.NewSlider(fluidui.SliderProps{
 		Min: r.low, Max: r.high, Step: step,
 		OnCommit: func(to float64) { f.commitSlider(to, step) },
-	}).ID(r.key + "/slider").AccessibleName("Knob of " + r.label).Grow(1).Basis(fluidui.Px(0)).MinWidth(fluidui.Px(leastNumber))
+	}).ID(string(r.key + "/slider")).AccessibleName("Knob of " + r.label).Grow(1).Basis(fluidui.Px(0)).MinWidth(fluidui.Px(leastNumber))
 	slider.Widget.OnPointer = func(event fluidui.PointerEvent) bool {
 		m := f.model
 		x, y := m.ui.Load().PointerPosition()

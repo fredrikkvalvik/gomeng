@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -14,8 +15,8 @@ import (
 )
 
 const (
-	previewID    = "preview"       // above the fields
-	previewLarge = "preview-large" // in a panel of its own
+	previewID    elementID = "preview"       // above the fields
+	previewLarge elementID = "preview-large" // in a panel of its own
 	// slowly is how fast the time of a preview goes when the user wants to see more.
 	slowly = 0.2
 )
@@ -37,7 +38,7 @@ type previewPanel struct {
 	inMiddle      bool // the large one is the surface of the window
 
 	views   map[api.TableName]*sceneView          // what the user looks at
-	reached map[string]scene.Rect                 // by the gizmo: what has to be in the first view as well
+	reached map[elementID]scene.Rect              // by the gizmo: what has to be in the first view as well
 	all     bool                                  // the first view shows everything there is now
 	handles map[api.TableName][]api.PreviewHandle // where the user has dragged them
 	try     data.Edit                             // what a drag would change, or nil
@@ -49,7 +50,7 @@ type previewPanel struct {
 func newPreviewPanel(m *workbench) *previewPanel {
 	p := &previewPanel{
 		in3D: fluidui.NewProperty(false), playing: fluidui.NewProperty(true), slow: fluidui.NewProperty(false),
-		views: map[api.TableName]*sceneView{}, reached: map[string]scene.Rect{}, handles: map[api.TableName][]api.PreviewHandle{},
+		views: map[api.TableName]*sceneView{}, reached: map[elementID]scene.Rect{}, handles: map[api.TableName][]api.PreviewHandle{},
 	}
 	p.looking = looking{
 		m: m, gizmos: p.gizmosNow,
@@ -85,9 +86,9 @@ func (p *previewPanel) above(fields fluidui.Element) fluidui.Element {
 		return at != session.Place{} && !p.m.panels.shows(session.PreviewView)
 	})
 	both := fluidui.NewResizable(fluidui.ResizableProps{
-		Options:  fluidui.ResizableOptions{Vertical: true, Panels: map[string]fluidui.ResizablePanelOptions{previewPaneID: {MinSize: 10}, inspectorID: {MinSize: 10}}},
+		Options:  fluidui.ResizableOptions{Vertical: true, Panels: map[string]fluidui.ResizablePanelOptions{string(previewPaneID): {MinSize: 10}, string(inspectorID): {MinSize: 10}}},
 		OnCommit: panels.resized,
-	}, fluidui.FlexColumn(p.element(p.small)).ID(previewPaneID).BindVisible(shown), fields).ID(inspectorPartsID)
+	}, fluidui.FlexColumn(p.element(p.small)).ID(string(previewPaneID)).BindVisible(shown), fields).ID(string(inspectorPartsID))
 	return bind(both, shown, fluidui.Target[bool]{
 		Name: "sizes", OneWay: true,
 		Apply: func(ui *fluidui.UI, _ *fluidui.Widget, _ bool) error {
@@ -102,20 +103,20 @@ func (p *previewPanel) element(v *viewControls) fluidui.Element {
 	surface := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
 		Paint: func(r *fluidui.Renderer, bounds fluidui.Rect) { p.controls = v; p.paint(r, bounds) },
 		Key:   p.key, Text: v.text, Removed: p.close,
-	}).ID(v.id).AccessibleName("Preview picture")
+	}).ID(string(v.id)).AccessibleName("Preview picture")
 	surface = inFrames(surface, func(*fluidui.UI) bool { return p.isIn(v) && p.changed(v) }, nil)
 	some := fluidui.Computed(p.m.preview, func(at session.Place) bool { return at != session.Place{} })
 	edge, free := fluidui.Px(space), fluidui.Length{}
-	pressed := func(id, icon, name string, state *fluidui.Property[bool], when bool, variant fluidui.Variant) fluidui.Element {
-		return iconButton(v.id+id, icon, name, func() { state.Set(!state.Get()) }).Variant(variant).
+	pressed := func(id elementID, icon lucide.Icon, name string, state *fluidui.Property[bool], when bool, variant fluidui.Variant) fluidui.Element {
+		return iconButton(id, icon, name, func() { state.Set(!state.Get()) }).Variant(variant).
 			BindVisible(fluidui.Computed(state, func(now bool) bool { return now == when }))
 	}
 	buttons := v.onPicture(v.id+"/time",
-		pressed("/pause", "pause", "Pause the preview", p.playing, true, fluidui.Ghost),
-		pressed("/play", "play", "Play the preview", p.playing, false, fluidui.Secondary),
-		pressed("/slower", "turtle", "Slower", p.slow, false, fluidui.Ghost),
-		pressed("/faster", "turtle", "As fast as in the game", p.slow, true, fluidui.Secondary),
-		iconButton(v.id+"/again", "rotate-ccw", "Start over", p.restart),
+		pressed(v.id+"/pause", lucide.Pause, "Pause the preview", p.playing, true, fluidui.Ghost),
+		pressed(v.id+"/play", lucide.Play, "Play the preview", p.playing, false, fluidui.Secondary),
+		pressed(v.id+"/slower", lucide.Turtle, "Slower", p.slow, false, fluidui.Ghost),
+		pressed(v.id+"/faster", lucide.Turtle, "As fast as in the game", p.slow, true, fluidui.Secondary),
+		iconButton(v.id+"/again", lucide.RotateCcw, "Start over", p.restart),
 	).Align(fluidui.AlignCenter).BindVisible(some)
 	above := []fluidui.Element{buttons}
 	if p.inMiddle {
@@ -156,7 +157,7 @@ func (p *previewPanel) gizmosNow(at *protocol.Placement) (all []gizmo) {
 		move := func(place api.Vec3) {
 			p.moveHandle(p.wanted.Table, api.PreviewHandle{Name: h.Name, Place: place, Is3D: h.Is3D})
 		}
-		g := gizmo{id: "handle/" + string(h.Name), name: inWords(h.Name), echoes: true}
+		g := gizmo{id: "handle/" + elementID(h.Name), name: inWords(h.Name), echoes: true}
 		if h.Is3D && p.newest.World != nil {
 			world := *p.newest.World
 			place := scene.Transform3D{Position: h.Place, Scale: api.Vec3{X: 1, Y: 1, Z: 1}}
@@ -207,10 +208,10 @@ func (p *previewPanel) changed(v *viewControls) bool {
 	return p.pictures.changed() || p.stale || p.marksChanged()
 }
 
-// focused returns the ID of the gizmo whose field the user is in, or nothing.
-func (p *previewPanel) focused() string {
+// focused returns the gizmo whose field the user is in, or nothing.
+func (p *previewPanel) focused() elementID {
 	if p.m.active == nil {
-		return ""
+		return noElement
 	}
 	p.m.mu.Lock()
 	defer p.m.mu.Unlock()
@@ -222,7 +223,7 @@ func (p *previewPanel) focused() string {
 // nothing jumps when the field loses the focus.
 func (p *previewPanel) widen() {
 	focused := p.focused()
-	if p.held != nil || !p.all && focused == "" {
+	if p.held != nil || !p.all && !focused.IsSet() {
 		return
 	}
 	at := p.m.preview.Get()
@@ -435,7 +436,7 @@ func (p *previewPanel) pointer(event surfaceEvent, shift bool) {
 	at := p.shown.toScreen(event.X, event.Y)
 	if p.drawing.stroke != nil || p.held == nil && p.draws() && p.gripAt(in) == nil {
 		p.leave()
-		if event.phase == pointerDown && p.m.clicks.isDouble(previewID) && p.pressLine(in, true) {
+		if event.phase == pointerDown && p.m.clicks.isDouble(string(previewID)) && p.pressLine(in, true) {
 			return
 		}
 		p.draw(event.phase, in, at)
@@ -443,7 +444,7 @@ func (p *previewPanel) pointer(event surfaceEvent, shift bool) {
 	}
 	p.leaveTool()
 	if event.phase == pointerDown {
-		if p.m.clicks.isDouble(previewID) && p.gripAt(in) == nil && p.pressLine(in, true) {
+		if p.m.clicks.isDouble(string(previewID)) && p.gripAt(in) == nil && p.pressLine(in, true) {
 			return
 		}
 	}

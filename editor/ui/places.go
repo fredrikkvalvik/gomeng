@@ -5,11 +5,17 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
+)
+
+const (
+	backID    elementID = "back"
+	forwardID elementID = "forward"
 )
 
 // trail is where the user has been. It is for the UI thread only.
@@ -160,8 +166,8 @@ func pathBar(m *model) fluidui.Element {
 		m.markOf(inMiddle(m.middle.Get(), m.sceneFile.Get())).paint(r, bounds)
 	}).Size(markSize, markSize).NoShrink()
 	parts := []fluidui.Element{
-		iconButton("back", "arrow-left", "Back", m.goBack).BindEnabled(m.trail.canGoBack),
-		iconButton("forward", "arrow-right", "Forward", m.goForward).BindEnabled(m.trail.canGoForward),
+		iconButton(backID, lucide.ArrowLeft, "Back", m.goBack).BindEnabled(m.trail.canGoBack),
+		iconButton(forwardID, lucide.ArrowRight, "Forward", m.goForward).BindEnabled(m.trail.canGoForward),
 		fluidui.Button("").ID("path/project").BindText(m.projectName).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(m.showProject),
 		fluidui.Text("/").Muted(),
 		fluidui.Text("").ID("path/above").BindText(above).Muted().Truncate().BindVisible(fluidui.Computed(above, func(names string) bool { return names != "" })),
@@ -169,7 +175,7 @@ func pathBar(m *model) fluidui.Element {
 		fluidui.Text("").ID("path/name").BindText(name).Weight(600).NoShrink(),
 		fluidui.Text("•").ID("path/unsaved").BindVisible(unsaved),
 		fluidui.FlexRow().Grow(1),
-		fluidui.FlexRow(m.data.controls("table")...).Gap(space).Align(fluidui.AlignCenter).BindVisible(m.tableInMiddle),
+		fluidui.FlexRow(m.data.controls(tableButtonsID)...).Gap(space).Align(fluidui.AlignCenter).BindVisible(m.tableInMiddle),
 	}
 	return fluidui.FlexColumn(
 		fluidui.FlexRow(parts...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink(),

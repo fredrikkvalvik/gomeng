@@ -123,12 +123,14 @@ func onStep(now, was, step float64) float64 {
 	return roundTo(now, step)
 }
 
+const snapID elementID = "snap"
+
 // snapControls are in the toolbar. The step is that of what the user sees: 2D or 3D.
 func snapControls(m *model) []fluidui.Element {
 	s := m.snapping
 	in3D := fluidui.Computed2(m.has3D, m.ownEye, func(some, own bool) bool { return some && own })
-	field := func(id, name string, step *snapStep, shown fluidui.Ref[bool]) fluidui.Element {
-		input := fluidui.Input().ID(id).AccessibleName(name).WithTooltip(name).WithTooltipOptions(tips).BindValue(step.text).Width(fluidui.Px(52)).Height(fluidui.Px(rowHeight))
+	field := func(id elementID, name string, step *snapStep, shown fluidui.Ref[bool]) fluidui.Element {
+		input := fluidui.Input().ID(string(id)).AccessibleName(name).WithTooltip(name).WithTooltipOptions(tips).BindValue(step.text).Width(fluidui.Px(52)).Height(fluidui.Px(rowHeight))
 		return bind(input, step.text, fluidui.Target[string]{
 			Name:  "commit",
 			Apply: func(*fluidui.UI, *fluidui.Widget, string) error { return nil }, // BindValue shows it
@@ -147,8 +149,8 @@ func snapControls(m *model) []fluidui.Element {
 	return []fluidui.Element{
 		fluidui.FlexRow().Grow(1),
 		fluidui.Text("Snap").Muted(),
-		fluidui.Switch().ID("snap").AccessibleName("Snap to steps").WithTooltip("Places stop at every step").WithTooltipOptions(tips).BindChecked(s.on).OnChange(func(bool) { s.save() }),
-		field("snap-step", "Step", s.step, fluidui.Computed(in3D, func(in3D bool) bool { return !in3D })),
-		field("snap-step-3d", "Step in metres", s.step3D, in3D),
+		fluidui.Switch().ID(string(snapID)).AccessibleName("Snap to steps").WithTooltip("Places stop at every step").WithTooltipOptions(tips).BindChecked(s.on).OnChange(func(bool) { s.save() }),
+		field(snapID+"-step", "Step", s.step, fluidui.Computed(in3D, func(in3D bool) bool { return !in3D })),
+		field(snapID+"-step-3d", "Step in metres", s.step3D, in3D),
 	}
 }

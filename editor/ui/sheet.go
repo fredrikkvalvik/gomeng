@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	animationsID = "animations"
-	sheetID      = "sheet"
+	animationsID elementID = "animations"
+	sheetID      elementID = "sheet"
 
 	sheetMargin = 12  // around the picture
 	playingSide = 120 // of the square where the animation plays
@@ -52,7 +52,7 @@ func sheetIn(t session.Table, key api.EntryKey) openSheet {
 	if t.Name != api.SheetTable || at < 0 {
 		return openSheet{}
 	}
-	open := openSheet{key: key, animations: session.Table{Name: api.NewTableName(animationsID), Fields: animationShapes, Fresh: freshAnimation, ReadOnly: whyReadOnly(t, key)}}
+	open := openSheet{key: key, animations: session.Table{Name: api.NewTableName(string(animationsID)), Fields: animationShapes, Fresh: freshAnimation, ReadOnly: whyReadOnly(t, key)}}
 	fields := t.Entries[at].Fields
 	_ = value.Fill(&open.sheet, fields) // what does not fit is marked in the table
 	open.sheet.Animations = nil
@@ -138,7 +138,7 @@ func (s *sheetEditor) element() fluidui.Element {
 	animations = s.in(animations, fluidui.Computed(m.sheet, func(open openSheet) session.Table { return open.animations }))
 
 	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{Paint: s.paint, Pointer: onSurface(s.pointer), Key: s.key, Text: s.controls.text}).
-		ID(sheetID).AccessibleName("Sheet")
+		ID(string(sheetID)).AccessibleName("Sheet")
 	// An open sheet plays its animation, and looks from time to time if its image has changed.
 	picture = inFrames(picture, func(ui *fluidui.UI) bool { return s.update(ui.AnimationTime) }, func() bool { return m.sheet.Get().key.IsSet() })
 	picture = bind(picture, m.sheet, fluidui.Target[openSheet]{

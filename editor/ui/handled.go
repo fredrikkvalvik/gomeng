@@ -1,9 +1,8 @@
 package ui
 
 import (
-	"fmt"
 	"slices"
-	"strings"
+	"strconv"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -60,8 +59,10 @@ func (m *model) followHandled() {
 	m.handledHeader.Set(headerKey(m.state.ID, header))
 }
 
-func headerKey(entity api.EntityID, component int) string {
-	return fmt.Sprintf("%s/%d", entity, component)
+// headerKey is the key of the row that a component begins with, and what those of its fields
+// begin with.
+func headerKey(entity api.EntityID, component int) elementID {
+	return elementID(entity) + "/" + elementID(strconv.Itoa(component))
 }
 
 // handle gives the gizmos to a component of the selected entity. It returns false if that had
@@ -90,13 +91,13 @@ func (m *model) handle(component int) bool {
 func (m *model) handleTransform() bool { return m.handle(scene.TransformIndex) }
 
 // handleFocused gives the gizmos to the component with the field that the user has gone to.
-func (m *model) handleFocused(id string) {
+func (m *model) handleFocused(id elementID) {
 	header := row{}
 	for _, r := range m.rows.Get() {
 		switch {
 		case r.kind == headerRow:
 			header = r
-		case header.entity.IsSet() && (id == r.key || strings.HasPrefix(id, r.key+"/")):
+		case header.entity.IsSet() && (id == r.key || id.isIn(r.key+"/")):
 			m.handle(header.component)
 			return
 		}

@@ -27,7 +27,7 @@ func CommandsOfMain() map[string][]Registered {
 			panic(fmt.Sprint("a kind of thing without a name for tests: ", of))
 		}
 		for _, c := range registered {
-			all[name] = append(all[name], Registered{ID: c.id, Label: c.labelFor(thing{at: session.Place{Scene: "scenes/boss.toml"}}), Stays: c.stays})
+			all[name] = append(all[name], Registered{ID: string(c.id), Label: c.labelFor(thing{at: session.Place{Scene: "scenes/boss.toml"}}), Stays: c.stays})
 		}
 	}
 	return all

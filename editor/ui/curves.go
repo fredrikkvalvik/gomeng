@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -25,7 +26,8 @@ const (
 // is for: change takes a new one. It is for the UI thread, except for show.
 type curveEditor struct {
 	m        *workbench
-	id, name string
+	id       elementID
+	name     string
 	change   func(api.Curve) error // it shows what is wrong
 	readOnly bool
 
@@ -47,7 +49,7 @@ type curveDrag struct {
 	moved bool
 }
 
-func newCurveEditor(m *workbench, id, name string, change func(api.Curve) error) *curveEditor {
+func newCurveEditor(m *workbench, id elementID, name string, change func(api.Curve) error) *curveEditor {
 	return &curveEditor{m: m, id: id, name: name, change: change, curve: fluidui.NewProperty(api.Curve(nil)), at: fluidui.NewProperty(-1)}
 }
 
@@ -161,11 +163,13 @@ func (c *curveEditor) toggle() {
 	c.m.refresh()
 }
 
+func (c *curveEditor) pictureID() elementID { return c.id + "/curve" }
+
 // element is the large picture, with what can be done to it.
 func (c *curveEditor) element() fluidui.Element {
 	surface := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
 		Paint: c.paint, Pointer: onSurface(c.pointer), Key: c.key,
-	}).ID(c.id + "/curve").AccessibleName("Curve of " + c.name).Height(fluidui.Px(curveHeight)).Width(fluidui.Percent(100))
+	}).ID(string(c.pictureID())).AccessibleName("Curve of " + c.name).Height(fluidui.Px(curveHeight)).Width(fluidui.Percent(100))
 	surface = inFrames(surface, func(*fluidui.UI) bool { return c.stale }, nil)
 	surface = bind(surface, c.curve, fluidui.Target[api.Curve]{
 		Name: "curve", OneWay: true,
@@ -178,12 +182,12 @@ func (c *curveEditor) element() fluidui.Element {
 			return at >= 0 && at < len(orStraight(curve)) && len(orStraight(curve)) > leastPoints
 		})
 		shapes := fluidui.NewDropdownMenu("", fluidui.DropdownMenuProps{Variant: fluidui.Ghost, Options: curveShapeOptions(), OnAction: c.reshape}).
-			ID(c.id+"/shapes").Icon("shapes").AccessibleName("Shapes for "+c.name).WithTooltip("Ready-made shapes").WithTooltipOptions(tips).Size(40, rowHeight)
+			ID(string(c.id+"/shapes")).Icon("shapes").AccessibleName("Shapes for "+c.name).WithTooltip("Ready-made shapes").WithTooltipOptions(tips).Size(40, rowHeight)
 		parts = append(parts, fluidui.FlexRow(
 			shapes,
 			fluidui.FlexRow().Grow(1),
-			iconButton(c.id+"/corner", "spline", "Smooth or corner", c.switchCorner).AccessibleName("Smooth or corner in "+c.name).BindEnabled(hasOne),
-			iconButton(c.id+"/delete", "trash", "Delete the point", c.deletePoint).AccessibleName("Delete the point of "+c.name).BindEnabled(mayGo),
+			iconButton(c.id+"/corner", lucide.Spline, "Smooth or corner", c.switchCorner).AccessibleName("Smooth or corner in "+c.name).BindEnabled(hasOne),
+			iconButton(c.id+"/delete", lucide.Trash, "Delete the point", c.deletePoint).AccessibleName("Delete the point of "+c.name).BindEnabled(mayGo),
 		).Gap(space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink())
 	}
 	return fluidui.FlexColumn(parts...).Gap(space).Padding(space, 2*space).Width(fluidui.Percent(100)).NoShrink()
@@ -243,7 +247,7 @@ func (c *curveEditor) pointAt(x, y float64) int {
 
 // arrange works out where the curve is, because the pointer can come before the first paint.
 func (c *curveEditor) arrange() {
-	if size, ok := c.m.sizeOnScreen(c.id + "/curve"); ok && size != c.size {
+	if size, ok := c.m.sizeOnScreen(c.pictureID()); ok && size != c.size {
 		c.size, c.stale = size, true
 		c.view = viewOfCurve(c.now(), size, curveMargin)
 	}
@@ -257,7 +261,7 @@ func (c *curveEditor) pointer(event surfaceEvent) {
 	switch {
 	case event.phase == pointerDown:
 		at := c.pointAt(event.X, event.Y)
-		if c.m.clicks.isDouble(c.id) && at < 0 {
+		if c.m.clicks.isDouble(string(c.id)) && at < 0 {
 			c.add(c.view.point(event.X, event.Y))
 			return
 		}
@@ -349,7 +353,7 @@ func (c *curveEditor) switchCorner() {
 	if curve, at := slices.Clone(c.now()), c.at.Get(); at >= 0 && at < len(curve) {
 		curve[at].Corner = !curve[at].Corner
 		c.set(curve)
-		_ = c.m.ui.Load().Focus(c.id + "/curve") // so that the keys go on being for the point
+		_ = c.m.ui.Load().Focus(string(c.pictureID())) // so that the keys go on being for the point
 	}
 }
 

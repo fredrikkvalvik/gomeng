@@ -24,6 +24,10 @@ type (
 	//gomeng:text
 	Speech string // want Speech:"text"
 	Cage   string
+	// Path is put together.
+	//
+	//gomeng:parts
+	Path string // want Path:"parts"
 )
 
 // Pen has an animal, by a pointer.

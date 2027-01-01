@@ -29,7 +29,7 @@ func TestNoTwoCommandsHaveTheSameShortcut(t *testing.T) {
 		kind   kind
 		keys   shortcut
 	}
-	seen := map[place]string{}
+	seen := map[place]commandID{}
 	eachShortcut(func(window string, of kind, c command) {
 		at := place{window, of, c.keys}
 		assert.Empty(t, seen[at], "%s has the shortcut of %s", c.id, seen[at])

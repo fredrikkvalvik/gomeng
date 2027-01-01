@@ -6,14 +6,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 )
 
 func TestATooltipDoesNotTakeAClick(t *testing.T) {
 	clicked := false
-	covering := iconButton("below", "plus", "Add", func() {})
+	covering := iconButton("below", lucide.Plus, "Add", func() {})
 	covering.Widget.TooltipBounds = fluidui.Rect{W: 100, H: rowHeight} // it has no size before it is drawn
 	ui := fluidui.NewUI()
-	require.NoError(t, ui.AddTree(fluidui.FlexColumn(iconButton("above", "arrow-left", "Back", func() { clicked = true }), covering)))
+	require.NoError(t, ui.AddTree(fluidui.FlexColumn(iconButton("above", lucide.ArrowLeft, "Back", func() { clicked = true }), covering)))
 	require.NoError(t, ui.Layout(fluidui.Rect{W: 200, H: 200}))
 	middle := func(id string) (x, y float64) {
 		at, ok := ui.Bounds(id)

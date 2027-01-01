@@ -60,7 +60,7 @@ func (f usesFound) ofEntry() (uses []session.Use) {
 }
 
 // showUses adds what refers to the entry.
-func (m *workbench) showUses(f *form, place string) {
+func (m *workbench) showUses(f *form, place elementID) {
 	f.header(row{label: "Used by", key: place + "/used", component: scene.TransformIndex})
 	if f.folded {
 		return
@@ -72,7 +72,7 @@ func (m *workbench) showUses(f *form, place string) {
 	}
 	uses := found.ofEntry()
 	for i, u := range uses {
-		f.rows = append(f.rows, row{kind: useRow, key: place + "/used/" + strconv.Itoa(i), label: u.String(), to: u.At})
+		f.rows = append(f.rows, row{kind: useRow, key: place + "/used/" + elementID(strconv.Itoa(i)), label: u.String(), to: u.At})
 	}
 	if len(uses) == 0 {
 		f.rows = append(f.rows, row{kind: noteRow, key: place + "/used/none", label: "Nothing"})

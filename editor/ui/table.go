@@ -11,7 +11,8 @@ import (
 )
 
 const (
-	gridID = "grid"
+	gridID         elementID = "grid"
+	tableButtonsID elementID = "table"
 )
 
 // dataTable shows a table of data, in the middle or in a panel. It has a selected entry of
@@ -24,7 +25,7 @@ type dataTable struct {
 	opened fluidui.Ref[session.Table] // without a name if there is none
 }
 
-func newDataTable(m *model, id string, name *fluidui.Property[api.TableName]) *dataTable {
+func newDataTable(m *model, id elementID, name *fluidui.Property[api.TableName]) *dataTable {
 	in := func(key api.EntryKey) api.DataID { return api.DataID{Table: name.Get(), Key: key} }
 	d := &dataTable{m: m, name: name, opened: fluidui.Computed2(m.tables, name, tableIn), entryGrid: &entryGrid{
 		m: m.workbench, id: id, entry: fluidui.NewProperty(api.NoKey), keyTitle: "Key", keyWidth: 90,
@@ -47,7 +48,7 @@ func newDataTable(m *model, id string, name *fluidui.Property[api.TableName]) *d
 
 // controls are the buttons above the table. They are about this one, also if the user has
 // clicked something else since.
-func (d *dataTable) controls(id string) []fluidui.Element {
+func (d *dataTable) controls(id elementID) []fluidui.Element {
 	readOnly := fluidui.Computed(d.opened, func(t session.Table) string {
 		if t.ReadOnly == "" {
 			return ""
@@ -55,7 +56,7 @@ func (d *dataTable) controls(id string) []fluidui.Element {
 		return "Read-only: " + t.ReadOnly
 	})
 	return []fluidui.Element{
-		fluidui.Text("").ID(id + "-read-only").BindText(readOnly).Muted().Truncate(),
+		fluidui.Text("").ID(string(id + "-read-only")).BindText(readOnly).Muted().Truncate(),
 		gridButtons(d.entryGrid, id, d.opened),
 	}
 }
