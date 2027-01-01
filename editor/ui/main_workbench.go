@@ -7,7 +7,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
@@ -18,11 +17,11 @@ func (m *model) register() {
 	m.setSurface(surface{element: m.middleElement, view: m.middleView, list: treeID})
 
 	// The first three are there from the start: left, right and at the bottom.
-	m.addPanel(panelView{name: settings.ProjectView, title: "Project", content: func(*fluidui.UI) fluidui.Element { return projectPane(m) }})
-	m.addPanel(panelView{name: settings.InspectorView, title: "Inspector", content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.above(inspector(m.workbench)) }})
-	m.addPanel(panelView{name: settings.PreviewView, title: "Preview", home: bottomPanel, content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.element(m.shownEntry.large) }})
-	m.addPanel(panelView{name: settings.FilesView, title: "Files", controls: func() []fluidui.Element { return filesControls(m.browser) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(m.browser) }})
-	m.addPanel(panelView{name: settings.LogView, title: "Log", home: bottomPanel, controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }})
+	m.addPanel(panelView{name: projectView, title: "Project", content: func(*fluidui.UI) fluidui.Element { return projectPane(m) }})
+	m.addPanel(panelView{name: inspectorView, title: "Inspector", content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.above(inspector(m.workbench)) }})
+	m.addPanel(panelView{name: previewView, title: "Preview", home: bottomPanel, content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.element(m.shownEntry.large) }})
+	m.addPanel(panelView{name: filesView, title: "Files", controls: func() []fluidui.Element { return filesControls(m.browser) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(m.browser) }})
+	m.addPanel(panelView{name: logView, title: "Log", home: bottomPanel, controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }})
 	m.panels.also(fluidui.Computed(m.tables, func(tables []session.Table) (views []panelView) {
 		for _, t := range tables {
 			if t.Name != api.SettingsTable {
@@ -51,7 +50,7 @@ func (m *model) register() {
 	}, viewCommands(m.workbench))...)
 	m.addCommands(overlayMenu, m.overlayCommands(nil)...) // followOverlays adds those of the game
 	m.addCommands(panelMenu, append(panelCommands(m.workbench),
-		command{id: sharePanelsCommand, label: "Use These Panels for the Project", do: just(func() { m.report(m.panels.share(m.panels.layout.Get())) })})...)
+		command{id: sharePanelsCommand, label: "Use These Panels for the Project", do: just(func() { m.report(m.panels.share()) })})...)
 
 	m.commands.on(anEntity,
 		addVerb.with(m.isOpen, m.addEntity),
@@ -128,7 +127,7 @@ func toolbar(m *model) fluidui.Element {
 func statusBar(m *model) fluidui.Element {
 	return fluidui.FlexRow(
 		fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11).Grow(1),
-		fluidui.Button("").ID("log-button").BindText(m.logTitle).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(func() { m.panels.toggleView(settings.LogView) }).BindVisible(m.hasProject),
+		fluidui.Button("").ID("log-button").BindText(m.logTitle).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(func() { m.panels.toggleView(logView) }).BindVisible(m.hasProject),
 		panelButtons(m.workbench),
 	).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).NoShrink()
 }
@@ -172,8 +171,8 @@ func (m *model) tableView(table api.TableName) panelView {
 }
 
 // viewOfTable returns the name of the view that shows a table in a panel.
-func viewOfTable(table api.TableName) settings.ViewName {
-	return settings.NewViewName(tableViews + string(table))
+func viewOfTable(table api.TableName) viewName {
+	return viewName(tableViews + string(table))
 }
 
 // leaveTable is for when the panels have changed. What one showed of a table is not what the
@@ -185,7 +184,7 @@ func (m *model) leaveTable() {
 }
 
 // takeFromMiddle is for when the user puts something in a panel. It cannot be in both.
-func (m *model) takeFromMiddle(view settings.ViewName) {
+func (m *model) takeFromMiddle(view viewName) {
 	if view == viewOfTable(m.middle.Get()) {
 		m.closeTable()
 	}

@@ -1,8 +1,9 @@
 package settings
 
 import (
-	"errors"
 	"fmt"
+	"maps"
+	"math"
 	"reflect"
 	"regexp"
 	"slices"
@@ -39,16 +40,21 @@ func (f Files) String() string {
 //gomeng:text
 type Name string
 
-const mostParts = 3
+const (
+	mostParts = 3
+	// anyName is a part that stands for any text, in the name of a Family.
+	anyName = "*"
+)
 
 var partOfName = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
+
+func (n Name) parts() []string { return strings.Split(string(n), ".") }
 
 // check says what is wrong with a name that has to have a * in so many places. That is no part
 // of it, because a game or a person chooses what is there.
 func (n Name) check(stars int) error {
-	parts := strings.Split(string(n), ".")
-	own := slices.DeleteFunc(slices.Clone(parts), func(part string) bool { return part == anyName })
-	if len(parts)-len(own) != stars {
+	own := slices.DeleteFunc(n.parts(), func(part string) bool { return part == anyName })
+	if len(n.parts())-len(own) != stars {
 		return fmt.Errorf("%s must have %d parts that are a *", n, stars)
 	}
 	if len(own) > mostParts {
@@ -74,7 +80,7 @@ type Option[T Value] func(*Setting[T])
 // New declares a setting. start is what it is until somebody chooses, and about says what it is
 // for. It has to be in the list of its package too, or else it counts as a mistake in a file.
 func New[T Value](name Name, start T, about string, in Files, options ...Option[T]) Setting[T] {
-	s := Setting[T]{setting{string(name), plain(start), about, in, strings.Split(string(name), "."), ruleFor(plain(start))}}
+	s := Setting[T]{setting{name: name, parts: name.parts(), start: plain(start), about: about, in: in, rule: ruleFor(plain(start))}}
 	for _, option := range options {
 		option(&s)
 	}
@@ -128,13 +134,18 @@ func (s Setting[T]) Fits(value T) bool {
 	return ok
 }
 
-// To is for Settings.Keep.
+// To chooses a value.
 func (s Setting[T]) To(value T) Choice {
 	return func(Settings) []said { return []said{{s.setting, s.parts, plain(value)}} }
 }
 
+// Unset takes the setting out of the file.
+func (s Setting[T]) Unset() Choice {
+	return func(Settings) []said { return []said{{s.setting, s.parts, nil}} }
+}
+
 func (s Setting[T]) check() error {
-	if err := Name(s.name).check(0); err != nil {
+	if err := s.name.check(0); err != nil {
 		return err
 	}
 	if !s.Fits(s.Start()) {
@@ -165,80 +176,104 @@ func (f Family[T]) Of(name string) Setting[T] {
 func (f Family[T]) Get(from Settings) map[string]T {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	all := map[string]T{}
-	for _, name := range from.namesOf(f.setting) {
-		if is := from.upTo(f.Of(name).setting, yoursInGame); is != f.start {
-			all[name] = typed[T](is)
-		}
-	}
+	all := f.inFiles(from)
+	var nothing T
+	maps.DeleteFunc(all, func(_ string, is T) bool { return is == nothing })
 	return all
 }
 
-// To is for Settings.Keep. Those that are not in all become nothing.
+// To chooses all of them. Those that are not in all become nothing.
 func (f Family[T]) To(all map[string]T) Choice {
 	return func(from Settings) (to []said) {
-		for _, name := range from.namesOf(f.setting) {
-			if _, ok := all[name]; !ok {
-				var nothing T
-				to = append(to, f.Of(name).To(nothing)(from)...)
-			}
+		now := f.inFiles(from)
+		for name := range now {
+			now[name] = all[name]
 		}
-		for name, value := range all {
+		maps.Copy(now, all)
+		for name, value := range now {
 			to = append(to, f.Of(name).To(value)(from)...)
 		}
 		return to
 	}
 }
 
-func (f Family[T]) check() error { return Name(f.name).check(1) }
+// inFiles returns those that any file has. Call it with settingsFiles held.
+func (f Family[T]) inFiles(from Settings) map[string]T {
+	all, at := map[string]T{}, slices.Index(f.parts, anyName)
+	for _, p := range places {
+		values, _ := from.readPlace(p, []setting{f.setting})
+		for _, v := range values {
+			all[v.path[at]] = typed[T](v.is)
+		}
+	}
+	return all
+}
 
-// Declared is a Setting or a Family.
-type Declared interface {
-	declared() setting
-	check() error // says what is wrong with the declaration by itself
+func (f Family[T]) check() error { return f.name.check(1) }
+
+// setting is a Setting or a Family as the files have it, without its type in Go.
+type setting struct {
+	name  Name
+	parts []string // of the name; one of a family has its own name in place of the *
+	start any      // what counts until somebody chooses: a bool, a float64 or a string
+	about string   // what it is for
+	in    Files    // the files that it may be in
+	rule  rule     // what it can be
 }
 
 func (s setting) declared() setting { return s }
 
-// check is for OldFirst and OldLast, whose names do not follow the rules yet.
-func (s setting) check() error { return nil }
+// isFamily says if there is one of these for each name.
+func (s setting) isFamily() bool { return slices.Contains(s.name.parts(), anyName) }
 
-// List has settings in the order that they are shown in.
-type List []Declared
+// is says if a value in a file, by the names of the tables it is in, is for this setting.
+func (s setting) is(path []string) bool { return len(path) == len(s.parts) && s.begins(path) }
 
-func (l List) settings() (all []setting) {
-	for _, d := range l {
-		all = append(all, d.declared())
+// begins says if the names are those of the setting as far as they go.
+func (s setting) begins(path []string) bool {
+	if len(path) > len(s.parts) {
+		return false
 	}
-	return all
-}
-
-// Names returns what the settings are called.
-func (l List) Names() (all []Name) {
-	for _, s := range l.settings() {
-		all = append(all, Name(s.name))
-	}
-	return all
-}
-
-// Check says what is wrong with the declarations, for a test.
-func (l List) Check() error {
-	var problems []error
-	for i, d := range l {
-		problems = append(problems, d.check())
-		one := d.declared()
-		one.parts = lower(one.parts)
-		for j, other := range l.settings() {
-			if i != j && one.begins(lower(other.parts)) {
-				problems = append(problems, fmt.Errorf("%s and %s have the same name, or one is a table with the other", one.name, other.name))
-			}
+	for i, name := range path {
+		if name != s.parts[i] && s.parts[i] != anyName {
+			return false
 		}
 	}
-	return errors.Join(problems...)
+	return true
 }
 
-func lower(parts []string) []string {
-	return strings.Split(strings.ToLower(strings.Join(parts, ".")), ".")
+// fitting returns a value of a file as the setting has it, and if that can count.
+func (s setting) fitting(found any) (is any, ok bool) {
+	switch s.start.(type) {
+	case bool:
+		is, ok = found.(bool)
+	case string:
+		is, ok = found.(string)
+	case float64:
+		number, isNumber := found.(float64)
+		if whole, isWhole := found.(int64); isWhole {
+			number, isNumber = float64(whole), true // people write 8, not 8.0
+		}
+		is, ok = number, isNumber && !math.IsInf(number, 0)
+	}
+	return is, ok && s.rule.fits(is)
+}
+
+// rule says which values of the right type count, and how a message puts that.
+type rule struct {
+	fits func(is any) bool
+	text string
+}
+
+// ruleFor returns what holds for a setting without an option about its values.
+func ruleFor(start any) rule {
+	switch start.(type) {
+	case bool:
+		return rule{func(any) bool { return true }, "true or false"}
+	case string:
+		return rule{func(any) bool { return true }, `a text, written as "…"`}
+	}
+	return rule{func(is any) bool { return is.(float64) > 0 }, "a number above 0"}
 }
 
 // plain and typed go between a value in Go and the same in a file.

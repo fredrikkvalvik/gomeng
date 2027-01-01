@@ -1,17 +1,18 @@
 package settings
 
 import (
-	"fmt"
+	"errors"
 	"log/slog"
 	"reflect"
-	"slices"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/toml"
 )
 
-// Choice is what a setting becomes, see Setting.To.
+// Choice is what a setting becomes: see Setting.To, Setting.Unset and Family.To. Settings.Keep,
+// Settings.Share and Settings.KeepInEveryGame each write choices in one of the files.
 type Choice func(Settings) []said
+
+var errNoGame = errors.New("there is no game to keep settings for")
 
 // Keep remembers what the user has chosen for this game on this computer: only what differs from
 // what counts without that, so that the rest goes on following it. Outside of a game, it does
@@ -22,37 +23,64 @@ func (s Settings) Keep(choices ...Choice) {
 	if !s.dir.IsSet() {
 		return
 	}
-	if err := s.keepIn(yoursInGame, choices); err != nil {
+	if err := s.write(yoursInGame, s.all(choices)); err != nil {
 		slog.Warn("settings not saved", "error", err) // they count until the editor closes
 	}
 }
 
-// keepIn writes all of the choices in one of the game's files, or none of them. What no setting is
-// for stays in it, and a file that cannot be read stays as it is.
-func (s Settings) keepIn(in place, choices []Choice) error {
+// Share remembers choices for everybody who works on the game, also what is as in the user's own
+// settings, because others have other ones. What this computer had instead is forgotten.
+func (s Settings) Share(choices ...Choice) error {
+	settingsFiles.Lock()
+	defer settingsFiles.Unlock()
+	if !s.dir.IsSet() {
+		return errNoGame
+	}
+	shared := s.all(choices)
+	if err := s.write(ofGame, shared); err != nil {
+		return err
+	}
+	var forgotten []said
+	for _, v := range shared {
+		if v.of.in.has(yoursInGame) {
+			forgotten = append(forgotten, said{v.of, v.path, nil})
+		}
+	}
+	if len(forgotten) == 0 {
+		return nil // whatever is wrong with the other file
+	}
+	return s.write(yoursInGame, forgotten)
+}
+
+// all returns what the choices come to.
+func (s Settings) all(choices []Choice) (all []said) {
+	for _, choice := range choices {
+		all = append(all, choice(s)...)
+	}
+	return all
+}
+
+// write changes settings in one of the game's files: all of them, or none. Those without a value go
+// out of it. What no setting is for stays in it, and a file that cannot be read stays as it is.
+func (s Settings) write(in place, all []said) error {
 	file := s.file(in)
 	keys, err := load(file)
 	if err != nil {
 		return Problem{file, err.Error()}
 	}
 	changed := false
-	for _, choice := range choices {
-		for _, to := range choice(s) {
-			if !to.of.in.has(in) {
-				return Problem{file, fmt.Sprintf("%s may only be in %s", nameOf(to.path), to.of.in)}
-			}
-			before, was := find(keys, to.path)
-			if to.is == s.upTo(to.of, in-1) {
-				drop(keys, to.path)
-				changed = changed || was
-				continue
-			}
-			if _, fits := to.of.fitting(to.is); !fits {
-				return Problem{file, fmt.Sprintf("%s must be %s", nameOf(to.path), to.of.rule.text)}
-			}
-			put(keys, to.path, to.is)
-			changed = changed || !reflect.DeepEqual(before, to.is)
+	for _, v := range all {
+		if err := v.check(in); err != nil {
+			return Problem{file, err.Error()}
 		}
+		before, was := find(keys, v.path)
+		if v.is == nil || in == yoursInGame && v.is == s.upTo(v.of, ofGame) {
+			drop(keys, v.path)
+			changed = changed || was
+			continue
+		}
+		put(keys, v.path, v.is)
+		changed = changed || !reflect.DeepEqual(before, v.is)
 	}
 	if !changed {
 		return nil
@@ -67,55 +95,6 @@ func (s Settings) keepIn(in place, choices []Choice) error {
 	return file.Replace(data)
 }
 
-// upTo returns what a setting is by the files up to a place. Call it with settingsFiles held.
-func (s Settings) upTo(of setting, last place) any {
-	is := of.start
-	for _, p := range places[:last+1] {
-		values, _ := s.readPlace(p, []setting{of})
-		for _, v := range values {
-			if slices.Equal(v.path, of.parts) {
-				is = v.is
-			}
-		}
-	}
-	return is
-}
-
-// namesOf returns the names that the files have a setting of a family for.
-func (s Settings) namesOf(family setting) (names []string) {
-	at := slices.Index(family.parts, anyName)
-	for _, p := range places {
-		values, _ := s.readPlace(p, []setting{family})
-		for _, v := range values {
-			names = append(names, v.path[at])
-		}
-	}
-	return names
-}
-
-// oldNames are what settings were called before, and what they are called now. Files can have
-// both, and a file gets the new ones when the editor writes it.
-var oldNames = map[Name]Name{
-	"snapping.step-3d":       "snapping.step_3d",
-	"overlays.hide-pictures": "overlays.hide_pictures",
-}
-
-// rename gives the settings of a file the names that they have now. One that has its new name
-// already counts.
-func rename(keys map[string]any) {
-	for old, now := range oldNames {
-		before, after := strings.Split(string(old), "."), strings.Split(string(now), ".")
-		is, ok := find(keys, before)
-		if !ok {
-			continue
-		}
-		if _, ok := find(keys, after); !ok {
-			put(keys, after, is)
-		}
-		drop(keys, before)
-	}
-}
-
 // find returns what is at a path in the tables of a file.
 func find(table map[string]any, path []string) (is any, ok bool) {
 	for _, name := range path[:len(path)-1] {
@@ -125,6 +104,7 @@ func find(table map[string]any, path []string) (is any, ok bool) {
 	return is, ok
 }
 
+// put makes the tables that are not there yet.
 func put(table map[string]any, path []string, is any) {
 	for _, name := range path[:len(path)-1] {
 		inside, ok := table[name].(map[string]any)

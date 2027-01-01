@@ -146,7 +146,7 @@ func TestTheLogNamesWrongSettings(t *testing.T) {
 		e.Click("Log")
 		e.Panel("Log", func(log *editortest.Scope) {
 			file := filepath.Join(".gomeng", "editor.toml")
-			assert.True(t, log.Sees(file+": code-command may only be in your own config.toml"))
+			assert.True(t, log.Sees(file+": code_command may only be in your own config.toml"))
 			assert.True(t, log.Sees(file+": panels.left.size must be a number"))
 		})
 	})

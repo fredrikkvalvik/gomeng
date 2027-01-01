@@ -71,8 +71,6 @@ func NewWindow(out Outside) *Window {
 	m.emptyLog, m.note, m.cache = log.Clear, log.Note, out.Cache
 	m.settingsOf = projects.SettingsOf
 	m.dir.Watch(m.loadSettings)
-	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
-	m.updatesUnfocused, m.keepUpdatesUnfocused = projects.UpdateUnfocused, projects.KeepUpdateUnfocused
 	m.recentProjects = projects.Recent
 	m.newGamesIn = projects.NewGamesIn
 	m.makeGame = func(parent paths.OnDisk, name string) (dir paths.OnDisk, note string, err error) {
@@ -158,7 +156,7 @@ func (w realWindow) Close() { go w.WebviewWindow.Close() }
 // Run opens the editor on the game in dir, or on no game if that is paths.Nowhere. On macOS it
 // does not return.
 func Run(dir paths.OnDisk) error {
-	folders, err := settings.UserFolders()
+	folders, err := settings.UserFolders(session.CodeCommand)
 	if err != nil {
 		return err
 	}

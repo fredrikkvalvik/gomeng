@@ -58,7 +58,7 @@ func editCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dir, err := project.Find(folderIn(args))
 			if errors.Is(err, project.ErrNoGame) && len(args) == 0 {
-				folders, err := settings.UserFolders()
+				folders, err := settings.UserFolders(session.CodeCommand)
 				if err != nil {
 					return err
 				}
@@ -208,7 +208,7 @@ func configCommand() *cobra.Command {
 		Example: "  gomeng config\n  gomeng config edit",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			folders, err := settings.UserFolders()
+			folders, err := settings.UserFolders(session.CodeCommand)
 			if err != nil {
 				return err
 			}
@@ -247,7 +247,7 @@ func configCommand() *cobra.Command {
 		Example: "  gomeng config path",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			folders, err := settings.UserFolders()
+			folders, err := settings.UserFolders(session.CodeCommand)
 			if err == nil {
 				cmd.Println(folders.ConfigFile())
 			}
@@ -256,11 +256,11 @@ func configCommand() *cobra.Command {
 	}, &cobra.Command{
 		Use:     "edit",
 		Short:   "Open your own settings",
-		Long:    "Open your own settings with VISUAL, EDITOR or code-command.",
+		Long:    "Open your own settings with VISUAL, EDITOR or code_command.",
 		Example: "  gomeng config edit",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			folders, err := settings.UserFolders()
+			folders, err := settings.UserFolders(session.CodeCommand)
 			if err != nil {
 				return err
 			}

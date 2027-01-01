@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
@@ -62,6 +63,39 @@ func TestCodeCommand(t *testing.T) {
 	assert.ErrorContains(t, err, "without another one")
 }
 
+// Whoever makes a game must not choose what runs on the computer of others.
+func TestAGameCannotChooseTheCodeCommand(t *testing.T) {
+	none := func(string) string { return "" }
+	for _, name := range []string{"code_command", "code-command"} {
+		for _, file := range []paths.OnDisk{".gomeng/editor.toml", ".gomeng/editor.local.toml"} {
+			t.Run(name+" in "+string(file.Base()), func(t *testing.T) {
+				f, dir := foldersIn(paths.OnDisk(t.TempDir())), paths.OnDisk(t.TempDir())
+				writeFile(t, dir.Join(file), name+" = \"sh evil.sh\"\n")
+				s := f.SettingsOf(dir)
+				assert.Empty(t, CodeCommand.Get(s))
+				_, err := EditConfig(f, none)
+				require.Error(t, err)
+				problems := s.Problems(settings.List{CodeCommand})
+				require.Len(t, problems, 1)
+				assert.Equal(t, dir.Join(file), problems[0].File)
+				assert.Contains(t, problems[0].Text, "code_command may only be in your own config.toml")
+
+				require.Error(t, s.Share(CodeCommand.To("sh evil.sh")), "the editor does not write it there either")
+				for _, own := range []string{"code_command = \"ed\"\n", "code-command = \"ed\"\n"} {
+					writeFile(t, f.ConfigFile(), own)
+					assert.Equal(t, "ed", CodeCommand.Get(s))
+					shown := s.All(settings.List{CodeCommand})
+					require.Len(t, shown, 1)
+					assert.Equal(t, settings.Chosen{Name: "code_command", Value: `"ed"`, From: f.ConfigFile(), About: shown[0].About}, shown[0])
+					command, err := EditConfig(f, none)
+					require.NoError(t, err)
+					assert.Equal(t, "ed", command.Args[0])
+				}
+			})
+		}
+	}
+}
+
 func TestEditConfig(t *testing.T) {
 	f := foldersIn(paths.OnDisk(t.TempDir()))
 	env := map[string]string{}
@@ -72,7 +106,7 @@ func TestEditConfig(t *testing.T) {
 	assert.FileExists(t, file)
 	assert.Empty(t, f.SettingsOf("").Problems(nil), "the new file is a good one")
 
-	require.NoError(t, f.KeepCodeCommand("ed -g {file}:{line}"))
+	require.NoError(t, f.SettingsOf("").KeepInEveryGame(CodeCommand.To("ed -g {file}:{line}")))
 	command, err := EditConfig(f, get)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"ed", "-g", file + ":1"}, command.Args)

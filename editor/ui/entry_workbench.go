@@ -6,7 +6,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
 
@@ -91,8 +90,8 @@ func (w *entryWorkbench) register(m *model) {
 		w.registerOwn(m, own.Name)
 	case hasPreview:
 		w.addPanel(w.inspectorPanel())
-		w.panels.reveal(settings.InspectorView)
-		w.panels.first = w.panels.layout.Get()
+		w.panels.reveal(inspectorView)
+		w.panels.kept.first = w.panels.layout.Get()
 	}
 	if own != nil || hasPreview {
 		w.addCommands(panelMenu, panelCommands(w.workbench)...)
@@ -109,8 +108,8 @@ func (w *entryWorkbench) register(m *model) {
 	w.visit = func(at session.Place) {
 		if at.Table.IsSet() && m.session().OwnerOf(at.DataID) == w.owner {
 			w.look(at)
-			if at != w.of && !w.panels.shows(settings.InspectorView) {
-				w.panels.reveal(settings.InspectorView) // only it can show another entry
+			if at != w.of && !w.panels.shows(inspectorView) {
+				w.panels.reveal(inspectorView) // only it can show another entry
 			}
 			return
 		}
@@ -120,7 +119,7 @@ func (w *entryWorkbench) register(m *model) {
 }
 
 func (w *entryWorkbench) inspectorPanel() panelView {
-	return panelView{name: settings.InspectorView, title: "Inspector", home: rightPanel, content: func(*fluidui.UI) fluidui.Element { return inspector(w.workbench) }}
+	return panelView{name: inspectorView, title: "Inspector", home: rightPanel, content: func(*fluidui.UI) fluidui.Element { return inspector(w.workbench) }}
 }
 
 // look shows an entry in the inspector, or the one of the window if that is gone.

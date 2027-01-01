@@ -9,9 +9,11 @@ import (
 
 // AllSettings are all settings of the editor, in the order that gomeng config shows them in.
 var AllSettings = slices.Concat(
-	settings.OldFirst,
-	settings.List{snapOn, snapStep, snapStep3D},
-	settings.OldMiddle,
+	settings.List{session.CodeCommand, updateUnfocused},
+	layoutSettings(),
+	settings.List{
+		snapOn, snapStep, snapStep3D,
+		colorWaySetting,
+	},
 	session.Settings,
-	settings.OldLast,
 )

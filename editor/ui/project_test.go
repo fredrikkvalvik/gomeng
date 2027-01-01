@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
@@ -47,7 +46,7 @@ func TestScenesUnderNames(t *testing.T) {
 	p := contents{
 		scenes:    []paths.InGame{"scenes/boss 10.toml", "scenes/boss 2.toml", "scenes/global.toml", "scenes/main.toml", "scenes/one.toml", "scenes/two.toml"},
 		templates: []paths.InGame{"templates/goblin.toml", "templates/ogre.toml"}, start: "scenes/main.toml", global: "scenes/global.toml",
-		names: settings.Names{
+		names: session.Names{
 			Scenes:    map[string]string{"boss 10": "main", "boss 2": "main", "one": "two", "two": "one", "gone": "main"},
 			Templates: map[string]string{"goblin": "Small", "Small": "Enemies", "ogre": "Enemies"},
 		},

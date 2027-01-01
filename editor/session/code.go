@@ -20,6 +20,10 @@ import (
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
+// CodeCommand is what the editor runs to open code, see codeCommand. The files of a game can come
+// from somebody else, who must not choose what runs on this computer, so it may be in neither.
+var CodeCommand = settings.New("code_command", "", "The command that opens code", settings.UserOnly)
+
 // CodeLine is a line in a file of Go code.
 type CodeLine struct {
 	File paths.OnDisk // relative to the game's directory, unless it is outside of that
@@ -113,7 +117,7 @@ func EditConfig(f settings.Folders, env func(string) string) (*exec.Cmd, error) 
 	var words []string
 	var err error
 	if strings.TrimSpace(command) == "" {
-		words, err = codeCommand(f.CodeCommand(), f.Settings, CodeLine{File: path, Line: 1})
+		words, err = codeCommand(CodeCommand.Get(f.SettingsOf(paths.Nowhere)), f.Settings, CodeLine{File: path, Line: 1})
 	} else {
 		words, err = wordsOf(command)
 		words = append(words, string(path))

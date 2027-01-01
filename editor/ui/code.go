@@ -1,21 +1,20 @@
 package ui
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
+
+var updateUnfocused = settings.New("update_unfocused", false, "If the scene and the previews go on while another program has the focus", settings.UserOnly)
 
 // codeOpener opens code in the user's own editor, and has the dialog that asks for the
 // command to do that with.
 type codeOpener struct {
-	command func() string // what the user has chosen, or nothing
-	keep    func(command string) error
-
 	open    *fluidui.Property[bool]
 	text    *fluidui.Property[string]
 	problem *fluidui.Property[string]
@@ -23,10 +22,7 @@ type codeOpener struct {
 }
 
 func newCodeOpener() *codeOpener {
-	return &codeOpener{
-		command: func() string { return "" }, keep: func(string) error { return nil },
-		open: fluidui.NewProperty(false), text: fluidui.NewProperty(""), problem: fluidui.NewProperty(""),
-	}
+	return &codeOpener{open: fluidui.NewProperty(false), text: fluidui.NewProperty(""), problem: fluidui.NewProperty("")}
 }
 
 func (m *workbench) openScript(name api.ScriptName) {
@@ -44,7 +40,7 @@ func (m *workbench) openNamed(text string) bool {
 
 // openCode opens what find returns, or asks how to do that first.
 func (m *workbench) openCode(find func() (session.CodeLine, error)) {
-	command := m.code.command()
+	command := session.CodeCommand.Get(m.ownSettings())
 	if command == "" {
 		m.askForEditor(find)
 		return
@@ -72,8 +68,8 @@ func (m *model) showSettings() { m.askForEditor(nil) }
 // askForEditor opens the dialog. After that, it opens what find returns, unless it is nil.
 func (m *shared) askForEditor(find func() (session.CodeLine, error)) {
 	c := m.code
-	c.text.Set(c.command())
-	m.chosenUpdates.Set(m.updatesUnfocused())
+	c.text.Set(session.CodeCommand.Get(m.ownSettings()))
+	m.chosenUpdates.Set(updateUnfocused.Get(m.ownSettings()))
 	c.problem.Set("")
 	c.waiting = find
 	c.open.Set(true)
@@ -101,7 +97,7 @@ func (m *model) tryEditor() {
 
 // keepSettings keeps what is in the dialog, which counts at once.
 func (m *model) keepSettings() error {
-	err := errors.Join(m.code.keep(m.code.text.Get()), m.keepUpdatesUnfocused(m.chosenUpdates.Get()))
+	err := m.ownSettings().KeepInEveryGame(session.CodeCommand.To(m.code.text.Get()), updateUnfocused.To(m.chosenUpdates.Get()))
 	m.followFocus()
 	return err
 }

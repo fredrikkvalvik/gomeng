@@ -21,7 +21,7 @@
 
 - `editedGame.sendPicture` draws the scene into an image of its own, at the size of the panel, whatever the game's resolution is.
 - A picture is sent when the last one may be wrong: after every message from the editor, after new scripts or images, and after every tick while the game plays, unless the scene stands still. `Link.WantsPicture` decides.
-- `StandStill` says if what the editor shows stands still. The scene then sends no pictures of what only moves, and `WantsPreviews` gives every preview the speed 0, as its pause button does. `shared.followFocus` in the editor decides: when no window of the editor has the focus, unless the user has chosen `update-unfocused`. `Run` in `editor/ui/window.go` asks all windows at each event about the focus, so going from one to another changes nothing. The session tells each new version of the game.
+- `StandStill` says if what the editor shows stands still. The scene then sends no pictures of what only moves, and `WantsPreviews` gives every preview the speed 0, as its pause button does. `shared.followFocus` in the editor decides: when no window of the editor has the focus, unless the user has chosen `update_unfocused`. `Run` in `editor/ui/window.go` asks all windows at each event about the focus, so going from one to another changes nothing. The session tells each new version of the game.
 - The game never waits for the editor. There are two buffers for pixels, and without a free one the picture is left out.
 - While pictures follow each other closely, they have at most `movingPixels`. When the scene has been still for `stillTime`, one of the full size follows.
 - `protocol.Conn` writes the pixels right after the gob message, as they are. That is four times as fast as gob for a 4K picture.

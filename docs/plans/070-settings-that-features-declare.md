@@ -57,3 +57,26 @@ If it does not get simpler after step 2, the work stops.
 - What nobody knows inside of `[snapping]` and `[overlays]` stays when the editor writes the file. Before, it was lost.
 - `Keep` writes only the local file, and refuses a setting that may not be there. Steps 3 and 5 need the other two files.
 - The test that finds forgotten declarations reads the code, so each name must be written out in its declaration.
+
+**Step 3, 2027-01-01.** The way to write a color belongs to the picker in the window. The scene that was open and the names that scenes and templates are listed under belong to the session.
+
+- `Share` writes in the file of the project, for what scenes are listed under and later for the panels. It writes also what the user has in every game, because others do not have that, and returns an error, because this is something that the user asks for.
+- `gomeng config` and the log say so when `colors.numbers` is something else than `rgba` or `hsla`. Before, it was ignored without a word.
+
+**Step 4, 2027-01-01.** `editor/ui/layouts.go` has the layout of a window and its settings together. Each value of a panel is declared once, for the three panels of the main window and of every workbench. Another value for a panel is a field and a line. Another panel is its name in `panelNames`, a field of `layout` with its start, and a case in `panelIn`; its settings follow from that.
+
+- `oldNames` has a rule for `panels of <name>`, next to the fixed names.
+- The test that finds forgotten declarations follows the code from `AllSettings` to every declaration, so a function can declare some too, and a name can be put together.
+- What nobody knows inside of `[panels]` stays when the editor writes the file.
+- **Use These Panels for the Project** says that there is no game when no project is open. Before, it did nothing.
+
+**Step 5, 2027-01-01.** `session.CodeCommand` is next to the code that runs it, and `updateUnfocused` next to the dialog that has it. `KeepInEveryGame` writes in `config.toml`, and changes only the lines of the settings that have changed. A line with an old name gets the new one then, and keeps its place and its comment.
+
+- The safety test tries the old and the new name of the command in both files of a game.
+- The dialog writes both settings at once. If one of them cannot be written, the other is not either.
+- Messages about an old name have the new one.
+- Versions before plan 054 had the command in a file `code-command`. That is still taken over.
+
+**Step 6, 2027-01-01.** Nothing of the fixed list and its structs is left. `editor/settings` has one file for each thing that it does: `setting.go` declares, `list.go` has the list and what is asked of all settings at once, `reading.go` reads, `keeping.go` and `ownfile.go` write, and `oldnames.go` is the only place that knows old names. The lists are still exported, and so is `session.CodeCommand`, because the window changes that one.
+
+A new setting is its declaration and its place in a list. Nothing in `editor/settings` changes for it.
