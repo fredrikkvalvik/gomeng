@@ -6,8 +6,16 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
+// addExport adds a command that makes releases of the game, and a dialog about them.
+func addExport(m *model) {
+	e := newExporting(m)
+	m.addCommands(exportSection, command{id: exportCommand, label: "Export…", do: just(e.start)})
+	m.addDialog(e.open, e.dialog)
+}
+
 // exporting is the dialog about releases of the game.
 type exporting struct {
+	m      *model
 	open   *fluidui.Property[bool]
 	busy   *fluidui.Property[bool]
 	folder *fluidui.Property[paths.OnDisk] // where the releases are, once they are made
@@ -15,23 +23,23 @@ type exporting struct {
 	text   *fluidui.Property[string]
 }
 
-func newExporting() exporting {
-	e := exporting{
-		open: fluidui.NewProperty(false), busy: fluidui.NewProperty(false),
+func newExporting(m *model) *exporting {
+	e := &exporting{
+		m: m, open: fluidui.NewProperty(false), busy: fluidui.NewProperty(false),
 		folder: fluidui.NewProperty(paths.Nowhere), text: fluidui.NewProperty(""),
 	}
 	e.made = fluidui.Computed(e.folder, paths.OnDisk.IsSet)
 	return e
 }
 
-// export makes releases of the game, after asking about unsaved edits, because it takes
+// start makes releases of the game, after asking about unsaved edits, because it takes
 // what is in the files. If it is already doing so, it only shows that.
-func (m *model) export() {
+func (e *exporting) start() {
+	m := e.m
 	if m.noProject.Get() {
 		m.report(errNoProject)
 		return
 	}
-	e := m.exporting
 	if e.busy.Get() {
 		e.open.Set(true)
 		return
@@ -55,17 +63,17 @@ func (m *model) export() {
 	})
 }
 
-func (m *model) showReleases() { m.report(m.showFolder(m.exporting.folder.Get())) }
+func (e *exporting) showReleases() { e.m.report(e.m.showFolder(e.folder.Get())) }
 
-func exportDialog(m *model) fluidui.Element {
+func (e *exporting) dialog() fluidui.Element {
 	const id = "export"
 	return fluidui.Dialog(
 		fluidui.ScrollArea(
-			fluidui.FlexColumn(fluidui.Text("").ID(id+"-text").BindText(m.exporting.text)).Width(fluidui.Percent(100)).Padding(space),
+			fluidui.FlexColumn(fluidui.Text("").ID(id+"-text").BindText(e.text)).Width(fluidui.Percent(100)).Padding(space),
 		).ID(id+"-scroll").Height(fluidui.Px(120)).Width(fluidui.Percent(100)),
 		fluidui.FlexRow(
-			fluidui.Button("Show Folder").ID(id+"-show").Variant(fluidui.Outline).OnClick(m.showReleases).BindEnabled(m.exporting.made),
+			fluidui.Button("Show Folder").ID(id+"-show").Variant(fluidui.Outline).OnClick(e.showReleases).BindEnabled(e.made),
 			fluidui.Button("Close").ID(id+"-close").CloseTarget(id),
 		).Gap(2*space).Justify(fluidui.JustifyEnd),
-	).ID(id).Title("Export").BindOpen(m.exporting.open)
+	).ID(id).Title("Export").BindOpen(e.open)
 }

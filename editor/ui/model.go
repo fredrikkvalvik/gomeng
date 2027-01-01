@@ -75,7 +75,6 @@ type model struct {
 	sceneInMiddle fluidui.Ref[bool]
 
 	questions questions
-	exporting exporting
 	creating  newProject
 	browser   *fileBrowser
 	finder    *finder
@@ -94,8 +93,9 @@ type model struct {
 	data      *dataTable // the one in the middle
 	sheets    *sheetEditor
 
-	panelTables map[api.TableName]*dataTable            // those that a panel shows; for the UI thread only
-	bars        map[barPlace][]func() []fluidui.Element // see addToBar
+	panelTables  map[api.TableName]*dataTable            // those that a panel shows; for the UI thread only
+	bars         map[barPlace][]func() []fluidui.Element // see addToBar
+	addedDialogs []func() fluidui.Element                // see addDialog
 
 	// The mu of the workbench guards these, and what the scene view keeps about the same entity.
 	state    *protocol.EntityState // what the rows show while no table is open
@@ -112,7 +112,6 @@ func newModel() *model {
 		hasEntity:   fluidui.NewProperty(false),
 		middle:      fluidui.NewProperty(api.NoTable),
 		questions:   newQuestions(),
-		exporting:   newExporting(),
 		creating:    newNewProject(),
 		outside:     fluidui.NewProperty(false),
 		search:      fluidui.NewProperty(""),

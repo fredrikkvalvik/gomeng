@@ -15,7 +15,7 @@ import (
 
 // mainFeatures add themselves to the main window. Their order is that of their panels and of what
 // they have in the same place of a bar.
-var mainFeatures = []func(*model){addOverlays, addSnapping, addLog}
+var mainFeatures = []func(*model){addOverlays, addSnapping, addLog, addExport}
 
 func (m *model) register() {
 	m.setSurface(surface{element: m.middleElement, view: m.middleView, list: treeID})
@@ -47,7 +47,6 @@ func (m *model) register() {
 		command{id: newTemplateCommand, label: "New Template", stays: true, can: m.isOpen, do: m.list.newTemplate},
 	)
 	m.addCommands(saveSection, command{id: saveCommand, label: "Save", keys: mainKey(fluidui.KeyS), do: just(func() { m.save() })})
-	m.addCommands(exportSection, command{id: exportCommand, label: "Export…", do: just(m.export)})
 	m.addCommands(settingsSection, command{id: settingsCommand, label: "Settings…", keys: mainKey(","), do: just(m.showSettings)})
 	m.addCommands(undoSection, editCommands(m.workbench)...)
 	m.addCommands(historySection,
@@ -99,7 +98,7 @@ func (m *model) register() {
 	m.listen(m.colorWay.projectOpened)
 
 	m.dialogs = append(m.dialogs, m.questions.open()...)
-	m.dialogs = append(m.dialogs, m.exporting.open, m.creating.open, m.code.open, m.finder.open, m.adding.open)
+	m.dialogs = append(m.dialogs, m.creating.open, m.code.open, m.finder.open, m.adding.open)
 	m.keyDown, m.keyUp = m.keyInScene, m.panel.takeBackFocus
 	m.grids = func() []*entryGrid {
 		all := []*entryGrid{m.data.entryGrid, m.sheets.entryGrid}

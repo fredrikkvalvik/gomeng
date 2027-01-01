@@ -126,8 +126,15 @@ func (m *model) leave() {
 	m.quit()
 }
 
-// dialogs are those of the main window: the questions, and what other files have.
-func dialogs(m *model) []fluidui.Element {
+// addDialog adds a dialog of a feature to the main window. While it is open, nothing else there gets
+// keys or commands.
+func (m *model) addDialog(open fluidui.Ref[bool], element func() fluidui.Element) {
+	m.dialogs = append(m.dialogs, open)
+	m.addedDialogs = append(m.addedDialogs, element)
+}
+
+// dialogs are those of the main window: those of features, the questions, and what other files have.
+func dialogs(m *model) (all []fluidui.Element) {
 	const (
 		leavingID  elementID = "leaving"
 		conflictID elementID = "conflict"
@@ -145,9 +152,11 @@ func dialogs(m *model) []fluidui.Element {
 		return fluidui.AlertDialog(fluidui.FlexRow(row...).Gap(2 * space).Justify(fluidui.JustifyEnd)).
 			ID(dialogID).Title(title).Description(text).CancelID(cancelID).BindOpen(open)
 	}
+	for _, element := range m.addedDialogs {
+		all = append(all, element())
+	}
 	q := &m.questions
-	return []fluidui.Element{
-		exportDialog(m),
+	return append(all,
 		newProjectDialog(m),
 		settingsDialog(m),
 		finderDialog(m),
@@ -176,5 +185,5 @@ func dialogs(m *model) []fluidui.Element {
 			fluidui.Button("Copy too").ID(string(copyingID+"-go")).OnClick(m.goOn)).BindDescription(q.text),
 		question(clearingID, "Clear the build cache?", "", q.clearing,
 			fluidui.Button("Clear").ID(string(clearingID+"-go")).Variant(fluidui.Destructive).OnClick(m.goOn)).BindDescription(q.text),
-	}
+	)
 }
