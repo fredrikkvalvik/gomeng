@@ -67,6 +67,7 @@ func (g *Game) GoTo(name string) {
 	g.t.Helper()
 	g.now(func(r *run) {
 		file := filekind.FileOf(api.RefTo[api.SceneRef](name))
+		r.others = slices.DeleteFunc(r.others, func(b beside) bool { return !b.made && b.file == r.current }) // it ends
 		if err := r.runBeside(g.dir, file); err != nil {
 			g.t.Fatal("go to: ", err)
 		}

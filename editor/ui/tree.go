@@ -98,6 +98,7 @@ func tree(m *model) fluidui.Element {
 			}
 		},
 	}).ID(string(treeID)).Into(&t.view).Grow(1)
+	t.nodes = nil // it has none yet, also if there was a tree before it in another panel
 	// A search can leave out what is selected. show selects it when it is back.
 	element = bind(element, fluidui.Mapped(m.selected, nodeOfEntity, t.entityOf), fluidui.Target[string]{Name: "value", Show: func(id string) string {
 		if t.node(id).ID == "" {

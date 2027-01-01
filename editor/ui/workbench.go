@@ -224,6 +224,10 @@ func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Ele
 	return whenShown(fluidui.FlexColumn(parts...).ID("editor").Fill(), func(ui *fluidui.UI, _ elementID) {
 		m.ui.Store(ui)
 		ui.OnKey = m.keyPressed(ui)
+		ui.OnActionError = func(failed *fluidui.ActionError) bool { // or else FluidUI shows it to the user
+			m.fault(failed.Error())
+			return true
+		}
 		ui.OnEvent = func(event fluidui.Event) {
 			if event.Type != fluidui.Focus {
 				return
