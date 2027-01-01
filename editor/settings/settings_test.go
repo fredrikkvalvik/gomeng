@@ -10,8 +10,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
-var firstLayout = Layout{Left: Panel{View: ProjectView, Size: 17}, Right: Panel{View: InspectorView, Size: 30}, Bottom: Panel{View: FilesView, Size: 30}}
-
 // writeFile writes a file as another program would, and the folders that it is in.
 func writeFile(t *testing.T, path paths.OnDisk, text string) {
 	t.Helper()
@@ -28,38 +26,21 @@ func readFile(t *testing.T, path paths.OnDisk) string {
 
 func TestTheLocalFileCountsMore(t *testing.T) {
 	dir := paths.OnDisk(t.TempDir())
-	s := Of("", dir).LayoutOf("", firstLayout)
-	assert.Equal(t, firstLayout, s.Get())
+	s := Of("", dir)
+	assert.Equal(t, 17., size.Get(s))
 	assert.NoDirExists(t, string(settingsDir.OnDisk(dir)), "looking makes nothing")
 
-	shared := firstLayout
-	shared.Left.Size, shared.Bottom.View = 20, "data/towers"
-	require.NoError(t, s.Share(shared))
-	mine := shared
-	mine.Bottom.Hidden = true
-	s.Keep(mine)
-	assert.Equal(t, "[panels]\n[panels.bottom]\nhidden = true\n", readFile(t, editorLocalFile.OnDisk(dir)), "only what is not as in the project")
+	require.NoError(t, s.Share(size.To(20), hidden.To(false)))
+	s.Keep(size.To(20), hidden.To(true))
+	assert.Equal(t, "[panels]\n[panels.left]\nhidden = true\n", readFile(t, editorLocalFile.OnDisk(dir)), "only what is not as in the project")
 	assert.Equal(t, "*.local.toml\n", readFile(t, ignoreFile.OnDisk(dir)))
-	assert.Equal(t, mine, s.Get())
-
-	tower := Of("", dir).LayoutOf("Tower \"1\"", firstLayout)
-	assert.Equal(t, firstLayout, tower.Get(), "every workbench has its own")
-	wide := firstLayout
-	wide.Left.Size = 40
-	tower.Keep(wide)
-	assert.Equal(t, wide, tower.Get())
-	assert.Equal(t, firstLayout, tower.Reset())
+	assert.Equal(t, 20., size.Get(s))
+	assert.True(t, hidden.Get(s))
 
 	// What the project changes later counts, where this computer has nothing else.
-	writeFile(t, editorFile.OnDisk(dir), "[panels.left]\nsize = 25\n[panels.bottom]\nhidden = false\n")
-	now := s.Get()
-	assert.Equal(t, 25., now.Left.Size)
-	assert.True(t, now.Bottom.Hidden)
-
-	now = s.Reset()
-	assert.Equal(t, 25., now.Left.Size)
-	assert.False(t, now.Bottom.Hidden)
-	assert.NotContains(t, readFile(t, editorLocalFile.OnDisk(dir)), "panels")
+	writeFile(t, editorFile.OnDisk(dir), "[panels.left]\nsize = 25\nhidden = false\n")
+	assert.Equal(t, 25., size.Get(s))
+	assert.True(t, hidden.Get(s))
 }
 
 func TestSettingsKeepWhatTheyDoNotKnow(t *testing.T) {

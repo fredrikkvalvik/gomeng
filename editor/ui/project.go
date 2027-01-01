@@ -11,7 +11,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
@@ -123,7 +122,7 @@ func projectPane(m *model) fluidui.Element {
 
 // showProject leaves the inside of a scene. That stays in the middle.
 func (m *model) showProject() {
-	m.panels.reveal(settings.ProjectView)
+	m.panels.reveal(projectView)
 	m.outside.Set(true)
 	m.focusLater(projectListID)
 }

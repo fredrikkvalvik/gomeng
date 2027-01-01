@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -125,27 +126,46 @@ func (s Settings) namesOf(family setting) (names []string) {
 	return names
 }
 
-// oldNames are what settings were called before, and what they are called now. Files can have
-// both, and a file gets the new ones when the editor writes it.
+// oldNames are what settings and tables were called before, and what they are called now. Files can
+// have both, and a file gets the new ones when the editor writes it. A * at the end stands for the
+// same text in both names.
 var oldNames = map[Name]Name{
 	"snapping.step-3d":       "snapping.step_3d",
 	"overlays.hide-pictures": "overlays.hide_pictures",
+	"panels of *":            "workbenches.*",
 }
 
-// rename gives the settings of a file the names that they have now. One that has its new name
-// already counts.
+// rename gives the settings of a file the names that they have now.
 func rename(keys map[string]any) {
 	for old, now := range oldNames {
 		before, after := strings.Split(string(old), "."), strings.Split(string(now), ".")
-		is, ok := find(keys, before)
-		if !ok {
+		start, isFamily := strings.CutSuffix(string(old), anyName)
+		if !isFamily {
+			move(keys, before, after)
 			continue
 		}
-		if _, ok := find(keys, after); !ok {
-			put(keys, after, is)
+		for _, name := range slices.Collect(maps.Keys(keys)) {
+			if text, ok := strings.CutPrefix(name, start); ok {
+				move(keys, []string{name}, append(slices.Clone(after[:len(after)-1]), text))
+			}
 		}
-		drop(keys, before)
 	}
+}
+
+// move takes what is at a path to another one. Each setting that is there already counts.
+func move(keys map[string]any, from, to []string) {
+	is, ok := find(keys, from)
+	if !ok {
+		return
+	}
+	if table, ok := is.(map[string]any); ok {
+		for _, name := range slices.Collect(maps.Keys(table)) {
+			move(keys, append(slices.Clone(from), name), append(slices.Clone(to), name))
+		}
+	} else if _, ok := find(keys, to); !ok {
+		put(keys, to, is)
+	}
+	drop(keys, from)
 }
 
 // find returns what is at a path in the tables of a file.

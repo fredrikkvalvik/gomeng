@@ -61,17 +61,7 @@ const anyName = "*"
 const (
 	codeSetting      = "code-command"
 	unfocusedSetting = "update-unfocused"
-	layoutSetting    = "panels"
-	layoutOfSetting  = layoutSetting + " of " // and the name of a workbench
 )
-
-// StartLayout is that of the main window until somebody chooses another.
-var StartLayout = Layout{
-	Left:    Panel{View: ProjectView, Size: 17},
-	Right:   Panel{View: InspectorView, Size: 31},
-	Bottom:  Panel{View: FilesView, Size: 30},
-	Preview: 30,
-}
 
 // Old are the settings that no feature declares yet. They go away with plan 070.
 var (
@@ -86,19 +76,6 @@ func declare() (all List) {
 	// Both files of a game can come from somebody else, who must not choose what runs here.
 	add(codeSetting, "", "The command that opens code", UserOnly)
 	add(unfocusedSetting, false, "If the scene and the previews go on while another program has the focus", UserOnly)
-	layout := func(table, of string, start Layout) {
-		for _, p := range []struct {
-			name  string
-			start Panel
-		}{{"left", start.Left}, {"right", start.Right}, {"bottom", start.Bottom}} {
-			add(table+"."+p.name+".view", string(p.start.View), "What the "+p.name+" panel"+of+" shows", AnyFile)
-			add(table+"."+p.name+".size", p.start.Size, "How large it is, in percent", AnyFile)
-			add(table+"."+p.name+".hidden", p.start.Hidden, "If it is hidden", AnyFile)
-		}
-		add(table+".preview", start.Preview, "How high the preview in the inspector"+of+" is, in percent", AnyFile)
-	}
-	layout(layoutSetting, "", StartLayout)
-	layout(layoutOfSetting+anyName, " of a workbench", Layout{})
 	return all
 }
 
@@ -114,8 +91,7 @@ func (s setting) begins(path []string) bool {
 		return false
 	}
 	for i, name := range path {
-		before, family := strings.CutSuffix(s.parts[i], anyName)
-		if name != s.parts[i] && !(family && strings.HasPrefix(name, before)) {
+		if name != s.parts[i] && s.parts[i] != anyName {
 			return false
 		}
 	}
@@ -231,29 +207,6 @@ func nameOf(path []string) string {
 		}
 	}
 	return strings.Join(names, ".")
-}
-
-// table returns what the files say about the settings in a table, up to a place. In
-// there, the later ones have won.
-func (s Settings) table(name string, last place) map[string]any {
-	table := map[string]any{}
-	for _, p := range places[:last+1] {
-		values, _ := s.readPlace(p, declared)
-		for _, v := range values {
-			if v.path[0] != name || len(v.path) == 1 {
-				continue
-			}
-			in := table
-			for _, name := range v.path[1 : len(v.path)-1] {
-				if in[name] == nil {
-					in[name] = map[string]any{}
-				}
-				in = in[name].(map[string]any)
-			}
-			in[v.path[len(v.path)-1]] = v.is
-		}
-	}
-	return table
 }
 
 // Problems returns what in the files does not count, and why. known has all settings there are.

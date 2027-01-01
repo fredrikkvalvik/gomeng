@@ -120,7 +120,7 @@ func (m *model) loadSettings(dir paths.OnDisk) {
 	settings := m.settingsOf(dir)
 	m.panel.snapping.load(settings)
 	m.colorWay.load(settings)
-	m.panels.follow(settings.LayoutOf("", m.panels.first))
+	m.panels.follow(settings, "")
 }
 
 // startPage is what there is to see while no project is open.

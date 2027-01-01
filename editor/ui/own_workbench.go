@@ -7,7 +7,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
@@ -36,8 +35,8 @@ func (w *entryWorkbench) registerOwn(m *model, name string) {
 	})
 	files.drags = true
 	always := []panelView{
-		{name: settings.FilesView, title: "Files", controls: func() []fluidui.Element { return filesControls(files) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(files) }},
-		{name: settings.LogView, title: "Log", controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }},
+		{name: filesView, title: "Files", controls: func() []fluidui.Element { return filesControls(files) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(files) }},
+		{name: logView, title: "Log", controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }},
 	}
 	if w.shownEntry.inMiddle {
 		always = append([]panelView{w.inspectorPanel()}, always...)
@@ -55,19 +54,19 @@ func (w *entryWorkbench) registerOwn(m *model, name string) {
 		}
 		return views
 	}))
-	first := &w.panels.first
-	first.Left.Size, first.Right.Size = ownWidth, ownWidth
+	first := &w.panels.kept.first
+	first.left.size, first.right.size = ownWidth, ownWidth
 	views := w.panels.views.Get()
 	for _, v := range views[:min(len(views), len(panelNames))] {
 		at := panelIn(first, v.home)
 		// The Inspector has the same fields as the panels of the game, if there are any.
-		at.View, at.Hidden = v.name, v.name == settings.InspectorView && strings.HasPrefix(string(views[0].name), ownPanels)
+		at.view, at.hidden = v.name, v.name == inspectorView && strings.HasPrefix(string(views[0].name), ownPanels)
 	}
-	w.panels.follow(m.settingsOf(m.dir.Get()).LayoutOf(name, *first))
+	w.panels.follow(m.settingsOf(m.dir.Get()), name)
 }
 
 func (m *workbench) ownPanel(name string) panelView {
-	return panelView{name: settings.NewViewName(ownPanels + name), title: name, content: func(*fluidui.UI) fluidui.Element {
+	return panelView{name: viewName(ownPanels + name), title: name, content: func(*fluidui.UI) fluidui.Element {
 		m.mu.Lock()
 		rows := m.ownRows(name)
 		m.mu.Unlock()

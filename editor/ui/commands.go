@@ -10,7 +10,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
@@ -445,7 +444,7 @@ func (m *model) openEntry(id api.DataID) {
 	}
 	switch view := viewOfTable(id.Table); {
 	case id.Table == api.SettingsTable: // the inspector shows all of it
-		m.panels.reveal(settings.InspectorView)
+		m.panels.reveal(inspectorView)
 	case m.panels.whereIs(view) != noPanel:
 		m.panels.reveal(view)
 	default:

@@ -10,7 +10,7 @@ import (
 )
 
 func TestDeclarationsAreChecked(t *testing.T) {
-	require.NoError(t, List{on, step, step3D, form, marks, under, open, NewFamily[bool]("workbenches.*.left.hidden", "", AnyFile)}.Check())
+	require.NoError(t, List{on, step, step3D, form, marks, under, open, view, size, hidden, sizeIn}.Check())
 	for _, wrong := range []struct {
 		is   Declared
 		says string
@@ -102,4 +102,18 @@ func TestAnOldNameIsRead(t *testing.T) {
 	s.Keep(step3D.To(2))
 	assert.Empty(t, readFile(t, editorLocalFile.OnDisk(s.dir)), "the user's own file has it, with its old name")
 	assert.Contains(t, readFile(t, f.ConfigFile()), "step-3d = 2")
+}
+
+func TestTheOldNameOfAWorkbenchIsRead(t *testing.T) {
+	s, _ := settingsWith(t, "",
+		"[\"panels of a.b\".left]\nsize = 20\n[\"panels of Wave\".left]\nsize = 30\n",
+		"[\"panels of Wave\".left]\nsize = 31\nlater = 1\n[workbenches.Wave.left]\nsize = 32\n[\"panels of Map\"]\n")
+	assert.Equal(t, 20., sizeIn.Of("a.b").Get(s))
+	assert.Equal(t, 32., sizeIn.Of("Wave").Get(s), "the new name counts")
+	problems := s.Problems(all)
+	require.Len(t, problems, 1)
+	assert.Contains(t, problems[0].Text, "workbenches.Wave.left.later is no setting")
+
+	s.Keep(sizeIn.Of("a.b").Starting(25).To(25))
+	assert.Equal(t, "[workbenches]\n[workbenches.Wave]\n[workbenches.Wave.left]\nlater = 1\nsize = 32\n[workbenches.\"a.b\"]\n[workbenches.\"a.b\".left]\nsize = 25.0\n", readFile(t, editorLocalFile.OnDisk(s.dir)))
 }

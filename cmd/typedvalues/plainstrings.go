@@ -74,6 +74,7 @@ var plainStrings = []string{
 	"editor/ui/inspector.go",
 	"editor/ui/items.go",
 	"editor/ui/kinds.go",
+	"editor/ui/layouts.go",
 	"editor/ui/links.go",
 	"editor/ui/log.go",
 	"editor/ui/look.go",

@@ -19,8 +19,12 @@ var (
 	marks  = NewFamily[bool]("marks.chosen.*", "If a mark is chosen", LocalOnly)
 	under  = NewFamily[string]("scenes.*", "What a scene is under", ProjectOnly)
 	open   = New("open", "", "What was open last", LocalOnly)
+	view   = New("panels.left.view", "project", "What is in it", AnyFile)
+	size   = New("panels.left.size", 17.0, "How large it is", AnyFile)
+	hidden = New("panels.left.hidden", false, "If it is hidden", AnyFile)
+	sizeIn = NewFamily[float64]("workbenches.*.left.size", "How large it is in a workbench", AnyFile)
 
-	all = slices.Concat(Old, List{on, step, step3D, form, marks, under, open})
+	all = slices.Concat(Old, List{view, size, hidden, sizeIn, on, step, step3D, form, marks, under, open})
 )
 
 // settingsWith writes the three files, and returns the settings of a game with them.
@@ -47,12 +51,12 @@ func TestTheLaterFileWins(t *testing.T) {
 		"[panels.left]\nsize = 11\nview = \"log\"\nhidden = true\n[snapping]\nstep = 8\n",
 		"[panels.left]\nsize = 12\nview = \"files\"\n",
 		"[panels.left]\nsize = 13.5\n")
-	want := firstLayout
-	want.Left = Panel{View: FilesView, Size: 13.5, Hidden: true}
-	assert.Equal(t, want, s.LayoutOf("", firstLayout).Get())
+	assert.Equal(t, "files", view.Get(s))
+	assert.Equal(t, 13.5, size.Get(s))
+	assert.True(t, hidden.Get(s))
 	assert.Equal(t, 8., step.Get(s))
 	assert.Equal(t, 0.5, step3D.Get(s))
-	assert.Equal(t, 11., f.SettingsOf("").LayoutOf("", firstLayout).Get().Left.Size, "in no game, only the first counts")
+	assert.Equal(t, 11., size.Get(f.SettingsOf("")), "in no game, only the first counts")
 	assert.Empty(t, s.Problems(all))
 
 	shown := s.All(all)
@@ -60,7 +64,7 @@ func TestTheLaterFileWins(t *testing.T) {
 		"panels.left.size":   {Value: "13.5", From: s.file(yoursInGame)},
 		"panels.left.view":   {Value: `"files"`, From: s.file(ofGame)},
 		"panels.left.hidden": {Value: "true", From: f.ConfigFile()},
-		"panels.right.size":  {Value: "31"},
+		"snapping.step_3d":   {Value: "0.5"},
 		"snapping.step":      {Value: "8", From: f.ConfigFile()},
 		"code-command":       {Value: `""`},
 	} {
@@ -103,7 +107,8 @@ func TestAWrongValueIsLeftOutByItself(t *testing.T) {
 	for range 20 { // the order of a map must not matter
 		s, _ := settingsWith(t, "", `
 colour = "red"
-panels = { left = { size = "wide", view = "log", hidden = 1 }, right = 3, top = { size = 1 } }
+panels = { left = { size = "wide", view = "log", hidden = 1 }, top = { size = 1 } }
+words = 3
 [snapping]
 on = true
 step = -1
@@ -111,12 +116,10 @@ step_3d = 2
 [scenes]
 "boss.toml" = "Level 2"
 "other.toml" = 7
-[words]
-form = "wide"
-`, "open = \"boss.toml\"\n[scenes]\na = \"b\"\n")
-		layout := s.LayoutOf("", firstLayout).Get()
-		assert.Equal(t, Panel{View: LogView, Size: 17}, layout.Left)
-		assert.Equal(t, firstLayout.Right, layout.Right)
+`, "open = \"boss.toml\"\n[scenes]\na = \"b\"\n[words]\nform = \"wide\"\n")
+		assert.Equal(t, "log", view.Get(s))
+		assert.Equal(t, 17., size.Get(s))
+		assert.False(t, hidden.Get(s))
 		assert.True(t, on.Get(s))
 		assert.Equal(t, 16., step.Get(s))
 		assert.Equal(t, 2., step3D.Get(s))
@@ -132,12 +135,12 @@ form = "wide"
 			"editor.toml: colour is no setting, so it does not count",
 			"editor.toml: panels.left.hidden must be true or false, so it does not count",
 			"editor.toml: panels.left.size must be a number above 0, so it does not count",
-			"editor.toml: panels.right must be a table, written as [panels.right], so it does not count",
 			"editor.toml: panels.top.size is no setting, so it does not count",
 			"editor.toml: scenes.\"other.toml\" must be a text, written as \"…\", so it does not count",
 			"editor.toml: snapping.step must be a number from 0.5 to 100, so it does not count",
-			"editor.toml: words.form must be \"short\" or \"long\", so it does not count",
+			"editor.toml: words must be a table, written as [words], so it does not count",
 			"editor.local.toml: scenes.a may only be in .gomeng/editor.toml, so it does not count",
+			"editor.local.toml: words.form must be \"short\" or \"long\", so it does not count",
 		}, texts)
 	}
 }
@@ -150,10 +153,10 @@ func TestAMistakeInTheSyntaxHasItsLine(t *testing.T) {
 	assert.True(t, on.Get(s), "the other files still count")
 }
 
-func TestSettingsOfEveryWorkbenchAreShown(t *testing.T) {
-	s, _ := settingsWith(t, "", "[\"panels of Tower \\\"1\\\"\".left]\nsize = 40\n[scenes]\n\"slime.toml\" = \"Enemies\"\n", "")
+func TestTheFamiliesInAFileAreShown(t *testing.T) {
+	s, _ := settingsWith(t, "", "[workbenches.\"Tower \\\"1\\\"\".left]\nsize = 40\n[scenes]\n\"slime.toml\" = \"Enemies\"\n", "")
 	assert.Empty(t, s.Problems(all))
-	got, ok := chosenIn(s.All(all), `"panels of Tower \"1\"".left.size`)
+	got, ok := chosenIn(s.All(all), `workbenches."Tower \"1\"".left.size`)
 	assert.True(t, ok)
 	assert.Equal(t, "40", got.Value)
 	got, ok = chosenIn(s.All(all), `scenes."slime.toml"`)

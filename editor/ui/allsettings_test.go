@@ -6,22 +6,20 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/fredrikkvalvik/gomeng/editor/settings"
 )
 
 func TestTheSettingsAreDeclaredWell(t *testing.T) { assert.NoError(t, AllSettings.Check()) }
 
-// Without its line in a list, a setting works, but gomeng config takes it for a typo.
+// Without its place in a list, a setting works, but gomeng config takes it for a typo. So AllSettings
+// must lead to every declaration: by the name of its variable, or by a function that declares some.
 func TestEverySettingIsInTheList(t *testing.T) {
-	names := AllSettings.Names()
-	found := 0
+	names := map[string][]string{} // in each variable or function of a package, such as ui.AllSettings
+	var declaring []string
 	require.NoError(t, filepath.WalkDir("..", func(path string, _ fs.DirEntry, err error) error {
 		if err != nil || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return err
@@ -30,33 +28,75 @@ func TestEverySettingIsInTheList(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		ast.Inspect(file, func(n ast.Node) bool {
-			if call, ok := n.(*ast.CallExpr); ok && declares(call) {
-				found++
-				name, ok := call.Args[0].(*ast.BasicLit)
-				if assert.True(t, ok, "%s: a name that is not written out cannot be found", path) {
-					text, err := strconv.Unquote(name.Value)
-					assert.NoError(t, err)
-					assert.Contains(t, names, settings.Name(text), path)
-				}
+		for name, in := range topLevel(file) {
+			name = file.Name.Name + "." + name
+			uses, declares := namesIn(in, file.Name.Name)
+			names[name] = append(names[name], uses...)
+			if declares {
+				declaring = append(declaring, name)
 			}
-			return true
-		})
+		}
 		return nil
 	}))
-	assert.NotZero(t, found)
+
+	listed := map[string]bool{}
+	var follow func(name string)
+	follow = func(name string) {
+		if !listed[name] {
+			listed[name] = true
+			for _, next := range names[name] {
+				follow(next)
+			}
+		}
+	}
+	follow("ui.AllSettings")
+	assert.NotEmpty(t, declaring)
+	for _, name := range declaring {
+		assert.True(t, listed[name], "%s declares a setting that AllSettings does not have", name)
+	}
 }
 
-// declares says if a call is one of settings.New or settings.NewFamily.
-func declares(call *ast.CallExpr) bool {
-	called := call.Fun
-	if generic, ok := called.(*ast.IndexExpr); ok {
-		called = generic.X
+// topLevel returns the variables and functions of a file, by their names.
+func topLevel(file *ast.File) map[string]ast.Node {
+	all := map[string]ast.Node{}
+	for _, d := range file.Decls {
+		switch d := d.(type) {
+		case *ast.FuncDecl:
+			name := d.Name.Name
+			if d.Recv != nil {
+				name += " of a type" // which no list leads to
+			}
+			all[name] = d
+		case *ast.GenDecl:
+			for _, spec := range d.Specs {
+				if v, ok := spec.(*ast.ValueSpec); ok {
+					for i, name := range v.Names {
+						if i < len(v.Values) {
+							all[name.Name] = v.Values[i]
+						}
+					}
+				}
+			}
+		}
 	}
-	name, ok := called.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	from, ok := name.X.(*ast.Ident)
-	return ok && from.Name == "settings" && (name.Sel.Name == "New" || name.Sel.Name == "NewFamily")
+	return all
+}
+
+// namesIn returns what some code uses, with the package, and if it declares a setting.
+func namesIn(code ast.Node, pkg string) (uses []string, declares bool) {
+	ast.Inspect(code, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.Ident:
+			uses = append(uses, pkg+"."+n.Name)
+		case *ast.SelectorExpr:
+			if from, ok := n.X.(*ast.Ident); ok {
+				name := from.Name + "." + n.Sel.Name
+				uses = append(uses, name)
+				declares = declares || name == "settings.New" || name == "settings.NewFamily"
+				return false
+			}
+		}
+		return true
+	})
+	return uses, declares
 }

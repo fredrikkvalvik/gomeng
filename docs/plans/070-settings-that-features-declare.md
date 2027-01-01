@@ -62,3 +62,9 @@ If it does not get simpler after step 2, the work stops.
 
 - `Share` writes in the file of the project, for what scenes are listed under and later for the panels. It writes also what the user has in every game, because others do not have that, and returns an error, because this is something that the user asks for.
 - `gomeng config` and the log say so when `colors.numbers` is something else than `rgba` or `hsla`. Before, it was ignored without a word.
+
+**Step 4, 2027-01-01.** `editor/ui/layouts.go` has the layout of a window and its settings together. Each value of a panel is declared once, for the three panels of the main window and of every workbench. Another value for a panel is a field and a line. Another panel is its name in `panelNames`, a field of `layout` with its start, and a case in `panelIn`; its settings follow from that.
+
+- `oldNames` has a rule for `panels of <name>`, next to the fixed names.
+- The test that finds forgotten declarations follows the code from `AllSettings` to every declaration, so a function can declare some too, and a name can be put together.
+- What nobody knows inside of `[panels]` stays when the editor writes the file.

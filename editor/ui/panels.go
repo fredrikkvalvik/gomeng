@@ -13,7 +13,7 @@ import (
 // panelView is something that a panel can show. It is made again for every panel that it
 // goes to, so what must stay is in the workbench.
 type panelView struct {
-	name     settings.ViewName // for the settings
+	name     viewName // for the settings
 	title    string
 	controls func() []fluidui.Element // next to the title; can be nil
 	content  func(*fluidui.UI) fluidui.Element
@@ -55,53 +55,46 @@ var edgesOf = []elementID{panesID, centreID, inspectorPartsID}
 // panels are what is around the middle. Which view is where is a setting.
 type panels struct {
 	m      *workbench
-	layout *fluidui.Property[settings.Layout]
-	keep   func(settings.Layout) // remembers it
-	reset  func() settings.Layout
-	share  func(settings.Layout) error
+	layout *fluidui.Property[layout]
+	kept   layoutKeeper
 	views  fluidui.Ref[[]panelView] // all there are
 
 	fixed []panelView // those from addPanel
 	next  int         // the place of the next one without a home
-	first settings.Layout
 
-	changed  func()                       // after another layout; can be nil
-	choosing func(view settings.ViewName) // before the user puts a view in a panel; can be nil
+	changed  func()              // after another layout; can be nil
+	choosing func(view viewName) // before the user puts a view in a panel; can be nil
 }
 
 func newPanels(m *workbench) *panels {
-	p := &panels{
-		m:     m,
-		keep:  func(settings.Layout) {},
-		share: func(settings.Layout) error { return nil },
-		first: settings.Layout{
-			Left:   settings.Panel{Size: settings.StartLayout.Left.Size, Hidden: true},
-			Right:  settings.Panel{Size: settings.StartLayout.Right.Size, Hidden: true},
-			Bottom: settings.Panel{Size: settings.StartLayout.Bottom.Size, Hidden: true},
-
-			Preview: settings.StartLayout.Preview,
-		},
+	p := &panels{m: m, kept: layoutKeeper{first: startLayout}}
+	for _, name := range panelNames { // addPanel puts something in them
+		at := panelIn(&p.kept.first, name)
+		at.view, at.hidden = noView, true
 	}
-	p.reset = func() settings.Layout { return p.first }
-	p.layout = fluidui.NewProperty(p.first)
+	p.layout = fluidui.NewProperty(p.kept.first)
 	p.also(fluidui.NewProperty([]panelView(nil)))
 	return p
 }
 
-// follow shows the layout that the settings have, and keeps them up to date.
-func (p *panels) follow(kept settings.KeptLayout) {
-	p.keep, p.reset, p.share = kept.Keep, kept.Reset, kept.Share
-	p.set(kept.Get())
+// follow shows the layout that a game has for a workbench, or for the main window without one,
+// and keeps it up to date.
+func (p *panels) follow(game settings.Settings, workbench string) {
+	p.kept.settings, p.kept.workbench = game, workbench
+	p.set(p.kept.get())
 }
+
+// share makes the panels those of the project.
+func (p *panels) share() error { return p.kept.share(p.layout.Get()) }
 
 // add is addPanel of the workbench.
 func (p *panels) add(v panelView) {
 	if v.home == noPanel {
 		v.home = panelNames[p.next%len(panelNames)]
 		p.next++
-		if at := panelIn(&p.first, v.home); !at.View.IsSet() {
-			at.View, at.Hidden = v.name, false
-			p.layout.Set(p.first)
+		if at := panelIn(&p.kept.first, v.home); at.view == noView {
+			at.view, at.hidden = v.name, false
+			p.layout.Set(p.kept.first)
 		}
 	}
 	p.fixed = append(p.fixed, v)
@@ -112,30 +105,18 @@ func (p *panels) also(more fluidui.Ref[[]panelView]) {
 	p.views = fluidui.Computed(more, func(more []panelView) []panelView { return slices.Concat(p.fixed, more) })
 }
 
-// panelIn returns one of the panels of a layout, by its name.
-func panelIn(l *settings.Layout, name panelName) *settings.Panel {
-	switch name {
-	case leftPanel:
-		return &l.Left
-	case rightPanel:
-		return &l.Right
-	default:
-		return &l.Bottom
-	}
-}
-
 // change makes a new layout of the one there is, and remembers it.
-func (p *panels) change(how func(*settings.Layout)) {
+func (p *panels) change(how func(*layout)) {
 	l := p.layout.Get()
 	how(&l)
 	if l != p.layout.Get() {
 		p.set(l)
-		p.keep(l)
+		p.kept.keep(l)
 	}
 }
 
 // set shows a layout.
-func (p *panels) set(l settings.Layout) {
+func (p *panels) set(l layout) {
 	p.layout.Set(l)
 	if p.changed != nil {
 		p.changed()
@@ -143,39 +124,39 @@ func (p *panels) set(l settings.Layout) {
 }
 
 // whereIs returns the panel that has a view, or noPanel. It can be hidden.
-func (p *panels) whereIs(view settings.ViewName) panelName {
+func (p *panels) whereIs(view viewName) panelName {
 	l := p.layout.Get()
 	for _, name := range panelNames {
-		if panelIn(&l, name).View == view {
+		if panelIn(&l, name).view == view {
 			return name
 		}
 	}
 	return noPanel
 }
 
-func (p *panels) shows(view settings.ViewName) bool {
+func (p *panels) shows(view viewName) bool {
 	l, at := p.layout.Get(), p.whereIs(view)
-	return at != noPanel && !panelIn(&l, at).Hidden
+	return at != noPanel && !panelIn(&l, at).hidden
 }
 
 // choose puts a view in a panel. If another one has it, they swap, because a view is only in
 // one place.
-func (p *panels) choose(panel panelName, view settings.ViewName) {
+func (p *panels) choose(panel panelName, view viewName) {
 	if p.choosing != nil {
 		p.choosing(view)
 	}
 	from := p.whereIs(view)
-	p.change(func(l *settings.Layout) {
+	p.change(func(l *layout) {
 		to := panelIn(l, panel)
 		if from != noPanel {
-			panelIn(l, from).View = to.View
+			panelIn(l, from).view = to.view
 		}
-		to.View = view
+		to.view = view
 	})
 }
 
 // reveal makes sure that a view can be seen.
-func (p *panels) reveal(view settings.ViewName) {
+func (p *panels) reveal(view viewName) {
 	at := p.whereIs(view)
 	if at == noPanel {
 		i := slices.IndexFunc(p.views.Get(), func(v panelView) bool { return v.name == view })
@@ -185,11 +166,11 @@ func (p *panels) reveal(view settings.ViewName) {
 		at = p.views.Get()[i].home
 		p.choose(at, view)
 	}
-	p.change(func(l *settings.Layout) { panelIn(l, at).Hidden = false })
+	p.change(func(l *layout) { panelIn(l, at).hidden = false })
 }
 
 // toggleView shows a view, or hides the panel that shows it.
-func (p *panels) toggleView(view settings.ViewName) {
+func (p *panels) toggleView(view viewName) {
 	if p.shows(view) {
 		p.toggle(p.whereIs(view))
 	} else {
@@ -198,7 +179,7 @@ func (p *panels) toggleView(view settings.ViewName) {
 }
 
 func (p *panels) toggle(panel panelName) {
-	p.change(func(l *settings.Layout) { panelIn(l, panel).Hidden = !panelIn(l, panel).Hidden })
+	p.change(func(l *layout) { panelIn(l, panel).hidden = !panelIn(l, panel).hidden })
 }
 
 // element shows the panels around the middle.
@@ -217,15 +198,15 @@ func (p *panels) element(middle fluidui.Element) fluidui.Element {
 		return false
 	}, nil)
 	shown := map[panelName]panelView{} // what each panel has now
-	all = bind(all, fluidui.Computed2(p.layout, p.views, inPanels), fluidui.Target[[3]settings.ViewName]{
+	all = bind(all, fluidui.Computed2(p.layout, p.views, inPanels), fluidui.Target[[3]viewName]{
 		Name: "views", OneWay: true,
-		Apply: func(ui *fluidui.UI, _ *fluidui.Widget, wanted [3]settings.ViewName) error {
+		Apply: func(ui *fluidui.UI, _ *fluidui.Widget, wanted [3]viewName) error {
 			return p.fill(ui, shown, wanted)
 		},
 	})
-	return bind(all, p.layout, fluidui.Target[settings.Layout]{
+	return bind(all, p.layout, fluidui.Target[layout]{
 		Name: "sizes", OneWay: true,
-		Apply: func(ui *fluidui.UI, _ *fluidui.Widget, _ settings.Layout) error {
+		Apply: func(ui *fluidui.UI, _ *fluidui.Widget, _ layout) error {
 			ui.Post(func() { p.resize(ui) }) // the panels that are hidden now have to be so first
 			return nil
 		},
@@ -237,7 +218,7 @@ func (p *panels) element(middle fluidui.Element) fluidui.Element {
 func (p *panels) letEdgesPass(ui *fluidui.UI) {
 	has := noPanel // the one that the edge is in, if it is in one
 	if focusedIn(ui).isIn(inspectorPartsID) {
-		has = p.whereIs(settings.InspectorView)
+		has = p.whereIs(inspectorView)
 	}
 	ids := []elementID{middleID, previewPaneID, inspectorID}
 	for _, panel := range panelNames {
@@ -258,20 +239,20 @@ func dragsEdge(ui *fluidui.UI) bool {
 }
 
 func (p *panels) panel(name panelName) fluidui.Element {
-	return fluidui.FlexColumn().ID(string(name)).BindVisible(fluidui.Computed(p.layout, func(l settings.Layout) bool { return !panelIn(&l, name).Hidden }))
+	return fluidui.FlexColumn().ID(string(name)).BindVisible(fluidui.Computed(p.layout, func(l layout) bool { return !panelIn(&l, name).hidden }))
 }
 
 // goneView is for a panel whose view is not there, such as a table that the game no longer has.
-const goneView settings.ViewName = "none"
+const goneView viewName = "none"
 
 // inPanels returns what each panel should have: nothing if it is hidden.
-func inPanels(l settings.Layout, views []panelView) (shown [3]settings.ViewName) {
+func inPanels(l layout, views []panelView) (shown [3]viewName) {
 	for i, name := range panelNames {
 		at := panelIn(&l, name)
 		switch {
-		case at.Hidden:
-		case slices.ContainsFunc(views, func(v panelView) bool { return v.name == at.View }):
-			shown[i] = at.View
+		case at.hidden:
+		case slices.ContainsFunc(views, func(v panelView) bool { return v.name == at.view }):
+			shown[i] = at.view
 		default:
 			shown[i] = goneView
 		}
@@ -281,10 +262,10 @@ func inPanels(l settings.Layout, views []panelView) (shown [3]settings.ViewName)
 
 // fill gives the panels their views. All that must go goes first, because a view that moves
 // has the same IDs in its new place.
-func (p *panels) fill(ui *fluidui.UI, shown map[panelName]panelView, wanted [3]settings.ViewName) error {
+func (p *panels) fill(ui *fluidui.UI, shown map[panelName]panelView, wanted [3]viewName) error {
 	part := func(panel panelName) string { return string(panel) + "/view" }
 	for i, panel := range panelNames {
-		if shown[panel].name == wanted[i] || !shown[panel].name.IsSet() {
+		if shown[panel].name == wanted[i] || shown[panel].name == noView {
 			continue
 		}
 		if err := ui.Remove(part(panel)); err != nil {
@@ -309,7 +290,7 @@ func (p *panels) fill(ui *fluidui.UI, shown map[panelName]panelView, wanted [3]s
 }
 
 // named returns the view with a name, or one with nothing in it.
-func (p *panels) named(name settings.ViewName) panelView {
+func (p *panels) named(name viewName) panelView {
 	views := p.views.Get()
 	if at := slices.IndexFunc(views, func(v panelView) bool { return v.name == name }); at >= 0 {
 		return views[at]
@@ -320,7 +301,7 @@ func (p *panels) named(name settings.ViewName) panelView {
 // view is a view below its title, which is the menu for choosing another.
 func (p *panels) view(ui *fluidui.UI, panel panelName, v panelView) fluidui.Element {
 	menu := fluidui.NewDropdownMenu(v.title, fluidui.DropdownMenuProps{Variant: fluidui.Ghost, OnAction: func(view string) {
-		ui.Post(func() { p.choose(panel, settings.NewViewName(view)) }) // which takes this menu away
+		ui.Post(func() { p.choose(panel, viewName(view)) }) // which takes this menu away
 	}}).ID(string(panel) + "/menu").Icon(lucide.ChevronDown.Name()).Height(fluidui.Px(rowHeight)).BindOptions(fluidui.Computed(p.views, viewChoices))
 	head := []fluidui.Element{menu, fluidui.FlexRow().Grow(1)}
 	if v.controls != nil {
@@ -354,9 +335,9 @@ func (p *panels) resize(ui *fluidui.UI) {
 	apply := func(group, rest elementID, panels ...panelName) {
 		sizes, left := map[string]float64{}, 100.
 		for _, name := range panels {
-			if at := panelIn(&l, name); !at.Hidden {
-				sizes[string(name)] = at.Size
-				left -= at.Size
+			if at := panelIn(&l, name); !at.hidden {
+				sizes[string(name)] = at.size
+				left -= at.size
 			}
 		}
 		sizes[string(rest)] = max(left, 1)
@@ -365,7 +346,7 @@ func (p *panels) resize(ui *fluidui.UI) {
 	apply(panesID, centreID, leftPanel, rightPanel)
 	apply(centreID, middleID, bottomPanel)
 	if w, ok := ui.Lookup(string(previewPaneID)); ok && !w.Hidden {
-		p.m.report(ui.SetResizableLayout(string(inspectorPartsID), map[string]float64{string(previewPaneID): l.Preview, string(inspectorID): 100 - l.Preview}))
+		p.m.report(ui.SetResizableLayout(string(inspectorPartsID), map[string]float64{string(previewPaneID): l.preview, string(inspectorID): 100 - l.preview}))
 	}
 }
 
@@ -375,13 +356,13 @@ func (p *panels) resized(sizes []fluidui.ResizablePanelSize) {
 		ui.Blur() // the drag is over
 		p.letEdgesPass(ui)
 	}
-	p.change(func(l *settings.Layout) {
+	p.change(func(l *layout) {
 		for _, s := range sizes {
 			size := float64(int(s.Size*10+0.5)) / 10
 			if panel := panelName(s.ID); slices.Contains(panelNames[:], panel) {
-				panelIn(l, panel).Size = size
+				panelIn(l, panel).size = size
 			} else if s.ID == string(previewPaneID) {
-				l.Preview = size
+				l.preview = size
 			}
 		}
 	})
@@ -405,6 +386,6 @@ func panelCommands(m *workbench) []command {
 		{id: leftPanelCommand, label: "Left Panel", keys: mainKey("1"), do: just(func() { m.panels.toggle(leftPanel) })},
 		{id: bottomPanelCommand, label: "Bottom Panel", keys: mainKey("2"), do: just(func() { m.panels.toggle(bottomPanel) })},
 		{id: rightPanelCommand, label: "Right Panel", keys: mainKey("3"), do: just(func() { m.panels.toggle(rightPanel) })},
-		{id: resetPanelsCommand, label: "Reset the Panels", do: just(func() { m.panels.set(m.panels.reset()) })},
+		{id: resetPanelsCommand, label: "Reset the Panels", do: just(func() { m.panels.set(m.panels.kept.reset()) })},
 	}
 }
