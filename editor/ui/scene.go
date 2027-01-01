@@ -29,6 +29,8 @@ type scenePanel struct {
 
 	m *model
 
+	hasPicture *fluidui.Property[bool] // also an old one, of a game that has ended
+
 	snapping  *snapping
 	has3D     fluidui.Ref[bool]       // something of the scene is in the 3D world
 	ownEye    *fluidui.Property[bool] // the user looks at that with an eye of their own
@@ -68,7 +70,7 @@ type press struct {
 
 func newScenePanel(m *model) *scenePanel {
 	p := &scenePanel{
-		m: m, views: map[paths.InGame]*sceneView{},
+		m: m, views: map[paths.InGame]*sceneView{}, hasPicture: fluidui.NewProperty(false),
 		snapping: newSnapping(), ownEye: fluidui.NewProperty(true), has3D: fluidui.Computed(m.entities, in3D),
 		handledHeader: fluidui.NewProperty(noElement), brushText: fluidui.NewProperty(""),
 	}
@@ -143,6 +145,12 @@ func (p *scenePanel) element() fluidui.Element {
 	column := p.controls.around(picture, p.pointer, p.ownView3D, p.m.running)
 	p.takeDrops(column.Widget)
 	return column
+}
+
+// clear is for another project.
+func (p *scenePanel) clear() {
+	p.pictures.clear()
+	p.hasPicture.Set(false)
 }
 
 func (p *scenePanel) changed() bool {

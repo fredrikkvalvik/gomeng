@@ -359,7 +359,7 @@ func TestDataWithoutAGame(t *testing.T) {
 	require.NoError(t, s.EditData(Place{}, setRange(2)), "the types are still known")
 	s.launcher.builds <- errors.New("main.go:3: syntax error")
 	s.Run()
-	s.waitFor(t, "the build error", func(v View) bool { return v.Phase == Stopped && v.Problem != "" })
+	s.waitFor(t, "the build error", func(v View) bool { return v.Phase == Stopped && v.Failed != "" })
 	require.NoError(t, s.EditData(Place{}, setRange(3)))
 	require.NoError(t, s.Save(false))
 	assert.Contains(t, s.readData("towers.toml"), "range = 3.0")

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -52,6 +53,8 @@ type shared struct {
 
 	// The running game.
 	status   *fluidui.Property[string]
+	since    *fluidui.Property[time.Time] // see session.View, like failed
+	failed   *fluidui.Property[string]
 	running  *fluidui.Property[bool]
 	stopped  *fluidui.Property[bool]
 	playing  *fluidui.Property[bool]
@@ -85,6 +88,8 @@ func newShared() *shared {
 		noProject:     fluidui.NewProperty(true),
 		recent:        fluidui.NewProperty([]paths.OnDisk(nil)),
 		status:        fluidui.NewProperty(""),
+		since:         fluidui.NewProperty(time.Time{}),
+		failed:        fluidui.NewProperty(""),
 		running:       fluidui.NewProperty(false),
 		stopped:       fluidui.NewProperty(false),
 		playing:       fluidui.NewProperty(false),
@@ -146,6 +151,8 @@ func (s *shared) writtenAt(file paths.InGame) time.Time {
 // show takes over what a new view of the session says about the project.
 func (s *shared) show(v session.View) {
 	s.status.Set(statusOf(v))
+	s.since.Set(v.Since)
+	s.failed.Set(strings.ReplaceAll(v.Failed, "\t", "    ")) // the compiler indents with tabs, which FluidUI paints as an unknown sign
 	s.running.Set(v.Phase == session.Running)
 	s.stopped.Set(v.Phase == session.Stopped)
 	s.playing.Set(v.Playing)

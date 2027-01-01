@@ -108,6 +108,7 @@ func (s *snapping) in(in3D bool) float64 {
 func (p *scenePanel) pictured(picture protocol.Picture) {
 	p.snapping.measure(picture.Unit)
 	p.take(picture)
+	p.hasPicture.Set(true)
 }
 
 // of returns the step for the position of something that is there already: the one of the view

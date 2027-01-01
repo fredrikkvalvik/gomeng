@@ -350,7 +350,7 @@ func TestEditChangesTheSceneAndTheGame(t *testing.T) {
 	// Without the game, the editor's copy shows only what was edited.
 	p.quit <- nil
 	view := s.waitFor(t, "stopped", inPhase(Stopped))
-	assert.Empty(t, view.Problem, "closing the game is not a problem")
+	assert.Empty(t, view.Failed, "closing the game is not a problem")
 	assert.Equal(t, []api.Field{{Name: "Speed", Value: float(3)}}, view.Selected.Components[0].Fields)
 	assert.Zero(t, view.Selected.Transform.Position.X, "movement by scripts must not end up in the scene")
 }
@@ -424,19 +424,19 @@ func TestAFailedReplacementKeepsTheOldGame(t *testing.T) {
 	s, p := running(t)
 	s.launcher.builds <- errors.New("main.go:3: syntax error")
 	s.launcher.edited <- struct{}{}
-	view := s.waitFor(t, "build error", func(v View) bool { return strings.Contains(v.Problem, "main.go:3") })
+	view := s.waitFor(t, "build error", func(v View) bool { return strings.Contains(v.Failed, "main.go:3") })
 	assert.Equal(t, Running, view.Phase)
 
 	s.refuse <- "bad scene"
 	s.launcher.edited <- struct{}{}
-	view = s.waitFor(t, "start error", func(v View) bool { return strings.Contains(v.Problem, "bad scene") && !v.Rebuilding })
+	view = s.waitFor(t, "start error", func(v View) bool { return strings.Contains(v.Failed, "bad scene") && !v.Rebuilding })
 	assert.Equal(t, Running, view.Phase)
 	require.NoError(t, s.Edit(s.speed(3)))
 	assert.IsType(t, protocol.Change{}, <-p.received)
 
 	s.launcher.edited <- struct{}{}
 	s.next("", false)
-	assert.Empty(t, s.viewer.view().Problem)
+	assert.Empty(t, s.viewer.view().Failed)
 }
 
 func TestRunAgain(t *testing.T) {
@@ -444,11 +444,11 @@ func TestRunAgain(t *testing.T) {
 	require.NoError(t, s.Edit(s.speed(3)))
 	s.SetPlaying(true)
 	p.quit <- errors.New("exit status 2")
-	assert.Contains(t, s.waitFor(t, "stopped", inPhase(Stopped)).Problem, "exit status 2")
+	assert.Contains(t, s.waitFor(t, "stopped", inPhase(Stopped)).Failed, "exit status 2")
 
 	s.Run()
 	p = s.next("", false)
-	assert.Empty(t, s.viewer.view().Problem)
+	assert.Empty(t, s.viewer.view().Failed)
 	assert.Nil(t, p.begin.Window)
 	s.assertEdited(p.begin.State.Current.Document)
 }
@@ -502,7 +502,9 @@ func TestFirstGameFails(t *testing.T) {
 		v := &viewer{}
 		dir, _ := gameWith(t, scene.New())
 		session := Start(launcher, dir, v.output())
-		assert.Contains(t, v.waitFor(t, problem, inPhase(Stopped)).Problem, problem)
+		view := v.waitFor(t, problem, inPhase(Stopped))
+		assert.Contains(t, view.Failed, problem)
+		assert.Zero(t, view.Since, "nothing is on its way")
 		assert.Error(t, session.Edit(scene.SetField{}), "there is no such entity")
 		session.Close()
 	}
@@ -520,5 +522,5 @@ func TestCloseStopsAGameThatNeverConnects(t *testing.T) {
 	<-started
 	session.Close()
 	assert.Equal(t, Stopped, v.view().Phase)
-	assert.Empty(t, v.view().Problem)
+	assert.Empty(t, v.view().Failed)
 }

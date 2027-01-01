@@ -7,6 +7,8 @@
 - `gomeng edit`, in the folder of a game or in any folder inside of it, opens that game. `gomeng edit <folder>` opens the one in that folder. Elsewhere, `gomeng edit` opens the last one that you had open, and says which.
 - In the folder of Gomeng, `mise run editor` opens the first example. Add a name to open another, as in `mise run editor bird`; [The examples](01-install.md#the-examples) lists them.
 
+When you open a game, the editor first builds it, which means that Go turns its code into a program, and then starts it. The middle of the window says which of the two it is doing and for how many seconds. The first time takes longest. If the code has a mistake, the message of Go is there instead. Repair the code and save it, and the editor builds the game again by itself. **Try Again** does that too, and the button with the pencil opens the code at the first mistake.
+
 Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd, and Alt where it says Option.
 
 A right click on something in a list, a table or the project opens a menu with all that can be done to it, with the shortcuts that your system has for that. What cannot be done now is gray. A shortcut is about what you last clicked: with Cmd+D you duplicate an entity after a click in the scene, and a row after a click in a list.
@@ -67,7 +69,7 @@ Where both say something, the local file counts. **View > Use These Panels for t
 
 ## Opening scripts
 
-The button with the pencil next to the name of a script, on the right, opens its code at the right line. A double click on the name does the same. If an error at the bottom names a line of code, there is such a button too, and a click on that line in the log does the same.
+The button with the pencil next to the name of a script, on the right, opens its code at the right line. A double click on the name does the same. If an error at the bottom or in the middle names a line of code, there is such a button too, and a click on that line in the log does the same.
 
 Gomeng starts the code editor that you use. The first time, it asks for the command that does that. You can change it later under **File**, **Settings…**, and it counts for all games on this computer. It is the setting `code-command` in [your own settings](32-commands-and-settings.md#your-settings-for-every-game). These parts are filled in:
 

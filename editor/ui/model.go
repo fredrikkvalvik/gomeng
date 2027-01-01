@@ -87,6 +87,7 @@ type model struct {
 	search  *fluidui.Property[string] // what the names in the entity list must have
 
 	panel     *scenePanel
+	loading   *loading
 	tree      *entityTree
 	list      *projectList
 	newScript *newScript
@@ -138,6 +139,13 @@ func newModel() *model {
 	m.data = newDataTable(m, gridID, m.middle)
 	m.tableInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name.IsSet() })
 	m.sceneInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return !t.Name.IsSet() })
+	m.loading = newLoading(m)
+	m.noGame = fluidui.Computed2(m.failed, m.loading.shown, func(failed string, shown bool) string {
+		if shown {
+			return ""
+		}
+		return failed
+	})
 	m.inside = fluidui.Computed2(fluidui.Computed2(m.sceneInMiddle, m.outside, func(scene, outside bool) bool { return scene && !outside }), m.hasScene, func(in, open bool) bool { return in && open })
 	m.inside.Watch(func(bool) { m.clearSearch() }) // it was about the other list
 	m.sheets = newSheetEditor(m)

@@ -57,10 +57,9 @@ type workbench struct {
 	focusedThing  func(id elementID) (thing, bool)
 	selectedThing func() thing // what commands are about if nothing with the focus says so
 
-	mistake    *fluidui.Property[string] // what is wrong with what the user typed
-	trouble    *fluidui.Property[string] // what is wrong with the game, or with an edit
-	problem    fluidui.Ref[string]       // both
-	hasProblem fluidui.Ref[bool]
+	mistake *fluidui.Property[string] // what is wrong with what the user typed
+	trouble *fluidui.Property[string] // what is wrong with the scripts, the files or an edit
+	noGame  fluidui.Ref[string]       // why there is no game, unless the window says that elsewhere
 
 	// The text field with the focus, for the UI thread only.
 	active      *field
@@ -135,6 +134,7 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		title:    fluidui.NewProperty("Gomeng"),
 		mistake:  fluidui.NewProperty(""),
 		trouble:  fluidui.NewProperty(""),
+		noGame:   in.failed,
 		tables:   fluidui.NewProperty([]session.Table(nil)),
 		comments: fluidui.NewProperty(project.Comments(nil)),
 		table:    fluidui.NewProperty(api.NoTable),
@@ -162,10 +162,6 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		}
 		return at
 	})
-	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
-		return strings.TrimSpace(mistake + "\n" + trouble)
-	})
-	m.hasProblem = fluidui.Computed(m.problem, func(p string) bool { return p != "" })
 	m.panels = newPanels(m)
 	m.assets = fluidui.Computed2(
 		fluidui.Computed2(m.files, m.tables, func(files []session.File, tables []session.Table) []asset { return assetsOf(files, tables, nil, nil) }),
@@ -254,18 +250,27 @@ const openCodeID elementID = "problem-code"
 // problemStrip has a fixed height, so that a long compiler error scrolls
 // instead of pushing everything else away.
 func problemStrip(m *workbench) fluidui.Element {
+	problem := fluidui.Computed2(m.mistake, fluidui.Computed2(m.noGame, m.trouble, joined), joined)
 	return fluidui.FlexColumn(
 		line(),
 		fluidui.FlexRow(
 			fluidui.ScrollArea(
 				fluidui.FlexColumn(
-					fluidui.Text("").ID("problem").BindText(m.problem).Tone(fluidui.ToneDestructive),
+					fluidui.Text("").ID("problem").BindText(problem).Tone(fluidui.ToneDestructive),
 				).Width(fluidui.Percent(100)).Padding(space, 2*space),
 			).ID("problems").Grow(1).Basis(fluidui.Px(0)).Height(fluidui.Percent(100)),
-			iconButton(openCodeID, lucide.SquarePen, "Open the code", func() { m.openNamed(m.problem.Get()) }).
-				BindVisible(fluidui.Computed(m.problem, func(text string) bool { _, ok := session.CodeIn(text); return ok })),
+			m.codeButton(openCodeID, problem),
 		).Grow(1).Width(fluidui.Percent(100)).Padding(0, space, 0, 0),
-	).ID("problem-strip").Height(fluidui.Px(64)).NoShrink().BindVisible(m.hasProblem)
+	).ID("problem-strip").Height(fluidui.Px(64)).NoShrink().BindVisible(fluidui.Computed(problem, func(text string) bool { return text != "" }))
+}
+
+// joined returns two problems below each other.
+func joined(first, second string) string { return strings.TrimSpace(first + "\n" + second) }
+
+// codeButton opens the code that a problem names, and is there only if it names some.
+func (m *workbench) codeButton(id elementID, problem fluidui.Ref[string]) fluidui.Element {
+	return iconButton(id, lucide.SquarePen, "Open the code", func() { m.openNamed(problem.Get()) }).
+		BindVisible(fluidui.Computed(problem, func(text string) bool { _, ok := session.CodeIn(text); return ok }))
 }
 
 // keyPressed returns the handler for shortcuts, and for the keys that mean

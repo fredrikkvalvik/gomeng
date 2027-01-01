@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
@@ -44,7 +45,8 @@ type Game struct {
 	dir     paths.OnDisk
 	settle  func() // lets the editor take in what has happened
 	runGo   func() error
-	preview func() int // the ID of the one in the window that the test is in
+	takes   func() (build, start time.Duration) // see Outside
+	preview func() int                          // the ID of the one in the window that the test is in
 
 	mu            sync.Mutex
 	edited        chan struct{} // closed when the code changes
@@ -85,11 +87,18 @@ type run struct {
 }
 
 func newGame(t testing.TB, dir paths.OnDisk) *Game {
-	return &Game{t: t, dir: dir, edited: make(chan struct{}), settle: func() {}, preview: func() int { return 0 }}
+	return &Game{
+		t: t, dir: dir, edited: make(chan struct{}), settle: func() {}, preview: func() int { return 0 },
+		runGo: func() error { return nil }, takes: func() (build, start time.Duration) { return 0, 0 },
+	}
 }
 
 // Build is for the session, like Start and Clean.
-func (g *Game) Build(context.Context) (func(context.Context) bool, error) {
+func (g *Game) Build(ctx context.Context) (func(context.Context) bool, error) {
+	buildTakes, _ := g.takes()
+	if err := wait(ctx, buildTakes); err != nil {
+		return func(context.Context) bool { return false }, err
+	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	edited := g.edited
@@ -104,10 +113,14 @@ func (g *Game) Build(context.Context) (func(context.Context) bool, error) {
 	if g.problem != "" {
 		return changed, errors.New(g.problem)
 	}
-	return changed, nil
+	return changed, g.runGo()
 }
 
 func (g *Game) Start(ctx context.Context) (<-chan net.Conn, <-chan error, error) {
+	_, startTakes := g.takes()
+	if err := wait(ctx, startTakes); err != nil {
+		return nil, nil, err
+	}
 	theirs, ours := newConns()
 	connected, exited := make(chan net.Conn, 1), make(chan error, 1)
 	connected <- theirs
@@ -116,6 +129,16 @@ func (g *Game) Start(ctx context.Context) (<-chan net.Conn, <-chan error, error)
 		exited <- g.play(ctx, protocol.NewConn(ours))
 	}()
 	return connected, exited, nil
+}
+
+// wait lets time pass, unless the editor gives up on the game first.
+func wait(ctx context.Context, d time.Duration) error {
+	select {
+	case <-time.After(d):
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // Folders finds the engine beside this package. The types of a test have their comments in the

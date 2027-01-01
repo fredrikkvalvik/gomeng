@@ -80,7 +80,10 @@ type Outside struct {
 	Played  []paths.OnDisk // sounds
 	Quit    bool           // the editor has closed
 	Cache   paths.OnDisk   // the directory with builds of games
-	GoFails string         // why Go can make no game and no releases, or nothing
+	GoFails string         // why Go can make or build no game and no releases, or nothing
+
+	// How long a game takes to build, and then to start.
+	BuildTakes, StartTakes time.Duration
 }
 
 // Run opens a copy of a project in an editor and runs a test in it. The test gets a t of its
@@ -149,6 +152,7 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 func (e *Editor) setProject(dir paths.OnDisk) {
 	e.Dir, e.Game = dir, newGame(e.t, dir)
 	e.Game.settle, e.Game.runGo, e.Game.preview = e.settle, e.runGo, func() int { return e.at.preview }
+	e.Game.takes = func() (build, start time.Duration) { return e.Outside.BuildTakes, e.Outside.StartTakes }
 }
 
 // runGo stands in for the Go tools.

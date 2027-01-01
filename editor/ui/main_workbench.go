@@ -138,7 +138,7 @@ func statusBar(m *model) fluidui.Element {
 func (m *model) middleElement() fluidui.Element {
 	return fluidui.FlexColumn(
 		pathBar(m),
-		fluidui.FlexColumn(m.panel.element()).Grow(1).Width(fluidui.Percent(100)).BindVisible(m.sceneInMiddle),
+		fluidui.FlexColumn(m.panel.element(), m.loading.element()).Grow(1).Width(fluidui.Percent(100)).BindVisible(m.sceneInMiddle),
 		tableInMiddle(m),
 		m.sheets.element(),
 	)

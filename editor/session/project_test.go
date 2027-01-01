@@ -87,7 +87,7 @@ func TestTheRealGame(t *testing.T) {
 		return v.waitAtMost(t, 30*time.Second, what, done)
 	}
 	view := wait("running", func(v View) bool { return v.Phase == Running || v.Phase == Stopped })
-	require.Empty(t, view.Problem)
+	require.Empty(t, view.Failed+view.Problem)
 	require.Equal(t, Running, view.Phase)
 	id := view.Entities[0].ID
 	session.Select(id)
@@ -136,14 +136,14 @@ func TestTheRealGame(t *testing.T) {
 
 	// Broken compiled code leaves the game alone.
 	edit("main.go", "func main() {", "func main() { broken")
-	view = wait("build error", func(v View) bool { return strings.Contains(v.Problem, "main.go") })
+	view = wait("build error", func(v View) bool { return strings.Contains(v.Failed, "main.go") })
 	assert.Equal(t, Running, view.Phase)
 
 	// Fixed code replaces it, and the script goes on around the same centre.
 	edit("main.go", "func main() { broken", "func main() {")
 	wait("rebuilding", func(v View) bool { return v.Rebuilding })
 	view = wait("replaced", func(v View) bool { return !v.Rebuilding })
-	require.Empty(t, view.Problem)
+	require.Empty(t, view.Failed+view.Problem)
 	assert.True(t, view.Playing)
 	after := wait("moving on", furtherThan(before)).Selected.Transform.Position
 	assert.InDelta(t, start.X+50, after.X, 1, "the script lost its state")
@@ -273,7 +273,7 @@ func TestACompiledPackageOfTheGame(t *testing.T) {
 	require.Eventually(t, hasLogged("in a breeze"), 30*time.Second, 10*time.Millisecond, "%v", texts(v.log()))
 	edit("wind/wind.go", "breeze", "storm")
 	require.Eventually(t, hasLogged("in a storm"), 30*time.Second, 10*time.Millisecond, "%v", texts(v.log()))
-	assert.Empty(t, v.view().Problem)
+	assert.Empty(t, v.view().Failed+v.view().Problem)
 
 	typeOf := func(view View) *api.DataType {
 		at := slices.IndexFunc(view.Types.Data, func(d api.DataType) bool { return d.Name == "gusts" })

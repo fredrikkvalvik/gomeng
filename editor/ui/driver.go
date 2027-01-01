@@ -57,7 +57,7 @@ func (w *Window) Status() (status, problem string) {
 	if told && w.m.ui.Load() != nil {
 		status = w.m.status.Get()
 	}
-	return status, w.m.trouble.Get()
+	return status, joined(w.m.failed.Get(), w.m.trouble.Get())
 }
 
 // SetPlaying does what the buttons Play and Pause do.

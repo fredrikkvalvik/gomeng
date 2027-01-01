@@ -41,8 +41,10 @@ const (
 // View is everything there is to show about a session.
 type View struct {
 	Phase      Phase
-	Rebuilding bool   // a new version is on its way while the old one runs
-	Problem    string // what is wrong now, if anything
+	Since      time.Time // when Building or Starting began; zero in the other phases
+	Rebuilding bool      // a new version is on its way while the old one runs
+	Failed     string    // why the newest version did not build or start, or why the game ended, if something went wrong
+	Problem    string    // what else is wrong now, if anything
 	Playing    bool
 	Entities   []Entity
 	Selected   *protocol.EntityState // nil if nothing is selected
@@ -119,6 +121,7 @@ type Session struct {
 
 	mu          sync.Mutex // guards the fields below
 	phase       Phase
+	since       time.Time // see View
 	building    bool
 	problems    problems
 	playing     bool
@@ -354,7 +357,7 @@ func (s *Session) renew(ctx context.Context, current *game, watch func(changed f
 	s.update(func() {
 		s.building = true
 		if current == nil {
-			s.phase = Building
+			s.phase, s.since = Building, time.Now()
 		}
 	})
 	changed, err := s.launcher.Build(ctx)
@@ -366,7 +369,7 @@ func (s *Session) renew(ctx context.Context, current *game, watch func(changed f
 		return nil, nil // the user closed it meanwhile, so it stays closed
 	}
 	if current == nil {
-		s.update(func() { s.phase = Starting })
+		s.update(func() { s.phase, s.since = Starting, time.Now() })
 	}
 	if next, err = launch(ctx, s.launcher, s.log); err != nil {
 		return nil, err
@@ -686,10 +689,13 @@ func mainOf(e *scene.Entity) string {
 // view returns what all workbenches show; each completes it. Call it with mu held.
 func (s *Session) view() View {
 	v := View{
-		Phase: s.phase, Rebuilding: s.building && s.phase == Running, Playing: s.playing,
+		Phase: s.phase, Rebuilding: s.building && s.phase == Running, Failed: s.problems.game, Playing: s.playing,
 		Project: string(s.dir.Base()), Dir: s.dir, Scenes: s.scenes, Templates: s.templates, Names: s.names,
 		Scripts: s.scripts, Files: s.files, Changed: s.times, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
 		Components: s.components, Comments: s.comments, Overlays: s.overlays,
+	}
+	if s.phase == Building || s.phase == Starting {
+		v.Since = s.since
 	}
 	if s.data.types != nil {
 		v.Types, v.Told = *s.data.types, true
@@ -732,9 +738,10 @@ func (s *Session) view() View {
 	return v
 }
 
-// problem returns everything that is wrong now, as a workbench shows it. Call it with mu held.
+// problem returns what is wrong now besides View.Failed, as a workbench shows it. Call it with mu
+// held.
 func (s *Session) problem(in *Workbench) string {
-	all := []string{s.problems.game, s.problems.scripts, in.refused}
+	all := []string{s.problems.scripts, in.refused}
 	for _, doc := range s.open {
 		all = append(all, doc.problem)
 	}
