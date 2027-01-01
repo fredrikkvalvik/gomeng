@@ -119,8 +119,7 @@ func (m *model) switchTo(dir paths.OnDisk) {
 func (m *model) loadSettings(dir paths.OnDisk) {
 	settings := m.settingsOf(dir)
 	m.panel.snapping.load(settings)
-	m.colorWay.keep = settings.KeepColors
-	m.colorWay.now.Set(settings.Colors().Numbers)
+	m.colorWay.load(settings)
 	m.panels.follow(settings.LayoutOf("", m.panels.first))
 }
 

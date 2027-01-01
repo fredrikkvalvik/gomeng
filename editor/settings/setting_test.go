@@ -10,7 +10,7 @@ import (
 )
 
 func TestDeclarationsAreChecked(t *testing.T) {
-	require.NoError(t, List{on, step, step3D, way, marks, NewFamily[bool]("workbenches.*.left.hidden", "", AnyFile)}.Check())
+	require.NoError(t, List{on, step, step3D, form, marks, under, open, NewFamily[bool]("workbenches.*.left.hidden", "", AnyFile)}.Check())
 	for _, wrong := range []struct {
 		is   Declared
 		says string
@@ -49,6 +49,31 @@ func TestOnlyWhatFitsIsKept(t *testing.T) {
 	assert.Empty(t, local(), "it is that already")
 	s.Keep(step.Starting(0).To(16))
 	assert.Equal(t, "[snapping]\nstep = 16.0\n", local(), "the feature starts with something else")
+}
+
+func TestSharingWithTheProject(t *testing.T) {
+	s, f := settingsWith(t, "[snapping]\nstep = 8\n", "later = 1\n", "[snapping]\nstep = 9\n")
+	file := func(p place) string { return readFile(t, s.file(p)) }
+	require.NoError(t, s.Share(step.To(8), on.To(false)))
+	assert.Equal(t, "later = 1\n\n[snapping]\non = false\nstep = 8.0\n", file(ofGame), "also what the user has in every game: others do not")
+	assert.Empty(t, file(yoursInGame))
+	assert.Equal(t, 8., step.Get(s))
+
+	s.Keep(step.To(9))
+	s.Keep(step.Unset())
+	assert.Empty(t, file(yoursInGame))
+	assert.Equal(t, 8., step.Get(s))
+
+	require.NoError(t, s.Share(under.Of("boss").To("Caves"), on.Unset(), step.Unset()))
+	assert.Equal(t, "later = 1\n\n[scenes]\nboss = \"Caves\"\n", file(ofGame))
+	assert.ErrorContains(t, s.Share(open.To("boss")), "open may only be in .gomeng/editor.local.toml")
+	assert.ErrorIs(t, f.SettingsOf(paths.Nowhere).Share(step.To(8)), errNoGame)
+
+	writeFile(t, s.file(yoursInGame), "open = ")
+	require.NoError(t, s.Share(under.Of("boss").To("Hills")), "the other file has nothing of that")
+	writeFile(t, s.file(ofGame), "open = ")
+	require.Error(t, s.Share(under.Of("boss").Unset()))
+	assert.Equal(t, "open = ", file(ofGame), "a file with a mistake is not replaced")
 }
 
 func TestAFamily(t *testing.T) {

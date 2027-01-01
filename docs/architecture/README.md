@@ -81,7 +81,7 @@ Read this page, and then only the pages that your task needs.
 | `packages/trajectory` | How something gets from one place to another, and the tool to draw that | `engine/script` |
 | `packages/view` | What the camera shows, what is at a place, and places from one entity to another | `engine/script` |
 | `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `paths`, `data`, `scene`, `lacks`, `filekind`, `modelfile`, `protocol` |
-| `editor/settings` | What the user has chosen in the editor, for all games or for one, and what the editor remembers | `paths`, `filekind`, `toml` |
+| `editor/settings` | What the user has chosen in the editor, for all games or for one, and what the editor remembers | `paths`, `toml` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `editor/settings`, `api`, `paths`, `filekind`, `value`, `data`, `scene`, `lacks`, `filewatch`, `protocol`, `project` |
 | `editor/player` | Plays a sound file in the editor, without the game | `paths`, `soundfile`, `oto` |
 | `editor/ui` | The editor's window | `editor/session`, `editor/settings`, `editor/player`, `api`, `paths`, `filekind`, `value`, `data`, `scene`, `protocol`, FluidUI, `purego` on a Mac |

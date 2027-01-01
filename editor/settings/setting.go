@@ -3,6 +3,7 @@ package settings
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"reflect"
 	"regexp"
 	"slices"
@@ -128,9 +129,14 @@ func (s Setting[T]) Fits(value T) bool {
 	return ok
 }
 
-// To is for Settings.Keep.
+// To is for Settings.Keep and Settings.Share.
 func (s Setting[T]) To(value T) Choice {
 	return func(Settings) []said { return []said{{s.setting, s.parts, plain(value)}} }
+}
+
+// Unset is for the same. It takes the setting out of the file.
+func (s Setting[T]) Unset() Choice {
+	return func(Settings) []said { return []said{{s.setting, s.parts, nil}} }
 }
 
 func (s Setting[T]) check() error {
@@ -166,11 +172,15 @@ func (f Family[T]) Get(from Settings) map[string]T {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	all := map[string]T{}
-	for _, name := range from.namesOf(f.setting) {
-		if is := from.upTo(f.Of(name).setting, yoursInGame); is != f.start {
-			all[name] = typed[T](is)
+	at := slices.Index(f.parts, anyName)
+	for _, p := range places {
+		values, _ := from.readPlace(p, []setting{f.setting})
+		for _, v := range values {
+			all[v.path[at]] = typed[T](v.is)
 		}
 	}
+	var nothing T
+	maps.DeleteFunc(all, func(_ string, is T) bool { return is == nothing })
 	return all
 }
 
@@ -200,7 +210,7 @@ type Declared interface {
 
 func (s setting) declared() setting { return s }
 
-// check is for OldFirst and OldLast, whose names do not follow the rules yet.
+// check is for Old, whose names do not follow the rules yet.
 func (s setting) check() error { return nil }
 
 // List has settings in the order that they are shown in.

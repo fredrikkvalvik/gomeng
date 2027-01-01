@@ -57,3 +57,8 @@ If it does not get simpler after step 2, the work stops.
 - What nobody knows inside of `[snapping]` and `[overlays]` stays when the editor writes the file. Before, it was lost.
 - `Keep` writes only the local file, and refuses a setting that may not be there. Steps 3 and 5 need the other two files.
 - The test that finds forgotten declarations reads the code, so each name must be written out in its declaration.
+
+**Step 3, 2027-01-01.** The way to write a color belongs to the picker in the window. The scene that was open and the names that scenes and templates are listed under belong to the session.
+
+- `Share` writes in the file of the project, for what scenes are listed under and later for the panels. It writes also what the user has in every game, because others do not have that, and returns an error, because this is something that the user asks for.
+- `gomeng config` and the log say so when `colors.numbers` is something else than `rgba` or `hsla`. Before, it was ignored without a word.

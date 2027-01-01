@@ -15,10 +15,12 @@ var (
 	on     = New("snapping.on", false, "If it is on", AnyFile)
 	step   = New("snapping.step", 16, "How far", AnyFile, Between(0.5, 100))
 	step3D = New("snapping.step_3d", 0.5, "How far in 3D", AnyFile)
-	way    = New("words.way", HSLA, "How to write", AnyFile, OneOf(RGBA, HSLA))
+	form   = New("words.form", "long", "How to write", AnyFile, OneOf("short", "long"))
 	marks  = NewFamily[bool]("marks.chosen.*", "If a mark is chosen", LocalOnly)
+	under  = NewFamily[string]("scenes.*", "What a scene is under", ProjectOnly)
+	open   = New("open", "", "What was open last", LocalOnly)
 
-	all = slices.Concat(OldFirst, List{on, step, step3D, way, marks}, OldMiddle, OldLast)
+	all = slices.Concat(Old, List{on, step, step3D, form, marks, under, open})
 )
 
 // settingsWith writes the three files, and returns the settings of a game with them.
@@ -110,7 +112,7 @@ step_3d = 2
 "boss.toml" = "Level 2"
 "other.toml" = 7
 [words]
-way = "cmyk"
+form = "wide"
 `, "open = \"boss.toml\"\n[scenes]\na = \"b\"\n")
 		layout := s.LayoutOf("", firstLayout).Get()
 		assert.Equal(t, Panel{View: LogView, Size: 17}, layout.Left)
@@ -118,9 +120,9 @@ way = "cmyk"
 		assert.True(t, on.Get(s))
 		assert.Equal(t, 16., step.Get(s))
 		assert.Equal(t, 2., step3D.Get(s))
-		assert.Equal(t, HSLA, way.Get(s))
-		assert.Equal(t, map[string]string{"boss.toml": "Level 2"}, s.Names().Scenes)
-		assert.EqualValues(t, "scenes/boss.toml", s.LastScene())
+		assert.Equal(t, "long", form.Get(s))
+		assert.Equal(t, map[string]string{"boss.toml": "Level 2"}, under.Get(s))
+		assert.Equal(t, "boss.toml", open.Get(s))
 
 		var texts []string
 		for _, p := range s.Problems(all) {
@@ -134,7 +136,7 @@ way = "cmyk"
 			"editor.toml: panels.top.size is no setting, so it does not count",
 			"editor.toml: scenes.\"other.toml\" must be a text, written as \"…\", so it does not count",
 			"editor.toml: snapping.step must be a number from 0.5 to 100, so it does not count",
-			"editor.toml: words.way must be \"rgba\" or \"hsla\", so it does not count",
+			"editor.toml: words.form must be \"short\" or \"long\", so it does not count",
 			"editor.local.toml: scenes.a may only be in .gomeng/editor.toml, so it does not count",
 		}, texts)
 	}
@@ -149,12 +151,12 @@ func TestAMistakeInTheSyntaxHasItsLine(t *testing.T) {
 }
 
 func TestSettingsOfEveryWorkbenchAreShown(t *testing.T) {
-	s, _ := settingsWith(t, "", "[\"panels of Tower \\\"1\\\"\".left]\nsize = 40\n[templates]\n\"slime.toml\" = \"Enemies\"\n", "")
+	s, _ := settingsWith(t, "", "[\"panels of Tower \\\"1\\\"\".left]\nsize = 40\n[scenes]\n\"slime.toml\" = \"Enemies\"\n", "")
 	assert.Empty(t, s.Problems(all))
 	got, ok := chosenIn(s.All(all), `"panels of Tower \"1\"".left.size`)
 	assert.True(t, ok)
 	assert.Equal(t, "40", got.Value)
-	got, ok = chosenIn(s.All(all), `templates."slime.toml"`)
+	got, ok = chosenIn(s.All(all), `scenes."slime.toml"`)
 	assert.True(t, ok)
 	assert.Equal(t, `"Enemies"`, got.Value)
 

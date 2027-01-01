@@ -77,7 +77,7 @@ type shared struct {
 	written    atomic.Pointer[map[paths.InGame]time.Time] // see writtenAt
 	thumbnails *thumbnails
 	code       *codeOpener
-	colorWay   *colorWay
+	colorWay   *chosenColorWay
 }
 
 func newShared() *shared {
@@ -102,7 +102,7 @@ func newShared() *shared {
 		unsaved:       fluidui.NewProperty(false),
 		unsavedScenes: fluidui.NewProperty([]paths.InGame(nil)),
 		code:          newCodeOpener(),
-		colorWay:      newColorWay(),
+		colorWay:      newChosenColorWay(),
 		toFront:       func() {},
 		showMenu:      func() {},
 		chosenUpdates: fluidui.NewProperty(false),

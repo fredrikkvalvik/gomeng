@@ -62,34 +62,20 @@ func TestTheLocalFileCountsMore(t *testing.T) {
 	assert.NotContains(t, readFile(t, editorLocalFile.OnDisk(dir)), "panels")
 }
 
-func TestHowAColorIsWritten(t *testing.T) {
-	dir := paths.OnDisk(t.TempDir())
-	s := Of("", dir)
-	assert.Equal(t, RGBA, s.Colors().Numbers)
-	s.KeepColors(Colors{Numbers: HSLA})
-	assert.Equal(t, HSLA, s.Colors().Numbers)
-	s.KeepColors(Colors{Numbers: RGBA})
-	assert.NotContains(t, readFile(t, editorLocalFile.OnDisk(dir)), "colors")
-
-	s.KeepColors(Colors{Numbers: "cmyk"})
-	assert.Equal(t, RGBA, s.Colors().Numbers, "a way that there is not")
-}
-
 func TestSettingsKeepWhatTheyDoNotKnow(t *testing.T) {
 	dir := paths.OnDisk(t.TempDir())
 	s := Of("", dir)
 	s.Keep(on.To(true), step.To(8))
 	path := editorLocalFile.OnDisk(dir)
 	writeFile(t, path, "later = [1, 2]\n"+readFile(t, path))
-	s.KeepScene("scenes/boss.toml")
-	assert.Contains(t, readFile(t, editorLocalFile.OnDisk(dir)), "later = [1, 2]")
+	s.Keep(open.To("boss.toml"))
+	assert.Contains(t, readFile(t, path), "later = [1, 2]")
 	assert.True(t, on.Get(s))
 	assert.Equal(t, 8., step.Get(s))
-	assert.EqualValues(t, "scenes/boss.toml", s.LastScene())
-	assert.Contains(t, readFile(t, editorLocalFile.OnDisk(dir)), "open = \"boss.toml\"")
+	assert.Equal(t, "boss.toml", open.Get(s))
 
 	writeFile(t, path, "open = ")
-	s.KeepScene("scenes/other.toml")
-	assert.Equal(t, "open = ", readFile(t, editorLocalFile.OnDisk(dir)), "a file with a mistake is not replaced")
-	assert.Empty(t, s.LastScene())
+	s.Keep(open.To("other.toml"))
+	assert.Equal(t, "open = ", readFile(t, path), "a file with a mistake is not replaced")
+	assert.Empty(t, open.Get(s))
 }

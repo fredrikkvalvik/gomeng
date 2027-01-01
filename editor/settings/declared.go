@@ -63,10 +63,6 @@ const (
 	unfocusedSetting = "update-unfocused"
 	layoutSetting    = "panels"
 	layoutOfSetting  = layoutSetting + " of " // and the name of a workbench
-	colorsSetting    = "colors"
-	scenesSetting    = "scenes"
-	templatesSetting = "templates"
-	openSetting      = "open"
 )
 
 // StartLayout is that of the main window until somebody chooses another.
@@ -77,17 +73,15 @@ var StartLayout = Layout{
 	Preview: 30,
 }
 
-// The settings that no feature declares yet, in the parts that AllSettings of the window has others
-// between. They go away with plan 070.
+// Old are the settings that no feature declares yet. They go away with plan 070.
 var (
-	OldFirst, OldMiddle, OldLast = declare()
-	declared                     = slices.Concat(OldFirst, OldMiddle, OldLast).settings()
+	Old      = declare()
+	declared = Old.settings()
 )
 
-func declare() (first, middle, last List) {
-	to := &first
+func declare() (all List) {
 	add := func(name string, start any, about string, in Files) {
-		*to = append(*to, setting{name, start, about, in, strings.Split(name, "."), ruleFor(start)})
+		all = append(all, setting{name, start, about, in, strings.Split(name, "."), ruleFor(start)})
 	}
 	// Both files of a game can come from somebody else, who must not choose what runs here.
 	add(codeSetting, "", "The command that opens code", UserOnly)
@@ -105,13 +99,7 @@ func declare() (first, middle, last List) {
 	}
 	layout(layoutSetting, "", StartLayout)
 	layout(layoutOfSetting+anyName, " of a workbench", Layout{})
-	to = &middle
-	add(colorsSetting+".numbers", string(RGBA), fmt.Sprintf("How a color is written in numbers: %s or %s", RGBA, HSLA), AnyFile)
-	add(scenesSetting+"."+anyName, "", "What a scene is listed under", ProjectOnly)
-	add(templatesSetting+"."+anyName, "", "What a template is listed under", ProjectOnly)
-	to = &last
-	add(openSetting, "", "The scene that was open last", LocalOnly)
-	return first, middle, last
+	return all
 }
 
 // isFamily says if there is one of these for each name.

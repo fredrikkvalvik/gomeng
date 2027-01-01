@@ -52,7 +52,7 @@ type View struct {
 	Dir        paths.OnDisk          // the directory itself
 	Scenes     []paths.InGame        // that there are
 	Templates  []paths.InGame
-	Names      settings.Names // what those are listed under
+	Names      Names // what those are listed under
 	// StartScene is the one that the game starts with, and GlobalScene the one that is always
 	// there. Either is empty if there is none.
 	StartScene, GlobalScene paths.InGame
@@ -102,7 +102,7 @@ type Session struct {
 	*Workbench // the main one, whose Output everything goes to that is not about another
 
 	settings  settings.Settings
-	names     settings.Names
+	names     Names
 	nameFile  nameFile
 	kept      paths.InGame // the scene that the settings have, for followFiles only
 	launcher  Launcher
@@ -465,7 +465,7 @@ func (s *Session) openFirst() (*sceneDocument, error) {
 	if s.scene != nil {
 		return nil, nil
 	}
-	if last := s.settings.LastScene(); last.IsSet() {
+	if last := s.lastOpen(); last.IsSet() {
 		if doc, err := s.opened(last); err == nil {
 			return doc, nil
 		}

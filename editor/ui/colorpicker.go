@@ -35,10 +35,23 @@ const (
 // colorPads is what a screen reader calls them.
 var colorPads = map[string]string{colorPad: "Saturation and brightness", huePad: "Hue strip", opacityPad: "Opacity strip"}
 
-// colorNumbers are the names of the numbers in each way to write a color.
-var colorNumbers = map[settings.ColorWay][]string{
-	settings.RGBA: {"Red", "Green", "Blue", "Opacity"},
-	settings.HSLA: {"Hue", "Saturation", "Lightness", "Opacity"},
+// colorWay is a way to write a color as numbers.
+type colorWay string
+
+const (
+	rgbaWay colorWay = "rgba"
+	hslaWay colorWay = "hsla"
+)
+
+var (
+	colorWays       = []colorWay{rgbaWay, hslaWay}
+	colorWaySetting = settings.New("colors.numbers", rgbaWay, "How a color is written in numbers: rgba or hsla", settings.AnyFile, settings.OneOf(colorWays...))
+)
+
+// colorNumbers are the names of the numbers in each way.
+var colorNumbers = map[colorWay][]string{
+	rgbaWay: {"Red", "Green", "Blue", "Opacity"},
+	hslaWay: {"Hue", "Saturation", "Lightness", "Opacity"},
 }
 
 // colorPicker lies over the window, next to the color that it is for, and changes that at once.
@@ -51,7 +64,7 @@ type colorPicker struct {
 
 	pads    *fluidui.ColorPicker
 	code    *field
-	numbers map[settings.ColorWay][]*field // for each way to write a color
+	numbers map[colorWay][]*field // for each way to write a color
 
 	shade shade
 	set   bool       // the value has a color; or else the shade is what most fields show then
@@ -82,7 +95,7 @@ type heldColor struct {
 }
 
 func newColorPicker(m *workbench) *colorPicker {
-	p := &colorPicker{m: m, open: fluidui.NewProperty(false), numbers: map[settings.ColorWay][]*field{}}
+	p := &colorPicker{m: m, open: fluidui.NewProperty(false), numbers: map[colorWay][]*field{}}
 	p.pads = fluidui.NewColorPicker(fluidui.ColorPickerOptions{
 		Alpha: true,
 		OnChange: func(c color.NRGBA) {
@@ -103,10 +116,10 @@ func newColorPicker(m *workbench) *colorPicker {
 		}
 		return p.of.change(v)
 	})
-	for _, way := range settings.ColorWays {
+	for _, way := range colorWays {
 		for i, name := range colorNumbers[way] {
 			f := newField(m, colorNumberID(way, i), name, intRow, false, nil)
-			f.change = func(v api.Value) error { return p.giveNumber(f, way == settings.HSLA, i, v) }
+			f.change = func(v api.Value) error { return p.giveNumber(f, way == hslaWay, i, v) }
 			p.numbers[way] = append(p.numbers[way], f)
 		}
 	}
@@ -114,7 +127,7 @@ func newColorPicker(m *workbench) *colorPicker {
 }
 
 // colorNumberID is for the field of a number that says which color it is.
-func colorNumberID(way settings.ColorWay, at int) elementID {
+func colorNumberID(way colorWay, at int) elementID {
 	return colorPickerID + "/" + elementID(way) + elementID(strconv.Itoa(at))
 }
 
@@ -189,7 +202,7 @@ func (p *colorPicker) has(id elementID) bool { return id.isIn(colorPickerID) }
 
 // hasField says if a text field is in it.
 func (p *colorPicker) hasField(f *field) bool {
-	return f == p.code || slices.Contains(p.numbers[settings.RGBA], f) || slices.Contains(p.numbers[settings.HSLA], f)
+	return f == p.code || slices.Contains(p.numbers[rgbaWay], f) || slices.Contains(p.numbers[hslaWay], f)
 }
 
 // follow takes over the value as it is now.
@@ -217,7 +230,7 @@ func (p *colorPicker) follow() {
 // show shows the color that counts now, besides its code.
 func (p *colorPicker) show() {
 	for way, fields := range p.numbers {
-		asHSLA := way == settings.HSLA
+		asHSLA := way == hslaWay
 		for i, number := range p.shade.numbers(asHSLA) {
 			value := valueOf(number)
 			if !p.set {
@@ -405,7 +418,7 @@ func (p *colorPicker) outside(event fluidui.PointerEvent) bool {
 func (p *colorPicker) element() fluidui.Element {
 	m := p.m
 	var ways []fluidui.SelectOption
-	for _, way := range settings.ColorWays {
+	for _, way := range colorWays {
 		ways = append(ways, fluidui.SelectOption{Value: string(way), Label: strings.ToUpper(string(way))})
 	}
 	line := func(parts ...fluidui.Element) fluidui.Element {
@@ -415,17 +428,17 @@ func (p *colorPicker) element() fluidui.Element {
 	parts := []fluidui.Element{pads, line(
 		textField(m, row{key: colorCodeID, kind: colorRow, label: "Color"}, p.code, 0),
 		fluidui.Button("None").ID(string(colorPickerID+"/none")).Variant(fluidui.Outline).Height(fluidui.Px(rowHeight)).OnClick(p.none),
-		fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: ways, OnChange: func(way string) { m.colorWay.choose(settings.NewColorWay(way)) }}).ID(string(colorPickerID+"/way")).
+		fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: ways, OnChange: func(way string) { m.colorWay.choose(colorWay(way)) }}).ID(string(colorPickerID+"/way")).
 			AccessibleName("Numbers").BindValue(m.colorWay.asText()).Width(fluidui.Px(92)).Height(fluidui.Px(rowHeight)),
 	)}
-	for _, way := range settings.ColorWays {
+	for _, way := range colorWays {
 		var numbers []fluidui.Element
 		for i, name := range colorNumbers[way] {
 			r := row{key: colorNumberID(way, i), kind: intRow, label: name}
 			numbers = append(numbers, fluidui.Text(strings.ToUpper(string(way[i:i+1]))).Muted().NoShrink(),
 				textField(m, r, p.numbers[way][i], 0).Padding(0, space/2).MinWidth(fluidui.Px(leastNumber)))
 		}
-		parts = append(parts, line(numbers...).BindVisible(fluidui.Computed(m.colorWay.now, func(now settings.ColorWay) bool { return now == way })))
+		parts = append(parts, line(numbers...).BindVisible(fluidui.Computed(m.colorWay.now, func(now colorWay) bool { return now == way })))
 	}
 	height, free := padsHeight+2*(pickerGap+rowHeight)+2*pickerAround, fluidui.Length{}
 	return fluidui.FlexColumn(parts...).ID(string(colorPickerID)).AccessibleName("Color picker").
@@ -481,22 +494,28 @@ func placeBeside(box fluidui.Rect, width, height float64, view fluidui.Rect) (x,
 	return inside(x, width, view.X, view.W), inside(y, height, view.Y, view.H)
 }
 
-// colorWay is how the numbers of a color are written, in all windows.
-type colorWay struct {
-	now  *fluidui.Property[settings.ColorWay]
-	keep func(settings.Colors)
+// chosenColorWay is the way that counts in all windows.
+type chosenColorWay struct {
+	now      *fluidui.Property[colorWay]
+	settings settings.Settings // of the game, where the choice is kept
+}
+
+func newChosenColorWay() *chosenColorWay {
+	return &chosenColorWay{now: fluidui.NewProperty(colorWaySetting.Start())}
 }
 
 // asText is for the menu, whose options FluidUI knows by plain text.
-func (c *colorWay) asText() fluidui.Ref[string] {
-	return fluidui.Mapped(c.now, func(way settings.ColorWay) string { return string(way) }, settings.NewColorWay)
+func (c *chosenColorWay) asText() fluidui.Ref[string] {
+	return fluidui.Mapped(c.now, func(way colorWay) string { return string(way) }, func(text string) colorWay { return colorWay(text) })
 }
 
-func newColorWay() *colorWay {
-	return &colorWay{now: fluidui.NewProperty(settings.RGBA), keep: func(settings.Colors) {}}
+// load takes over what the user has chosen for a game before.
+func (c *chosenColorWay) load(from settings.Settings) {
+	c.settings = from
+	c.now.Set(colorWaySetting.Get(from))
 }
 
-func (c *colorWay) choose(way settings.ColorWay) {
+func (c *chosenColorWay) choose(way colorWay) {
 	c.now.Set(way)
-	c.keep(settings.Colors{Numbers: way})
+	c.settings.Keep(colorWaySetting.To(way))
 }

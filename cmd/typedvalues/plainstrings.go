@@ -52,7 +52,6 @@ var plainStrings = []string{
 	"editor/settings/declared.go",
 	"editor/settings/folders.go",
 	"editor/settings/keeping.go",
-	"editor/settings/names.go",
 	"editor/settings/setting.go",
 	"editor/settings/settings.go",
 	"editor/ui/blocks.go",

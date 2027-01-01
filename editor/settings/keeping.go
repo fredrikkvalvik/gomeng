@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"reflect"
@@ -10,8 +11,10 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/toml"
 )
 
-// Choice is what a setting becomes, see Setting.To.
+// Choice is what a setting becomes, see Setting.To and Setting.Unset.
 type Choice func(Settings) []said
+
+var errNoGame = errors.New("there is no game to keep settings for")
 
 // Keep remembers what the user has chosen for this game on this computer: only what differs from
 // what counts without that, so that the rest goes on following it. Outside of a game, it does
@@ -27,6 +30,37 @@ func (s Settings) Keep(choices ...Choice) {
 	}
 }
 
+// Share remembers choices for everybody who works on the game, also what is as in the user's own
+// settings, because others have other ones. What this computer had instead is forgotten.
+func (s Settings) Share(choices ...Choice) error {
+	settingsFiles.Lock()
+	defer settingsFiles.Unlock()
+	if !s.dir.IsSet() {
+		return errNoGame
+	}
+	if err := s.keepIn(ofGame, choices); err != nil {
+		return err
+	}
+	var forget []said
+	for _, to := range s.all(choices) {
+		if to.of.in.has(yoursInGame) {
+			forget = append(forget, said{to.of, to.path, nil})
+		}
+	}
+	if len(forget) == 0 {
+		return nil // whatever is wrong with the other file
+	}
+	return s.keepIn(yoursInGame, []Choice{func(Settings) []said { return forget }})
+}
+
+// all returns what the choices come to.
+func (s Settings) all(choices []Choice) (all []said) {
+	for _, choice := range choices {
+		all = append(all, choice(s)...)
+	}
+	return all
+}
+
 // keepIn writes all of the choices in one of the game's files, or none of them. What no setting is
 // for stays in it, and a file that cannot be read stays as it is.
 func (s Settings) keepIn(in place, choices []Choice) error {
@@ -36,23 +70,21 @@ func (s Settings) keepIn(in place, choices []Choice) error {
 		return Problem{file, err.Error()}
 	}
 	changed := false
-	for _, choice := range choices {
-		for _, to := range choice(s) {
-			if !to.of.in.has(in) {
-				return Problem{file, fmt.Sprintf("%s may only be in %s", nameOf(to.path), to.of.in)}
-			}
-			before, was := find(keys, to.path)
-			if to.is == s.upTo(to.of, in-1) {
-				drop(keys, to.path)
-				changed = changed || was
-				continue
-			}
-			if _, fits := to.of.fitting(to.is); !fits {
-				return Problem{file, fmt.Sprintf("%s must be %s", nameOf(to.path), to.of.rule.text)}
-			}
-			put(keys, to.path, to.is)
-			changed = changed || !reflect.DeepEqual(before, to.is)
+	for _, to := range s.all(choices) {
+		if !to.of.in.has(in) {
+			return Problem{file, fmt.Sprintf("%s may only be in %s", nameOf(to.path), to.of.in)}
 		}
+		before, was := find(keys, to.path)
+		if to.is == nil || in == yoursInGame && to.is == s.upTo(to.of, ofGame) {
+			drop(keys, to.path)
+			changed = changed || was
+			continue
+		}
+		if _, fits := to.of.fitting(to.is); !fits {
+			return Problem{file, fmt.Sprintf("%s must be %s", nameOf(to.path), to.of.rule.text)}
+		}
+		put(keys, to.path, to.is)
+		changed = changed || !reflect.DeepEqual(before, to.is)
 	}
 	if !changed {
 		return nil

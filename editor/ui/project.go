@@ -33,7 +33,7 @@ type contents struct {
 	start, global              paths.InGame // of the scenes
 	tables                     []tableLine
 	hasSettings                bool
-	names                      settings.Names
+	names                      session.Names
 }
 
 // settingsTitle is what the user calls the settings of the game.

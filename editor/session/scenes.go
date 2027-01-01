@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
@@ -15,6 +16,9 @@ import (
 )
 
 const sceneExt = ".toml"
+
+// sceneOpenLast has a scene without its folder, and a template with it.
+var sceneOpenLast = settings.New("open", "", "The scene that was open last", settings.LocalOnly)
 
 // OpenScene edits another scene or template of the game. The running game loads it, paused.
 // The last one stays open if it has edits.
@@ -261,8 +265,17 @@ func (s *Session) keepOpen() {
 	s.mu.Unlock()
 	if file.IsSet() && file != s.kept {
 		s.kept = file
-		s.settings.KeepScene(file)
+		s.settings.Keep(sceneOpenLast.To(string(file.From(filekind.SceneDir))))
 	}
+}
+
+// lastOpen returns the scene or template that keepOpen has remembered, or nothing.
+func (s *Session) lastOpen() paths.InGame {
+	last := paths.NewInGame(filepath.ToSlash(sceneOpenLast.Get(s.settings)))
+	if !last.IsSet() || last.IsIn(filekind.TemplateDir) {
+		return last
+	}
+	return last.In(filekind.SceneDir)
 }
 
 // followScenes updates the lists when files come and go.

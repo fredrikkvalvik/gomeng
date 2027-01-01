@@ -5,12 +5,9 @@ package settings
 import (
 	"log/slog"
 	"os"
-	"path/filepath"
 	"reflect"
-	"slices"
 	"sync"
 
-	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/toml"
 )
@@ -76,31 +73,6 @@ type Layout struct {
 	Preview float64 `toml:"preview"`
 }
 
-// Colors says how the picker for a color looks.
-type Colors struct {
-	Numbers ColorWay `toml:"numbers"`
-}
-
-// ColorWay is a way to write a color as numbers.
-type ColorWay string
-
-// The ways to write a color as numbers.
-const (
-	RGBA ColorWay = "rgba"
-	HSLA ColorWay = "hsla"
-)
-
-// ColorWays are all of them, and the first one is what counts until somebody chooses.
-var ColorWays = []ColorWay{RGBA, HSLA}
-
-// NewColorWay returns the way with a name, or the first one if there is none with that.
-func NewColorWay(text string) ColorWay {
-	if way := ColorWay(text); slices.Contains(ColorWays, way) {
-		return way
-	}
-	return ColorWays[0]
-}
-
 // KeptLayout is what the settings have about the layout of one kind of window.
 type KeptLayout struct {
 	s     Settings
@@ -156,45 +128,6 @@ func (l KeptLayout) Share(now Layout) error {
 		return err
 	}
 	return l.s.change(yoursInGame, l.name, nil)
-}
-
-// Colors returns what counts for the game.
-func (s Settings) Colors() Colors {
-	settingsFiles.Lock()
-	defer settingsFiles.Unlock()
-	return s.colorsUpTo(yoursInGame)
-}
-
-// KeepColors remembers what the user has chosen, like KeptLayout.Keep.
-func (s Settings) KeepColors(chosen Colors) {
-	settingsFiles.Lock()
-	defer settingsFiles.Unlock()
-	s.keep(colorsSetting, differing(asMap(chosen), asMap(s.colorsUpTo(ofGame))))
-}
-
-func (s Settings) colorsUpTo(last place) (colors Colors) {
-	fill(&colors, s.table(colorsSetting, last))
-	colors.Numbers = NewColorWay(string(colors.Numbers)) // the file can have any text
-	return colors
-}
-
-// LastScene returns the scene or template that was open last, or nothing. The setting has a
-// scene without its folder.
-func (s Settings) LastScene() paths.InGame {
-	settingsFiles.Lock()
-	defer settingsFiles.Unlock()
-	last := paths.NewInGame(filepath.ToSlash(valueOf[string](s, openSetting, yoursInGame)))
-	if !last.IsSet() || last.IsIn(filekind.TemplateDir) {
-		return last
-	}
-	return last.In(filekind.SceneDir)
-}
-
-// KeepScene remembers which scene or template is open.
-func (s Settings) KeepScene(file paths.InGame) {
-	settingsFiles.Lock()
-	defer settingsFiles.Unlock()
-	s.keep(openSetting, string(file.From(filekind.SceneDir)))
 }
 
 // valueOf returns a setting that may be in one place and starts with nothing.
