@@ -37,10 +37,7 @@ type shared struct {
 	showMenu   func()      // the menu bar of the window with the focus
 	unfocused  atomic.Bool // no window has it
 
-	// If the scene and the previews go on then: the setting, and what the dialog has for it.
-	updatesUnfocused     func() bool
-	keepUpdatesUnfocused func(on bool) error
-	chosenUpdates        *fluidui.Property[bool]
+	chosenUpdates *fluidui.Property[bool] // what the dialog has for updateUnfocused
 
 	switching sync.Mutex // held while a project is opened
 	quit      func()
@@ -106,8 +103,7 @@ func newShared() *shared {
 		toFront:       func() {},
 		showMenu:      func() {},
 		chosenUpdates: fluidui.NewProperty(false),
-
-		updatesUnfocused: func() bool { return false }, keepUpdatesUnfocused: func(bool) error { return nil },
+		settingsOf:    func(dir paths.OnDisk) settings.Settings { return settings.Of(paths.Nowhere, dir) },
 	}
 	s.hasProject = fluidui.Computed(s.noProject, func(none bool) bool { return !none })
 	s.canPlay = fluidui.Computed(s.playing, func(playing bool) bool { return !playing })
@@ -131,8 +127,11 @@ func (s *shared) connect(c controls) {
 // followFocus lets the scene and the previews stand still if the user looks at another program,
 // or go on.
 func (s *shared) followFocus() {
-	s.session().StandStill(s.unfocused.Load() && !s.updatesUnfocused())
+	s.session().StandStill(s.unfocused.Load() && !updateUnfocused.Get(s.ownSettings()))
 }
+
+// ownSettings are what the user has chosen for every game, without what a game says.
+func (s *shared) ownSettings() settings.Settings { return s.settingsOf(paths.Nowhere) }
 
 // writtenAt says when a file of the project was last written, as the session has seen it: see
 // session.View.Changed. It is for any goroutine.

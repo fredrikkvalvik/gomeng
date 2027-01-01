@@ -54,17 +54,17 @@ func TestTheFirstStartTakesOverWhatThereWas(t *testing.T) {
 			writeFile(t, old.Join("new-games"), string(old))
 			writeFile(t, old.Join("snapping"), "older")
 
-			require.NoError(t, f.takeOver(old))
-			assert.Equal(t, "ed {file}", f.CodeCommand())
+			require.NoError(t, f.takeOver(old, program))
+			assert.Equal(t, "ed {file}", program.Get(f.SettingsOf("")))
 			assert.Equal(t, []paths.OnDisk{"/games/hop"}, f.RecentGames())
 			assert.Equal(t, old, f.PlaceOfNewGames())
 			assert.NoFileExists(t, string(f.State.Join("snapping")))
 			assert.Equal(t, "ed {file}", readAs[string](old.Join("code-command")), "the old files stay")
 
-			require.NoError(t, f.KeepCodeCommand("vi"))
+			require.NoError(t, f.SettingsOf("").KeepInEveryGame(program.To("vi")))
 			require.NoError(t, f.KeepRecentGames([]paths.OnDisk{"/games/other", "/games/hop"}))
-			require.NoError(t, f.takeOver(old))
-			assert.Equal(t, "vi", f.CodeCommand(), "only the first time")
+			require.NoError(t, f.takeOver(old, program))
+			assert.Equal(t, "vi", program.Get(f.SettingsOf("")), "only the first time")
 			assert.Equal(t, []paths.OnDisk{"/games/other", "/games/hop"}, f.RecentGames())
 		})
 	}
@@ -72,46 +72,8 @@ func TestTheFirstStartTakesOverWhatThereWas(t *testing.T) {
 
 func TestTakingOverNothing(t *testing.T) {
 	f := foldersIn(paths.OnDisk(t.TempDir()))
-	require.NoError(t, f.takeOver(paths.OnDisk(t.TempDir()).Join("gone")))
-	assert.Empty(t, f.CodeCommand())
+	require.NoError(t, f.takeOver(paths.OnDisk(t.TempDir()).Join("gone"), program))
+	assert.Empty(t, program.Get(f.SettingsOf("")))
 	assert.Empty(t, f.RecentGames())
 	assert.NoFileExists(t, string(f.ConfigFile()))
-}
-
-func TestTheCodeCommandIsKept(t *testing.T) {
-	const command = `code -g "{file}":{line}`
-	line := `code-command = "code -g \"{file}\":{line}"`
-	for before, after := range map[string]string{
-		"":                                     line + "\n",
-		"# Mine\n\n[panels.left]\nsize = 20\n": "# Mine\n\n" + line + "\n[panels.left]\nsize = 20\n",
-		"# Of the panel\n[panels.left]\n":      line + "\n# Of the panel\n[panels.left]\n",
-		"# Mine\r\ncode-command = 'a # b'  # the best\r\n[snapping]  # often\r\non = true\r\n": "# Mine\r\n" + line + "  # the best\r\n[snapping]  # often\r\non = true\r\n",
-	} {
-		f := foldersIn(paths.OnDisk(t.TempDir()))
-		if before != "" {
-			writeFile(t, f.ConfigFile(), before)
-		}
-		require.NoError(t, f.KeepCodeCommand(command))
-		assert.Equal(t, after, readFile(t, f.ConfigFile()))
-		assert.Equal(t, command, f.CodeCommand())
-	}
-
-	for _, before := range []string{"code-command = \"\"\"\nvi\"\"\"\n", "code-command = \n", "[code-command]\nx = 1\n"} {
-		f := foldersIn(paths.OnDisk(t.TempDir()))
-		writeFile(t, f.ConfigFile(), before)
-		assert.ErrorContains(t, f.KeepCodeCommand(command), string(f.ConfigFile()))
-		assert.Equal(t, before, readFile(t, f.ConfigFile()), "what the editor cannot change safely stays")
-	}
-}
-
-func TestTheOtherSettingOfOnesOwnIsKeptToo(t *testing.T) {
-	f := foldersIn(paths.OnDisk(t.TempDir()))
-	assert.False(t, f.UpdateUnfocused())
-	require.NoError(t, f.KeepCodeCommand("ed"))
-	require.NoError(t, f.KeepUpdateUnfocused(true))
-	assert.True(t, f.UpdateUnfocused())
-	assert.Equal(t, "ed", f.CodeCommand())
-	assert.Contains(t, readFile(t, f.ConfigFile()), "update-unfocused = true\n")
-	require.NoError(t, f.KeepUpdateUnfocused(false))
-	assert.False(t, f.UpdateUnfocused())
 }

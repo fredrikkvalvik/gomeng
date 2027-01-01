@@ -32,17 +32,6 @@ type Settings struct {
 // user has chosen for every game. Both can be paths.Nowhere.
 func Of(own, dir paths.OnDisk) Settings { return Settings{own, dir} }
 
-// valueOf returns a setting that may be in one place and starts with nothing.
-func valueOf[T string | bool](s Settings, name string, in place) (is T) {
-	values, _ := s.readPlace(in, declared)
-	for _, v := range values {
-		if v.of.name == name {
-			return v.is.(T)
-		}
-	}
-	return is
-}
-
 // GameFile returns the path of the file with the settings of the game, for everybody who works on
 // it. The file need not be there.
 func (s Settings) GameFile() paths.OnDisk { return s.file(ofGame) }

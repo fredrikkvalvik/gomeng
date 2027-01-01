@@ -1,7 +1,6 @@
 package settings
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -23,8 +22,11 @@ var (
 	size   = New("panels.left.size", 17.0, "How large it is", AnyFile)
 	hidden = New("panels.left.hidden", false, "If it is hidden", AnyFile)
 	sizeIn = NewFamily[float64]("workbenches.*.left.size", "How large it is in a workbench", AnyFile)
+	// These have old names too.
+	program = New("code_command", "", "What to run", UserOnly)
+	always  = New("update_unfocused", false, "If it never stops", UserOnly)
 
-	all = slices.Concat(Old, List{view, size, hidden, sizeIn, on, step, step3D, form, marks, under, open})
+	all = List{program, always, view, size, hidden, sizeIn, on, step, step3D, form, marks, under, open}
 )
 
 // settingsWith writes the three files, and returns the settings of a game with them.
@@ -66,7 +68,7 @@ func TestTheLaterFileWins(t *testing.T) {
 		"panels.left.hidden": {Value: "true", From: f.ConfigFile()},
 		"snapping.step_3d":   {Value: "0.5"},
 		"snapping.step":      {Value: "8", From: f.ConfigFile()},
-		"code-command":       {Value: `""`},
+		"code_command":       {Value: `""`},
 	} {
 		got, ok := chosenIn(shown, name)
 		require.True(t, ok, name)
@@ -79,28 +81,6 @@ func TestTheLaterFileWins(t *testing.T) {
 	s.Keep(on.To(true), step.To(8), step3D.To(0.5))
 	assert.Contains(t, readFile(t, editorLocalFile.OnDisk(s.dir)), "[snapping]\non = true\n")
 	assert.NotContains(t, readFile(t, editorLocalFile.OnDisk(s.dir)), "step")
-}
-
-// Whoever makes a game must not choose what runs on the computer of others.
-func TestAGameCannotChooseTheCodeCommand(t *testing.T) {
-	const evil = "code-command = \"sh evil.sh\"\n"
-	for file, files := range map[paths.InGame][2]string{editorFile: {evil, ""}, editorLocalFile: {"", evil}} {
-		t.Run(string(file.Base()), func(t *testing.T) {
-			s, f := settingsWith(t, "", files[0], files[1])
-			assert.Empty(t, f.CodeCommand())
-			got, _ := chosenIn(s.All(all), "code-command")
-			assert.Equal(t, `""`, got.Value)
-			problems := s.Problems(all)
-			require.Len(t, problems, 1)
-			assert.Equal(t, file.OnDisk(s.dir), problems[0].File)
-			assert.Contains(t, problems[0].Text, "code-command may only be in your own config.toml")
-
-			require.NoError(t, f.KeepCodeCommand("ed"))
-			assert.Equal(t, "ed", f.CodeCommand())
-			got, _ = chosenIn(s.All(all), "code-command")
-			assert.Equal(t, Chosen{"code-command", `"ed"`, f.ConfigFile(), got.About}, got)
-		})
-	}
 }
 
 func TestAWrongValueIsLeftOutByItself(t *testing.T) {

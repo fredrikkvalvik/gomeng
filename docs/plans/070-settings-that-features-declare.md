@@ -68,3 +68,11 @@ If it does not get simpler after step 2, the work stops.
 - `oldNames` has a rule for `panels of <name>`, next to the fixed names.
 - The test that finds forgotten declarations follows the code from `AllSettings` to every declaration, so a function can declare some too, and a name can be put together.
 - What nobody knows inside of `[panels]` stays when the editor writes the file.
+- **Use These Panels for the Project** says that there is no game when no project is open. Before, it did nothing.
+
+**Step 5, 2027-01-01.** `session.CodeCommand` is next to the code that runs it, and `updateUnfocused` next to the dialog that has it. `KeepInEveryGame` writes in `config.toml`, and changes only the lines of the settings that have changed. A line with an old name gets the new one then, and keeps its place and its comment.
+
+- The safety test tries the old and the new name of the command in both files of a game.
+- The dialog writes both settings at once. If one of them cannot be written, the other is not either.
+- Messages about an old name have the new one.
+- Versions before plan 054 had the command in a file `code-command`. That is still taken over.

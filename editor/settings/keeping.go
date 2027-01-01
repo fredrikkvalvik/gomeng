@@ -72,17 +72,14 @@ func (s Settings) keepIn(in place, choices []Choice) error {
 	}
 	changed := false
 	for _, to := range s.all(choices) {
-		if !to.of.in.has(in) {
-			return Problem{file, fmt.Sprintf("%s may only be in %s", nameOf(to.path), to.of.in)}
+		if err := to.check(in); err != nil {
+			return Problem{file, err.Error()}
 		}
 		before, was := find(keys, to.path)
 		if to.is == nil || in == yoursInGame && to.is == s.upTo(to.of, ofGame) {
 			drop(keys, to.path)
 			changed = changed || was
 			continue
-		}
-		if _, fits := to.of.fitting(to.is); !fits {
-			return Problem{file, fmt.Sprintf("%s must be %s", nameOf(to.path), to.of.rule.text)}
 		}
 		put(keys, to.path, to.is)
 		changed = changed || !reflect.DeepEqual(before, to.is)
@@ -98,6 +95,18 @@ func (s Settings) keepIn(in place, choices []Choice) error {
 		return err
 	}
 	return file.Replace(data)
+}
+
+// check says why a setting cannot be that in one of the files. Without a value, only the file
+// matters.
+func (v said) check(in place) error {
+	if !v.of.in.has(in) {
+		return fmt.Errorf("%s may only be in %s", nameOf(v.path), v.of.in)
+	}
+	if _, fits := v.of.fitting(v.is); v.is != nil && !fits {
+		return fmt.Errorf("%s must be %s", nameOf(v.path), v.of.rule.text)
+	}
+	return nil
 }
 
 // upTo returns what a setting is by the files up to a place. Call it with settingsFiles held.
@@ -130,6 +139,8 @@ func (s Settings) namesOf(family setting) (names []string) {
 // have both, and a file gets the new ones when the editor writes it. A * at the end stands for the
 // same text in both names.
 var oldNames = map[Name]Name{
+	"code-command":           "code_command",
+	"update-unfocused":       "update_unfocused",
 	"snapping.step-3d":       "snapping.step_3d",
 	"overlays.hide-pictures": "overlays.hide_pictures",
 	"panels of *":            "workbenches.*",
@@ -162,10 +173,21 @@ func move(keys map[string]any, from, to []string) {
 		for _, name := range slices.Collect(maps.Keys(table)) {
 			move(keys, append(slices.Clone(from), name), append(slices.Clone(to), name))
 		}
-	} else if _, ok := find(keys, to); !ok {
+	} else if !isTaken(keys, to) {
 		put(keys, to, is)
 	}
 	drop(keys, from)
+}
+
+// isTaken says if something is at a path, or a value is where it needs a table.
+func isTaken(keys map[string]any, path []string) bool {
+	for i := range path {
+		is, ok := find(keys, path[:i+1])
+		if _, isTable := is.(map[string]any); ok && (!isTable || i == len(path)-1) {
+			return true
+		}
+	}
+	return false
 }
 
 // find returns what is at a path in the tables of a file.

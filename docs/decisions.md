@@ -68,7 +68,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Outlines and handles are drawn by the editor. | They are not part of the game, and the protocol stays small: a picture, what is at a point, and where the selected entity is. |
 | Large pictures are smaller while something moves. | Reading a 4K picture back from the graphics card takes 17 ms, too long for 60 a second. A sharp one follows when the scene is still. |
 | While no window of the editor has the focus, the scene of a game that plays and all previews stand still. | Owner's idea. The user looks at something else then, such as the game's own window, and a second moving picture of that costs more than half a processor core. |
-| A setting of the user, `update-unfocused`, lets them go on. It is off at first, and one for both. | Owner's choice. Somebody with two screens can want to see both move. |
+| A setting of the user, `update_unfocused`, lets them go on. It is off at first, and one for both. | Owner's choice. Somebody with two screens can want to see both move. |
 | Play opens the game's own window; the editor's panel is for editing. | Owner's choice. Playing gets the real mouse, keyboard and speed, and input need not be passed on. |
 | Animations are functions of the game that the engine calls with a number from 0 to 1. | Owner's idea. One function covers everything that can change, also what the engine has never heard of. |
 | When scripts reload, animations jump to their end, while timers go on. | A function belongs to the interpreter that made it. A message is plain data. |

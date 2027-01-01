@@ -69,7 +69,7 @@ Where both say something, the local file counts. **View > Use These Panels for t
 
 The button with the pencil next to the name of a script, on the right, opens its code at the right line. A double click on the name does the same. If an error at the bottom names a line of code, there is such a button too, and a click on that line in the log does the same.
 
-Gomeng starts the code editor that you use. The first time, it asks for the command that does that. You can change it later under **File**, **Settings…**, and it counts for all games on this computer. It is the setting `code-command` in [your own settings](32-commands-and-settings.md#your-settings-for-every-game). These parts are filled in:
+Gomeng starts the code editor that you use. The first time, it asks for the command that does that. You can change it later under **File**, **Settings…**, and it counts for all games on this computer. It is the setting `code_command` in [your own settings](32-commands-and-settings.md#your-settings-for-every-game). These parts are filled in:
 
 | Part | Becomes |
 |---|---|

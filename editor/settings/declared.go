@@ -57,28 +57,6 @@ func ruleFor(start any) rule {
 // listed under. They start with nothing.
 const anyName = "*"
 
-// The names of the settings, or of the tables they are in.
-const (
-	codeSetting      = "code-command"
-	unfocusedSetting = "update-unfocused"
-)
-
-// Old are the settings that no feature declares yet. They go away with plan 070.
-var (
-	Old      = declare()
-	declared = Old.settings()
-)
-
-func declare() (all List) {
-	add := func(name string, start any, about string, in Files) {
-		all = append(all, setting{name, start, about, in, strings.Split(name, "."), ruleFor(start)})
-	}
-	// Both files of a game can come from somebody else, who must not choose what runs here.
-	add(codeSetting, "", "The command that opens code", UserOnly)
-	add(unfocusedSetting, false, "If the scene and the previews go on while another program has the focus", UserOnly)
-	return all
-}
-
 // isFamily says if there is one of these for each name.
 func (s setting) isFamily() bool { return strings.Contains(s.name, anyName) }
 
@@ -121,9 +99,7 @@ func (s Settings) readPlace(from place, known []setting) (values []said, problem
 	if err != nil {
 		return nil, []Problem{{file, err.Error()}}
 	}
-	wrong := func(path []string, format string, args ...any) {
-		problems = append(problems, Problem{file, nameOf(path) + " " + fmt.Sprintf(format, args...) + ", so it does not count"})
-	}
+	wrong := func(why string) { problems = append(problems, Problem{file, why + ", so it does not count"}) }
 	var look func(path []string, table map[string]any)
 	look = func(path []string, table map[string]any) {
 		for _, name := range slices.Sorted(maps.Keys(table)) {
@@ -134,23 +110,20 @@ func (s Settings) readPlace(from place, known []setting) (values []said, problem
 			}
 			i := slices.IndexFunc(known, func(d setting) bool { return d.is(path) })
 			if i < 0 {
-				if slices.ContainsFunc(known, func(d setting) bool { return d.begins(path) }) {
-					wrong(path, "must be a table, written as [%s]", nameOf(path))
+				if name := nameOf(path); slices.ContainsFunc(known, func(d setting) bool { return d.begins(path) }) {
+					wrong(name + " must be a table, written as [" + name + "]")
 				} else {
-					wrong(path, "is no setting")
+					wrong(name + " is no setting")
 				}
 				continue
 			}
-			d := known[i]
-			is, fits := d.fitting(found)
-			switch {
-			case !d.in.has(from):
-				wrong(path, "may only be in %s", d.in)
-			case !fits:
-				wrong(path, "must be %s", d.rule.text)
-			default:
-				values = append(values, said{d, path, is})
+			v := said{known[i], path, found}
+			if err := v.check(from); err != nil {
+				wrong(err.Error())
+				continue
 			}
+			v.is, _ = v.of.fitting(found)
+			values = append(values, v)
 		}
 	}
 	look(nil, keys)
@@ -161,8 +134,7 @@ func (s Settings) readPlace(from place, known []setting) (values []said, problem
 	return values, problems
 }
 
-// load reads a file with settings, with the names that they have now. Without one, there are no
-// keys.
+// load reads a file with settings. Without one, there are no keys.
 func load(file paths.OnDisk) (map[string]any, error) {
 	text, err := os.ReadFile(string(file))
 	if !file.IsSet() || errors.Is(err, fs.ErrNotExist) {
@@ -171,6 +143,11 @@ func load(file paths.OnDisk) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	return readKeys(text)
+}
+
+// readKeys reads the text of such a file, with the names that the settings have now.
+func readKeys(text []byte) (map[string]any, error) {
 	keys, err := toml.Read(text)
 	if keys == nil {
 		keys = map[string]any{} // the file is empty

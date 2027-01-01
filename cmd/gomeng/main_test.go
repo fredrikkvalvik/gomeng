@@ -112,11 +112,11 @@ func TestConfig(t *testing.T) {
 	file := strings.TrimSpace(out)
 	require.True(t, strings.HasPrefix(file, home))
 	require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o755))
-	require.NoError(t, os.WriteFile(file, []byte("code-command = \"ed\"\ncolour = 1\n"), 0o644))
+	require.NoError(t, os.WriteFile(file, []byte("code_command = \"ed\"\ncolour = 1\n"), 0o644))
 
 	out, problems, err := gomeng("config")
 	require.NoError(t, err)
-	assert.Regexp(t, `code-command +"ed" +`+regexp.QuoteMeta(file)+` +The command`, out)
+	assert.Regexp(t, `code_command +"ed" +`+regexp.QuoteMeta(file)+` +The command`, out)
 	assert.Regexp(t, `panels.left.size +17 +start value +How`, out)
 	assert.NotContains(t, out, "open ", "this folder is in no game")
 	assert.Contains(t, problems, file+": colour is no setting")

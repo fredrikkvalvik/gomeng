@@ -210,9 +210,6 @@ type Declared interface {
 
 func (s setting) declared() setting { return s }
 
-// check is for Old, whose names do not follow the rules yet.
-func (s setting) check() error { return nil }
-
 // List has settings in the order that they are shown in.
 type List []Declared
 
