@@ -61,10 +61,8 @@ func (l *loading) element() fluidui.Element {
 	m, edge := l.m, fluidui.Px(0)
 	step := fluidui.Computed2(m.status, l.seconds, func(status string, seconds int) string { return fmt.Sprintf("%s %d s", status, seconds) })
 	return fluidui.FlexColumn(
-		fluidui.FlexRow(
-			fluidui.NewSpinner(),
-			fluidui.Text("").ID(string(loadingID+"/step")).BindText(step),
-		).Gap(2*space).Align(fluidui.AlignCenter).BindVisible(fluidui.Computed(l.since, func(since time.Time) bool { return !since.IsZero() })),
+		// A spinner would make FluidUI draw the whole window all the time.
+		fluidui.Text("").ID(string(loadingID+"/step")).BindText(step).BindVisible(fluidui.Computed(l.since, func(since time.Time) bool { return !since.IsZero() })),
 		l.failure(),
 	).ID(string(loadingID)).Padding(4*space).Align(fluidui.AlignCenter).Justify(fluidui.JustifyCenter).
 		Absolute(edge, edge, edge, edge).BindVisible(l.shown)

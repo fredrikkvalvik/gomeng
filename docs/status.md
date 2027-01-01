@@ -108,7 +108,7 @@ The owner then asked for one way to choose everything that a field refers to: en
 
 [Plan 066](plans/066-a-light-editor.md) makes the editor use less of the computer, with a target for each situation. The tests that count and `mise run profile` are built, and the first leads are followed. With Wails 3.2.0, only `effect` is over its target: 45 % instead of 30 %. Next: go to Wails 3.3.0 when it is released, in `go.mod` and `mise.toml`, and run `mise run icons`. It brings the change that `effect` needs. Then run the profile and `mise run check:full`, and look at `idle`: on the nightly version of 2026-12-31, one of four runs drew 30 frames in a second. `mise run profile` has not measured the editor on Linux, and does not work on Windows.
 
-While a game loads, the middle of the scene shows what the editor is doing and for how long, and what went wrong if that fails. It has no plan of its own. It is built and waits for the owner's review. The spinner costs about 70 % of one core while it turns; without it, that is about 3 %.
+While a game loads, the middle of the scene shows what the editor is doing and for how long, and what went wrong if that fails. It has no plan of its own. It is built and waits for the owner's review.
 
 Resting the mouse on the name of a field shows what it means, from its comment in the Go code. It has no plan of its own. It is built, has only been tried in tests without a window, and waits for the owner's review.
 
