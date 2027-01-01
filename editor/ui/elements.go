@@ -42,6 +42,14 @@ func bind[T any](e fluidui.Element, r fluidui.Ref[T], target fluidui.Target[T]) 
 	})
 }
 
+// looks is bind for how an element looks, which then is right from its first frame on. With bind, it
+// is from the second one on, so what is made anew while the user looks at it would flicker. The
+// first time, Apply gets no UI.
+func looks[T any](e fluidui.Element, r fluidui.Ref[T], target fluidui.Target[T]) fluidui.Element {
+	_ = target.Apply(nil, e.Widget, r.Get()) // what bind does again reports nothing either
+	return bind(e, r, target)
+}
+
 // whenShown calls ready once, on the UI thread, when the element is on screen.
 func whenShown(e fluidui.Element, ready func(ui *fluidui.UI, id elementID)) fluidui.Element {
 	var once sync.Once
@@ -87,7 +95,7 @@ func line() fluidui.Element {
 
 // faded shows an element greyed out while a value is missing.
 func faded(e fluidui.Element, missing fluidui.Ref[bool]) fluidui.Element {
-	return bind(e, missing, fluidui.Target[bool]{
+	return looks(e, missing, fluidui.Target[bool]{
 		Name: "faded", OneWay: true,
 		Apply: func(_ *fluidui.UI, w *fluidui.Widget, missing bool) error {
 			w.Opacity = nil

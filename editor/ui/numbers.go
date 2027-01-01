@@ -171,7 +171,7 @@ func sliderElement(r row, f *field) fluidui.Element {
 		return true
 	}
 	shown := fluidui.Computed2(in.text, in.hint, func(text, hint string) string { return cmp.Or(text, hint) })
-	return faded(bind(slider, shown, fluidui.Target[string]{
+	return faded(looks(slider, shown, fluidui.Target[string]{
 		Name: "number", OneWay: true,
 		Apply: func(_ *fluidui.UI, w *fluidui.Widget, text string) error {
 			if v, err := parse(f.name, floatRow, text); err == nil { // or else the user is typing

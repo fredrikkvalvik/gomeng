@@ -312,7 +312,7 @@ func (p *componentPicker) card(c addableCard) fluidui.Element {
 	}
 	image := fluidui.NewIcon(c.mark.icon, fluidui.IconOptions{Color: c.mark.ink}).Size(icon, icon)
 	card := cardElement(button, image, picture, strings.TrimPrefix(c.title(), c.group+"."), more...)
-	return bind(card, p.current, fluidui.Target[addableCard]{
+	return looks(card, p.current, fluidui.Target[addableCard]{
 		Name: "highlighted", OneWay: true,
 		Apply: func(_ *fluidui.UI, w *fluidui.Widget, now addableCard) error {
 			fill := fluidui.Solid(color.Transparent)

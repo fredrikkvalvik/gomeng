@@ -227,7 +227,7 @@ func textField(m *workbench, r row, f *field, i int) fluidui.Element {
 	if f.isNumber() {
 		f.letDrag(element.Widget, i)
 	}
-	element = bind(element, in.hint, fluidui.Target[string]{
+	element = looks(element, in.hint, fluidui.Target[string]{
 		Name: "hint", OneWay: true,
 		Apply: func(_ *fluidui.UI, w *fluidui.Widget, hint string) error { w.Placeholder = hint; return nil },
 	})
