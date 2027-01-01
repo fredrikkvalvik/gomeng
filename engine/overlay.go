@@ -261,7 +261,7 @@ type lines struct {
 
 // clear makes the next lines about nothing.
 func (l *lines) clear() {
-	l.like.about, l.like.color = "", api.Color{R: 1, G: 0.85, B: 0.3, A: 1}
+	l.like.about, l.like.color = api.NoEntity, api.Color{R: 1, G: 0.85, B: 0.3, A: 1}
 	l.like.in, l.flat, l.in3D = onto{}, scene.NewTransform().Matrix(), scene.Unmoved()
 }
 
@@ -406,7 +406,7 @@ const (
 // screen into places in target. The lines of what is off, but selected, are for the editor.
 func (g *game) drawOverlays(target *graphics.Target, view scene.Matrix, lens lens, forEditor bool) {
 	o := &g.overlays
-	if len(o.wanted.On) == 0 && (!forEditor || o.wanted.Selected == "") {
+	if len(o.wanted.On) == 0 && (!forEditor || !o.wanted.Selected.IsSet()) {
 		return
 	}
 	g.askOverlays()

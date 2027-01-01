@@ -180,7 +180,9 @@ func newModel() *model {
 	m.inside.Watch(func(bool) { m.clearSearch() }) // it was about the other list
 	m.sheet = fluidui.Computed2(m.data.opened, m.data.entry, sheetIn)
 	m.sheets = newSheetEditor(m)
-	m.elsewhere = func(table string, field api.FieldName) bool { return table == api.SheetTable && field == "Animations" }
+	m.elsewhere = func(table string, field api.FieldName) bool {
+		return table == api.SheetTable && field == api.AnimationsField
+	}
 	m.selected.Watch(func(id api.EntityID) {
 		m.session().Select(id)
 		m.newScript.entity.Set(api.NoEntity) // it was for the one before
@@ -310,8 +312,8 @@ func (m *model) showEntity() []row {
 			tiles, key := tilemapOf(c), fmt.Sprintf("%s/%d", state.ID, i)
 			for _, f := range c.Fields {
 				switch {
-				case f.Name == "Rows":
-					show(key+"/Rows", scene.OwnField{Component: i, Field: "Size"}, vectorRow, sizeOf(tiles), api.FieldShape{Limits: &scene.MapLimits}, m.resize(entity, i))
+				case f.Name == api.RowsField:
+					show(key+"/Rows", scene.OwnField{Component: i, Field: api.SizeField}, vectorRow, sizeOf(tiles), api.FieldShape{Limits: &scene.MapLimits}, m.resize(entity, i))
 				default:
 					add(i, m.components.Fields(c.Type), f.Name, f.Value)
 				}

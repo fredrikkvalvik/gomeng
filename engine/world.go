@@ -383,10 +383,10 @@ func (g *game) carryOut() {
 func (g *game) spawn(parent api.EntityID, template api.TemplateRef, position api.Vec2) (id api.EntityID, err error) {
 	t, err := g.template(template)
 	if err != nil {
-		return "", err
+		return api.NoEntity, err
 	}
 	if t.Is3D() {
-		return "", fmt.Errorf("the template %s is 3D, so it needs a place in the 3D world: use Spawn3D or SpawnUnder3D", template)
+		return api.NoEntity, fmt.Errorf("the template %s is 3D, so it needs a place in the 3D world: use Spawn3D or SpawnUnder3D", template)
 	}
 	g.warnOfTemplate(template)
 	entities, id := t.Copy(parent, position, g.newID)
@@ -398,10 +398,10 @@ func (g *game) spawn(parent api.EntityID, template api.TemplateRef, position api
 func (g *game) spawn3D(parent api.EntityID, template api.TemplateRef, place api.Vec3) (id api.EntityID, err error) {
 	t, err := g.template(template)
 	if err != nil {
-		return "", err
+		return api.NoEntity, err
 	}
 	if !t.Is3D() {
-		return "", fmt.Errorf("the template %s has no Transform3D, so it has no place in the 3D world: use Spawn or SpawnUnder", template)
+		return api.NoEntity, fmt.Errorf("the template %s has no Transform3D, so it has no place in the 3D world: use Spawn or SpawnUnder", template)
 	}
 	g.warnOfTemplate(template)
 	entities, id := t.Copy3D(parent, place, g.newID)

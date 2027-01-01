@@ -151,13 +151,13 @@ func (s *Stage) Pictures3D() (all []api.Picture3D) {
 // Spawn adds what is in a template to the current scene, and returns the first
 // entity of it.
 func (s *Stage) Spawn(template string, at api.Vec2) (api.Entity, error) {
-	id, err := s.g.spawn("", api.RefTo[api.TemplateRef](template), at)
+	id, err := s.g.spawn(api.NoEntity, api.RefTo[api.TemplateRef](template), at)
 	return s.spawned(template, id, err)
 }
 
 // Spawn3D is Spawn for a template that is 3D.
 func (s *Stage) Spawn3D(template string, place api.Vec3) (api.Entity, error) {
-	id, err := s.g.spawn3D("", api.RefTo[api.TemplateRef](template), place)
+	id, err := s.g.spawn3D(api.NoEntity, api.RefTo[api.TemplateRef](template), place)
 	return s.spawned(template, id, err)
 }
 

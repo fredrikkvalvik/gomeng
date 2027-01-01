@@ -203,17 +203,17 @@ func (p *previewer) changed(real *game, was editorlink.Preview, stored bool) boo
 	}
 	drags := !slices.Equal(was.Handles, p.wanted.Handles)
 	if drags {
-		p.tell("Moved", p.wanted.Handles)
+		p.tell(api.MovedField, p.wanted.Handles)
 	}
 	if remembers {
-		p.tell("Remembered", p.wanted.Remembered)
+		p.tell(api.RememberedField, p.wanted.Remembered)
 	}
 	if !slices.Equal(was.Selected, p.wanted.Selected) {
-		p.tell("Selection", p.wanted.Selected) // a later step can ask for it
+		p.tell(api.SelectionField, p.wanted.Selected) // a later step can ask for it
 	}
 	some := tries || stored || drags || remembers || selects
 	if some && p.script.Repeats {
-		p.tell("Changed", true)
+		p.tell(api.ChangedField, true)
 	}
 	return some
 }
@@ -349,9 +349,10 @@ func (p *previewer) document() (scene.Document, error) {
 	return scene.Document{Format: scene.Format, Entities: []scene.EntityData{{
 		ID: p.middle, Name: "Preview", Transform: scene.NewTransform(),
 		Components: []scene.ComponentData{{Type: api.ScriptComponent, Fields: []api.Field{
-			text("Name", api.PreviewScript),
-			{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
-				text("Table", p.wanted.Table), text("Key", p.wanted.Key), {Name: "Moved", Value: moved}, {Name: "Remembered", Value: remembered}, {Name: "Selection", Value: selection},
+			text(api.NameField, api.PreviewScript),
+			{Name: api.FieldsField, Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
+				text(api.TableField, p.wanted.Table), text(api.KeyField, p.wanted.Key),
+				{Name: api.MovedField, Value: moved}, {Name: api.RememberedField, Value: remembered}, {Name: api.SelectionField, Value: selection},
 			}}},
 		}}},
 	}}}, err
@@ -426,7 +427,8 @@ func (p *previewer) read() {
 	if err == nil {
 		p.script = previewScript{}
 		err = value.Into(api.Value{Kind: api.KindStruct, Fields: slices.DeleteFunc(fields, func(f api.Field) bool {
-			return !slices.Contains([]api.FieldName{"Handles", "Follows", "Repeats", "Spawned", "Selects", "Over", "Around", "Dark"}, f.Name)
+			_, isRead := reflect.TypeFor[previewScript]().FieldByName(string(f.Name))
+			return !isRead
 		})}, &p.script)
 		p.game.dark, p.picture.black = p.script.Dark, p.script.Dark
 	}

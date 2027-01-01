@@ -155,6 +155,6 @@ func (r *run) previewPicture(m protocol.ShowPreview) protocol.PreviewPicture {
 		return p
 	}
 	unit := scene.Matrix{A: previewUnit, D: previewUnit}
-	p.Picture.Selected = &protocol.Placement{Entity: "preview", Transform: scene.NewTransform(), Look: scene.Matrix{A: 1, D: 1}, Parent: unit}
+	p.Picture.Selected = &protocol.Placement{Entity: api.MustEntityID("preview"), Transform: scene.NewTransform(), Look: scene.Matrix{A: 1, D: 1}, Parent: unit}
 	return p
 }

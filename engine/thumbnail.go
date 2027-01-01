@@ -115,7 +115,7 @@ func (g *game) withoutScripts(file string) ([]scene.EntityData, error) {
 	if path.Dir(file) != scene.TemplateDir {
 		return []scene.EntityData{{ID: scene.NewID(), Name: "Model", Transform: scene.NewTransform(), Components: []scene.ComponentData{
 			{Type: api.Transform3DComponent},
-			{Type: api.ModelComponent, Fields: []api.Field{{Name: "File", Value: api.Value{Kind: api.KindString, String: file}}}},
+			{Type: api.ModelComponent, Fields: []api.Field{{Name: api.FileField, Value: api.Value{Kind: api.KindString, String: file}}}},
 		}}}, nil
 	}
 	t, _, err := g.components.LoadTemplate(g.source, file)
@@ -124,9 +124,9 @@ func (g *game) withoutScripts(file string) ([]scene.EntityData, error) {
 	}
 	var entities []scene.EntityData
 	if t.Is3D() {
-		entities, _ = t.Copy3D("", api.Vec3{}, scene.NewID)
+		entities, _ = t.Copy3D(api.NoEntity, api.Vec3{}, scene.NewID)
 	} else {
-		entities, _ = t.Copy("", api.Vec2{}, scene.NewID)
+		entities, _ = t.Copy(api.NoEntity, api.Vec2{}, scene.NewID)
 	}
 	for i := range entities {
 		entities[i].Components = slices.DeleteFunc(slices.Clone(entities[i].Components), func(c scene.ComponentData) bool { return c.Type == api.ScriptComponent })

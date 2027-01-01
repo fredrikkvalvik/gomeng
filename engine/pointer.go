@@ -89,10 +89,10 @@ func (g *game) pointerFor(e *scene.Entity) api.Pointer {
 // leave forgets the entities of a scene that ends.
 func (p *pointer) leave(w *world) {
 	if w.scene.Entity(p.over) != nil {
-		p.over = ""
+		p.over = api.NoEntity
 	}
 	if w.scene.Entity(p.held) != nil {
-		p.held, p.dragging = "", false
+		p.held, p.dragging = api.NoEntity, false
 	}
 }
 
@@ -111,7 +111,7 @@ func (g *game) target(at api.Vec2, skip *scene.Entity) hit {
 // id returns the ID of the entity, or nothing.
 func (h hit) id() api.EntityID {
 	if h.entity == nil {
-		return ""
+		return api.NoEntity
 	}
 	return h.entity.ID()
 }
@@ -131,7 +131,7 @@ func (g *game) point(now pointing) {
 		held = nil
 	}
 	if held == nil {
-		p.held, p.dragging = "", false
+		p.held, p.dragging = api.NoEntity, false
 	}
 	moved := math.Hypot(now.at.X-p.from.X, now.at.Y-p.from.Y) >= dragSlack
 	if held != nil && !p.dragging && now.down && moved && g.draggable(p.held) {
@@ -168,7 +168,7 @@ func (g *game) point(now pointing) {
 		g.tell(target, now.at, func(at spot) any { return api.Clicked{Position: at.position, Place: at.place} })
 		g.press(target.entity)
 	}
-	p.held = ""
+	p.held = api.NoEntity
 }
 
 // press presses an entity, if it is a button.
@@ -235,7 +235,7 @@ func (g *game) drag(held *scene.Entity, now pointing) {
 	g.tell(over, now.at, func(at spot) any {
 		return api.Dropped{Entity: p.held.Ref(), Position: at.position, Place: at.place}
 	})
-	p.held, p.dragging = "", false
+	p.held, p.dragging = api.NoEntity, false
 }
 
 // draggable says if a script on an entity wants to know about drags. For others,

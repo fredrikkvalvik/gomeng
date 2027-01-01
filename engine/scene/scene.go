@@ -211,5 +211,5 @@ func NewID() api.EntityID {
 	for i, b := range random {
 		random[i] = letters[int(b)%len(letters)]
 	}
-	return api.EntityID(random)
+	return api.MustEntityID(string(random))
 }

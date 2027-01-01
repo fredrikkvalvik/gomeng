@@ -206,7 +206,9 @@ func (f filler) template(name string) (*Template, []string, error) {
 	return t, warnings, err
 }
 
-func partID(top, part api.EntityID) api.EntityID { return top + "." + part }
+func partID(top, part api.EntityID) api.EntityID {
+	return api.MustEntityID(string(top) + "." + string(part))
+}
 
 // placed returns the entities of the template as they are with the given ID for the one
 // at the top. The IDs of the others follow from it, so they are always the same, and so does
@@ -266,7 +268,7 @@ func (t *Template) fillIn(link EntityData, types *Catalogue) []EntityData {
 
 // setKept puts a value from a file in its field, and returns the component that has it.
 func (e *EntityData) setKept(k KeptValue, types *Catalogue) (component int, err error) {
-	if k.Component == "" && k.Script == "" {
+	if !k.Component.IsSet() && k.Script == "" {
 		if k.Field == api.NameField {
 			return TransformIndex, value.Into(k.Value, &e.Name)
 		}
@@ -292,7 +294,7 @@ func (e *EntityData) setKept(k KeptValue, types *Catalogue) (component int, err 
 // names returns the type of a component or, for a script, its name instead.
 func (c ComponentData) names() (component api.ComponentName, script string) {
 	if c.Type == api.ScriptComponent {
-		return api.NoComponent, find(c.Fields, "Name").String
+		return api.NoComponent, find(c.Fields, api.NameField).String
 	}
 	return c.Type, ""
 }
@@ -305,7 +307,7 @@ func link(parts []EntityData) (link EntityData) {
 		k := KeptValue{Part: e.Placed.Part}
 		own := slices.Clone(e.Placed.Own)
 		if e.isTop() {
-			link, k.Part = e, ""
+			link, k.Part = e, api.NoEntity
 			for i, c := range e.Components {
 				if c.Type == api.Transform3DComponent {
 					own = append(own, OwnField{i, api.PositionField}, OwnField{i, api.RotationField})

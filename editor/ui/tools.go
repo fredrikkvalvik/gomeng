@@ -121,7 +121,7 @@ func (m *workbench) askTool(box *toolbox, tool string, of target) bool {
 	} else {
 		call.In3D = of.in3D
 	}
-	if of.at.Field != "" {
+	if of.at.Field.IsSet() {
 		call.Fields = of.value(of.at.Field).Fields
 	}
 	ask := toolAsked{at: of.at, call: call, data: m.tablesOf, entities: len(m.entities.Get())}

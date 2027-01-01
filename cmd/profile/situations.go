@@ -31,7 +31,7 @@ type situation struct {
 var situations = []situation{
 	{name: "idle", target: 2, still: true},
 	{name: "playing", target: 5, playing: true},
-	{name: "selected", target: 5, playing: true, entity: "square"},
+	{name: "selected", target: 5, playing: true, entity: api.MustEntityID("square")},
 	{name: "effect", target: 30, effect: "fire"},
 }
 

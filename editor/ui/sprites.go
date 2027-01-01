@@ -94,7 +94,10 @@ func spriteFields(s api.Sprite) []api.Field {
 	text := func(name api.FieldName, s string) api.Field {
 		return api.Field{Name: name, Value: api.Value{Kind: api.KindString, String: s}}
 	}
-	return []api.Field{text("Image", s.Image.String()), text("Sheet", s.Sheet.String()), text("Animation", s.Animation.String()), whole("Frame", s.Frame)}
+	return []api.Field{
+		text(api.ImageField, s.Image.String()), text(api.SheetField, s.Sheet.String()),
+		text(api.AnimationField, s.Animation.String()), whole(api.FrameField, s.Frame),
+	}
 }
 
 // spriteEdits changes what a component shows, all at once.

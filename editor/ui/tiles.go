@@ -103,7 +103,7 @@ func (m *model) resize(entity api.EntityID, component int) func(api.Value) scene
 					rows[y][x] = d.tiles.Tile(api.Cell{X: x, Y: y})
 				}
 			}
-			return scene.SetField{Entity: entity, Component: component, Field: "Rows", Value: valueOf(rows)}
+			return scene.SetField{Entity: entity, Component: component, Field: api.RowsField, Value: valueOf(rows)}
 		}
 		return scene.ResizeTiles{Entity: entity, Component: component, Columns: whole(0), Rows: whole(1)}
 	}
@@ -174,7 +174,7 @@ func (m *model) groupsRow(key string, sheet api.SheetRef, tile int) rowSpec {
 				}
 			}
 		}
-		return m.editDataAt(from, append(edits, data.SetField{Table: api.SheetTable, Key: sheet.String(), Field: "Groups", Value: groups})...)
+		return m.editDataAt(from, append(edits, data.SetField{Table: api.SheetTable, Key: sheet.String(), Field: api.GroupsField, Value: groups})...)
 	}
 	return spec
 }

@@ -30,7 +30,7 @@ func newFocus() focus {
 func (f *focus) leave(w *world) {
 	maps.DeleteFunc(f.selected, func(menu, _ api.EntityID) bool { return w.scene.Entity(menu) != nil })
 	if w.scene.Entity(f.told) != nil {
-		f.told = ""
+		f.told = api.NoEntity
 	}
 }
 
@@ -38,7 +38,7 @@ func (f *focus) leave(w *world) {
 // come, gone or been hidden.
 func (g *game) refocus() {
 	f := &g.focus
-	f.window, f.menu = "", ""
+	f.window, f.menu = api.NoEntity, api.NoEntity
 	f.window = g.topmostWith(scene.Has[scene.Window])
 	f.menu = g.topmostWith(scene.Has[scene.Menu])
 	maps.DeleteFunc(f.selected, func(menu, _ api.EntityID) bool {
@@ -64,7 +64,7 @@ func (g *game) topmostWith(right func(*scene.Entity) bool) api.EntityID {
 	}
 	switch len(found) {
 	case 0:
-		return ""
+		return api.NoEntity
 	case 1:
 		return found[0].ID()
 	}
@@ -73,7 +73,7 @@ func (g *game) topmostWith(right func(*scene.Entity) bool) api.EntityID {
 			return e.ID()
 		}
 	}
-	return ""
+	return api.NoEntity
 }
 
 // reaches says if an entity gets what the user does: a Window keeps it from
@@ -126,7 +126,7 @@ func (g *game) selectable(menu, button api.EntityID) api.EntityID {
 			return e.ID()
 		}
 	}
-	return ""
+	return api.NoEntity
 }
 
 // selected returns the button that the keys are on, or an empty ID.

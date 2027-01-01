@@ -83,7 +83,7 @@ func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Fie
 				}
 			}
 		}
-		if c.table == api.SettingsTable && f.Name == "PlayerFolder" && f.Value.String != "" {
+		if c.table == api.SettingsTable && f.Name == api.PlayerFolderField && f.Value.String != "" {
 			if err := CheckName(f.Value.String); err != nil {
 				c.fail(path, "%v", err)
 			}

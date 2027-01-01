@@ -205,7 +205,7 @@ func (g *game) buttonVisual(e *scene.Entity, b *scene.Button) visual {
 	}
 	path, shade, dim := look.ButtonImage, unchanged, false
 	over := g.pointer.over == e.ID() && !g.pointer.dragging
-	pointed := over && g.pointer.held == ""
+	pointed := over && !g.pointer.held.IsSet()
 	var mark *frame
 	if g.inMenu(e) { // only one button is lit, whatever else the pointer is on
 		if pointed = g.selected() == e.ID(); pointed && !look.ButtonPointed.IsSet() {

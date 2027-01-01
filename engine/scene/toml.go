@@ -63,7 +63,7 @@ func writeLink(w *toml.Writer, e EntityData) {
 	if e.Transform.Rotation != 0 {
 		w.Field("rotation", toml.Float(e.Transform.Rotation))
 	}
-	isDirect := func(k KeptValue) bool { return !k.Part.IsSet() && k.Component == "" && k.Script == "" }
+	isDirect := func(k KeptValue) bool { return !k.Part.IsSet() && !k.Component.IsSet() && k.Script == "" }
 	for _, k := range e.Placed.Kept {
 		if isDirect(k) {
 			w.Fields(toml.FileNames([]api.Field{{Name: k.Field, Value: k.Value}}))
@@ -82,14 +82,14 @@ func writeLink(w *toml.Writer, e EntityData) {
 		if k.Script != "" {
 			w.Field("script", toml.String(k.Script))
 			field = k.Field
-		} else if k.Component != "" {
+		} else if k.Component.IsSet() {
 			w.Field("component", toml.String(string(k.Component)))
 		}
 		if k.Nth > 1 {
 			w.Field("nth", toml.Int(int64(k.Nth)))
 		}
 		w.Field("field", toml.String(string(field)))
-		w.Fields([]api.Field{{Name: "value", Value: k.Value}})
+		w.Fields([]api.Field{{Name: toml.LowerFirst(api.ValueField), Value: k.Value}})
 	}
 }
 
@@ -101,7 +101,7 @@ func decodeLink(e EntityData, t *toml.Table) (EntityData, error) {
 		t.Err = errors.New("it is a placed template, so it cannot have components of its own")
 	}
 	for _, f := range t.Rest() {
-		if name := toml.UpperFirst(f.Name); slices.Contains([]api.FieldName{api.NameField, api.ScaleField, "Layer", "Hidden", "Tint"}, name) {
+		if name := toml.UpperFirst(f.Name); slices.Contains([]api.FieldName{api.NameField, api.ScaleField, api.LayerField, api.HiddenField, api.TintField}, name) {
 			e.Placed.Kept = append(e.Placed.Kept, KeptValue{Field: name, Value: f.Value})
 		} else {
 			e.Unknown = append(e.Unknown, f)
@@ -118,7 +118,7 @@ func decodeLink(e EntityData, t *toml.Table) (EntityData, error) {
 		if k.Script == "" {
 			k.Field = toml.UpperFirst(k.Field)
 		}
-		k.Value = find(ot.Rest(), "value")
+		k.Value = find(ot.Rest(), toml.LowerFirst(api.ValueField))
 		if ot.Err == nil && (!k.Field.IsSet() || k.Value.Kind == 0) {
 			ot.Err = errors.New("it needs a field and a value")
 		}

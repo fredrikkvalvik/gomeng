@@ -88,7 +88,7 @@ func (g *game) sightAt(p api.Vec2) (sight, bool) {
 
 // now returns the same sight as it is now, when its camera may have moved.
 func (g *game) now(s *sight) *sight {
-	if s.view == "" {
+	if !s.view.IsSet() {
 		if main, ok := g.mainSight(); ok {
 			return &main
 		}

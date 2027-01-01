@@ -40,7 +40,7 @@ func (e *Editor) Make(name string, at api.Vec2, parts ...string) *Entity {
 			part := scene.EntityData{ID: made(n), Name: name, Transform: scene.NewTransform()}
 			if n == 0 {
 				part.Transform.Position = at
-				part.Components = []scene.ComponentData{{Type: api.PanelComponent, Fields: []api.Field{{Name: "Size", Value: vector(size)}}}}
+				part.Components = []scene.ComponentData{{Type: api.PanelComponent, Fields: []api.Field{{Name: api.SizeField, Value: vector(size)}}}}
 			} else {
 				part.Parent = id
 			}

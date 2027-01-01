@@ -166,11 +166,11 @@ func (edit ResizeTiles) apply(s *Scene) (undo Edit, err error) {
 	if edit.Columns < 1 || edit.Rows < 1 || edit.Columns > mostTiles || edit.Rows > mostTiles {
 		return nil, fmt.Errorf("entity %s: a map must have from 1 to %d columns and rows", e, mostTiles)
 	}
-	old, err := replace(m, SetField{Field: "Rows", Value: api.Value{Kind: api.KindList}})
+	old, err := replace(m, SetField{Field: api.RowsField, Value: api.Value{Kind: api.KindList}})
 	if err != nil {
 		return nil, err
 	}
-	back := SetField{Entity: edit.Entity, Component: edit.Component, Field: "Rows", Value: old}
+	back := SetField{Entity: edit.Entity, Component: edit.Component, Field: api.RowsField, Value: old}
 	if _, err := replace(m, back); err != nil {
 		return nil, err
 	}

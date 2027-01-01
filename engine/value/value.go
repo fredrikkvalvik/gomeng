@@ -170,11 +170,11 @@ func ofCurve(c api.Curve) api.Value {
 	var points []api.Value
 	for _, p := range c {
 		fields := []api.Field{
-			{Name: "At", Value: api.Value{Kind: api.KindFloat, Float: p.At}},
-			{Name: "Value", Value: api.Value{Kind: api.KindFloat, Float: p.Value}},
+			{Name: api.AtField, Value: api.Value{Kind: api.KindFloat, Float: p.At}},
+			{Name: api.ValueField, Value: api.Value{Kind: api.KindFloat, Float: p.Value}},
 		}
 		if p.Corner {
-			fields = append(fields, api.Field{Name: "Corner", Value: api.Value{Kind: api.KindBool, Bool: true}})
+			fields = append(fields, api.Field{Name: api.CornerField, Value: api.Value{Kind: api.KindBool, Bool: true}})
 		}
 		points = append(points, api.Value{Kind: api.KindStruct, Fields: fields})
 	}

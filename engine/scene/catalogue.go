@@ -105,9 +105,9 @@ func add[T any](c *Catalogue, group string, i icon.Icon, name api.ComponentName,
 	}
 	for i, f := range fields {
 		switch {
-		case f.Name == "Size" && f.Shape.Vec2:
+		case f.Name == api.SizeField && f.Shape.Vec2:
 			fields[i].Gizmo = api.GizmoPixels
-		case f.Name == "Size" && f.Shape.Vec3:
+		case f.Name == api.SizeField && f.Shape.Vec3:
 			fields[i].Gizmo = api.GizmoSize
 		}
 	}
@@ -227,7 +227,7 @@ func (c *Catalogue) Check(of *Component) error {
 	}
 	data := reflect.ValueOf(of.Data).Elem()
 	for _, f := range c.types[of.Type].strict {
-		if camera, ok := of.Data.(*Camera3D); ok && f.Name == "Height" && camera.Angle != 0 {
+		if camera, ok := of.Data.(*Camera3D); ok && f.Name == api.HeightField && camera.Angle != 0 {
 			continue // it only counts without perspective
 		}
 		v := data.Field(f.index)

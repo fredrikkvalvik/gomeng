@@ -129,7 +129,7 @@ func (h *Handle) takeFlat(at *protocol.Placement, scale float64) (problem string
 		if sides, ok = sidesIn(h.name, false); !ok {
 			return "there is no such handle in 2D"
 		}
-		gap, h.fields = besideBox, []api.FieldName{api.ScaleField, "Size"}
+		gap, h.fields = besideBox, []api.FieldName{api.ScaleField, api.SizeField}
 	}
 	var box scene.Rect
 	for i, a := range at.Areas {
@@ -189,7 +189,7 @@ func (h *Handle) takeIn3D(f *scene.Frame, scale float64) (problem string) {
 	if !ok {
 		return "there is no such handle in the 3D world"
 	}
-	h.fields = []api.FieldName{api.ScaleField, "Size"}
+	h.fields = []api.FieldName{api.ScaleField, api.SizeField}
 	b := f.Covers
 	on := api.Vec3{X: between(b.Min.X, b.Max.X, sides.X), Y: between(b.Min.Y, b.Max.Y, sides.Y), Z: between(b.Min.Z, b.Max.Z, sides.Z)}
 	seen, _ := f.Own.See(on)

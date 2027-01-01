@@ -295,7 +295,7 @@ func (m *workbench) choose(selected func(*toolbox) []string) {
 // itself, or else with the one that is open. Call it with mu held.
 func (b *toolboxes) selectedIn(at session.Place) []string {
 	for _, box := range b.open {
-		if of := box.asked.at; of.Place == at && of.Field == "" {
+		if of := box.asked.at; of.Place == at && !of.Field.IsSet() {
 			return box.selected
 		}
 	}

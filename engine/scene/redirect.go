@@ -109,7 +109,7 @@ func pointToEntities(entities []EntityData) bool {
 // own.
 func (c ComponentData) settable() []api.Field {
 	if c.Type == api.ScriptComponent {
-		return find(c.Fields, "Fields").Fields
+		return find(c.Fields, api.FieldsField).Fields
 	}
 	return c.Fields
 }
@@ -117,7 +117,7 @@ func (c ComponentData) settable() []api.Field {
 // with returns the component with another value in one of those fields.
 func (c ComponentData) with(field api.FieldName, v api.Value) ComponentData {
 	if c.Type == api.ScriptComponent {
-		field, v = "Fields", api.Value{Kind: api.KindStruct, Fields: setField(c.settable(), field, v)}
+		field, v = api.FieldsField, api.Value{Kind: api.KindStruct, Fields: setField(c.settable(), field, v)}
 	}
 	c.Fields = setField(c.Fields, field, v)
 	return c
