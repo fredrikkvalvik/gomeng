@@ -42,12 +42,12 @@ func (s Settings) KeepInEveryGame(choices ...Choice) error {
 
 // setLine changes the line of a setting that is in no table, or adds one, and keeps all the
 // rest of a file that somebody has written by hand. If that cannot be done, it says so.
-func setLine(text []byte, name string, value any) ([]byte, error) {
+func setLine(text []byte, name Name, value any) ([]byte, error) {
 	want, err := readKeys(text)
 	if err != nil {
 		return nil, err
 	}
-	line := name + " = " + textOfValue(value)
+	line := string(name) + " = " + textOfValue(value)
 	var changed string
 	if at := lineOf(text, name); at != nil {
 		changed = string(text[:at[0]]) + line + commentOf(string(text[at[0]:at[1]])) + string(text[at[1]:])
@@ -56,7 +56,7 @@ func setLine(text []byte, name string, value any) ([]byte, error) {
 		top := len(regexp.MustCompile(`\A(#[^\n]*\n)+\r?\n`).Find(text))
 		changed = string(text[:top]) + line + "\n" + string(text[top:])
 	}
-	want[name] = value
+	want[string(name)] = value
 	if now, err := readKeys([]byte(changed)); err != nil || !reflect.DeepEqual(now, want) {
 		return nil, fmt.Errorf("the editor cannot change %s without changing more, so write it there yourself: %s", name, line)
 	}
@@ -64,15 +64,15 @@ func setLine(text []byte, name string, value any) ([]byte, error) {
 }
 
 // lineOf returns where the line of a setting begins and ends, or else the one with its old name.
-func lineOf(text []byte, name string) []int {
-	names := []string{name}
+func lineOf(text []byte, name Name) []int {
+	names := []Name{name}
 	for old, now := range oldNames {
-		if string(now) == name {
-			names = append(names, string(old))
+		if now == name {
+			names = append(names, old)
 		}
 	}
 	for _, name := range names {
-		if at := regexp.MustCompile(`(?m)^[ \t]*` + regexp.QuoteMeta(name) + `[ \t]*=[^\r\n]*`).FindIndex(text); at != nil {
+		if at := regexp.MustCompile(`(?m)^[ \t]*` + regexp.QuoteMeta(string(name)) + `[ \t]*=[^\r\n]*`).FindIndex(text); at != nil {
 			return at
 		}
 	}

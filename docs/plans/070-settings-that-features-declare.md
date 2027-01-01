@@ -76,3 +76,7 @@ If it does not get simpler after step 2, the work stops.
 - The dialog writes both settings at once. If one of them cannot be written, the other is not either.
 - Messages about an old name have the new one.
 - Versions before plan 054 had the command in a file `code-command`. That is still taken over.
+
+**Step 6, 2027-01-01.** Nothing of the fixed list and its structs is left. `editor/settings` has one file for each thing that it does: `setting.go` declares, `list.go` has the list and what is asked of all settings at once, `reading.go` reads, `keeping.go` and `ownfile.go` write, and `oldnames.go` is the only place that knows old names. The lists are still exported, and so is `session.CodeCommand`, because the window changes that one.
+
+A new setting is its declaration and its place in a list. Nothing in `editor/settings` changes for it.
