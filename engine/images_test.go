@@ -6,6 +6,7 @@ import (
 	"iter"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -14,18 +15,14 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // allChanged says that every file has changed, whenever it is asked.
 type allChanged struct{}
 
-func (allChanged) Changed(paths iter.Seq[string]) (changed []string) {
-	for path := range paths {
-		changed = append(changed, path)
-	}
-	return changed
-}
+func (allChanged) Changed(files iter.Seq[paths.InGame]) []paths.InGame { return slices.Collect(files) }
 
 // redrawn is an editor that counts how often it should get a new picture.
 type redrawn struct {

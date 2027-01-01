@@ -36,7 +36,7 @@ func TestSave(t *testing.T) {
 	s, _ := running(t)
 	before := s.readFile()
 	view := s.viewer.view()
-	assert.Equal(t, "main.toml", view.SceneFile)
+	assert.Equal(t, mainScene, view.SceneFile)
 	assert.False(t, view.Unsaved)
 	require.NoError(t, s.Save(false))
 	assert.Equal(t, before, s.readFile(), "saving an unchanged scene changes nothing")

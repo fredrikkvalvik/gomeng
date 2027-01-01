@@ -11,6 +11,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -182,13 +183,13 @@ func TestUndoAcrossSceneAndData(t *testing.T) {
 
 	// Data does not lead back to another scene, but an edit there does.
 	require.NoError(t, s.NewScene("menu", false))
-	assert.Equal(t, []string{"main.toml"}, s.viewer.view().UnsavedScenes)
+	assert.Equal(t, []paths.InGame{mainScene}, s.viewer.view().UnsavedScenes)
 	undo()
 	undo()
-	assert.Equal(t, "menu.toml", s.viewer.view().SceneFile)
+	assert.Equal(t, menuScene, s.viewer.view().SceneFile)
 	assert.Equal(t, []string{"shot"}, s.keys("cards"))
 	undo()
-	assert.Equal(t, "main.toml", s.viewer.view().SceneFile)
+	assert.Equal(t, mainScene, s.viewer.view().SceneFile)
 	assert.Equal(t, travel{}, undo())
 }
 
@@ -204,7 +205,7 @@ func TestAnEntryInUseStays(t *testing.T) {
 	require.NoError(t, s.Edit(scene.AddComponent{Entity: added, Component: mover}))
 	require.NoError(t, s.Edit(scene.SetField{Entity: added, Field: "Builds", Value: text("archer")}))
 	require.NoError(t, s.Save(false))
-	require.NoError(t, s.OpenScene("main.toml"))
+	require.NoError(t, s.OpenScene(mainScene))
 	require.NoError(t, s.Edit(builds("archer"))) // it is not saved
 
 	for _, edit := range []data.Edit{data.Remove{Table: "towers", Key: "archer"}, data.Rename{Table: "towers", Key: "archer", To: "bow"}} {

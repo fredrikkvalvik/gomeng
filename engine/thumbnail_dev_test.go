@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
@@ -19,7 +20,7 @@ func TestThumbnails(t *testing.T) {
 	require.NoError(t, err)
 	const side = 128
 	size := image.Pt(side, side)
-	for name, files := range map[string][]string{
+	for name, files := range map[string][]paths.InGame{
 		"ferry": {"assets/whale.glb", "templates/isle.toml"}, "defense": {"templates/tower.toml"}, "bird": {"templates/pipes.toml"},
 	} {
 		g, _ := previewed(t, filepath.Join(root, "../examples", name))
@@ -34,10 +35,10 @@ func TestThumbnails(t *testing.T) {
 			}
 			if name == "defense" {
 				_, uses := g.thumbnail("templates/tower.toml", side)
-				assert.Contains(t, uses, "assets/things.png", "the image of its sheet")
+				assert.Contains(t, uses, paths.InGame("assets/things.png"), "the image of its sheet")
 				pixels, uses := g.thumbnail("templates/gone.toml", side)
 				assert.Nil(t, pixels)
-				assert.Contains(t, uses, "templates/gone.toml", "it may come")
+				assert.Contains(t, uses, paths.InGame("templates/gone.toml"), "it may come")
 			}
 		})
 	}

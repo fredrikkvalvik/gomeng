@@ -7,6 +7,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -27,12 +28,12 @@ type scenePanel struct {
 
 	m        *model
 	askedFor protocol.Show
-	views    map[string]*sceneView // what the user looks at, by the file of the scene
-	asked    *controls             // who was asked for pictures of that size
-	press    *press                // nil unless a button is down on the panel
-	stroke   *stroke               // the same while painting
-	pointed  api.Cell              // the cell under the pointer while painting
-	pointing bool                  // there is one
+	views    map[paths.InGame]*sceneView // what the user looks at in each scene
+	asked    *controls                   // who was asked for pictures of that size
+	press    *press                      // nil unless a button is down on the panel
+	stroke   *stroke                     // the same while painting
+	pointed  api.Cell                    // the cell under the pointer while painting
+	pointing bool                        // there is one
 
 	drawn *protocol.EntityState // what the grips were drawn for
 }
@@ -55,7 +56,7 @@ type press struct {
 }
 
 func newScenePanel(m *model) *scenePanel {
-	p := &scenePanel{m: m, views: map[string]*sceneView{}}
+	p := &scenePanel{m: m, views: map[paths.InGame]*sceneView{}}
 	p.looking = looking{
 		m: m.workbench, gizmos: m.gizmos,
 		here: p.view, free: func() bool { return m.ownView3D.Get() }, click: p.clicked,
@@ -153,7 +154,7 @@ func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	p.m.density = r.Scale()
 	p.arrange(bounds)
 	r.Fill(bounds, 0, r.Theme.Muted)
-	if isTemplateFile(p.m.sceneFile.Get()) {
+	if isTemplate(p.m.sceneFile.Get()) {
 		tint := templateInk
 		tint.A = 0x14
 		r.Fill(bounds, 0, tint)
@@ -186,7 +187,7 @@ func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 func (p *scenePanel) ask(bounds fluidui.Rect, scale float64) {
 	session := p.m.current.Load()
 	if session != p.asked {
-		p.views = map[string]*sceneView{} // it is another project
+		p.views = map[paths.InGame]*sceneView{} // it is another project
 	}
 	show := p.request(bounds, scale)
 	same := show.Space == p.askedFor.Space && equal(show.Look, p.askedFor.Look) && equal(show.Eye, p.askedFor.Eye)

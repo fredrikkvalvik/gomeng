@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // Load reads a scene from the files of a game. Warnings are about content that is kept but not
 // used.
-func (c *Catalogue) Load(files fs.FS, path string) (s *Scene, warnings []string, err error) {
-	data, err := fs.ReadFile(files, path)
+func (c *Catalogue) Load(files fs.FS, path paths.InGame) (s *Scene, warnings []string, err error) {
+	data, err := fs.ReadFile(files, string(path))
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene: %w", err)
 	}
@@ -34,8 +36,8 @@ func (s *Scene) Save(path string) error {
 
 // Decode reads a scene from the contents of a scene file. The templates that are placed in
 // it come from the files of the game, where path is that of the scene.
-func (c *Catalogue) Decode(files fs.FS, path string, data []byte) (s *Scene, warnings []string, err error) {
-	return filler{types: c, files: files, open: []string{path}}.decode(data)
+func (c *Catalogue) Decode(files fs.FS, path paths.InGame, data []byte) (s *Scene, warnings []string, err error) {
+	return filler{types: c, files: files, open: []paths.InGame{path}}.decode(data)
 }
 
 func (f filler) decode(data []byte) (s *Scene, warnings []string, err error) {

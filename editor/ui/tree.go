@@ -346,7 +346,7 @@ func treeNodes(entities []session.Entity) []fluidui.TreeNode {
 			made = append(made, node)
 		default:
 			if !e.Parent.IsSet() {
-				node.Parent = sceneGroup + e.Scene
+				node.Parent = sceneGroup + string(e.Scene)
 				group(&others, node.Parent, "", session.SceneTitle(e.Scene))
 			}
 			others = append(others, node)

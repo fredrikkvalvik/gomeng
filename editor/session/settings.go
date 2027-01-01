@@ -9,6 +9,8 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/toml"
 )
 
@@ -188,17 +190,22 @@ func (s Settings) keepOverlays(chosen Overlays) {
 	s.keep(overlaysSetting, differing(asMap(chosen), asMap(Overlays{})))
 }
 
-// lastScene returns the name of the scene or template that was open last, or nothing.
-func (s Settings) lastScene() string {
+// lastScene returns the scene or template that was open last, or nothing. The setting has a
+// scene without its folder.
+func (s Settings) lastScene() paths.InGame {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	return valueOf[string](s, openSetting, yoursInGame)
+	last := paths.NewInGame(filepath.ToSlash(valueOf[string](s, openSetting, yoursInGame)))
+	if !last.IsSet() || last.IsIn(filekind.TemplateDir) {
+		return last
+	}
+	return last.In(filekind.SceneDir)
 }
 
-func (s Settings) keepScene(name string) {
+func (s Settings) keepScene(file paths.InGame) {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	s.keep(openSetting, name)
+	s.keep(openSetting, string(file.From(filekind.SceneDir)))
 }
 
 // valueOf returns a setting that may be in one place and starts with nothing.

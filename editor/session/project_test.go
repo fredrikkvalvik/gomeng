@@ -171,7 +171,7 @@ func TestTheRealGame(t *testing.T) {
 	line := v.log()[slices.Index(texts(v.log()), "started")]
 	assert.Equal(t, "Mover", line.Script)
 	assert.EqualValues(t, other, line.Entity)
-	require.NoError(t, session.OpenScene("main.toml"))
+	require.NoError(t, session.OpenScene(mainScene))
 
 	// Stop brings the scene back.
 	session.Stop()
@@ -394,7 +394,7 @@ func TestARealTemplate(t *testing.T) {
 		require.NoError(t, session.Edit(edit))
 	}
 	require.NoError(t, session.Save(false))
-	require.NoError(t, session.OpenScene("main.toml"))
+	require.NoError(t, session.OpenScene(mainScene))
 	gate := find(v.view(), "Gate")
 	require.NoError(t, session.Edit(scene.SetField{Entity: gate, Component: 0, Field: "Template", Value: text("boss")}))
 	edited := v.view().Entities
@@ -407,7 +407,7 @@ func TestARealTemplate(t *testing.T) {
 			return slices.ContainsFunc(c.Fields, func(f api.Field) bool { return f.Name == "Radius" && f.Value.Float == 7 })
 		})
 	})
-	view = wait("the star", func(v View) bool { return v.Elsewhere == "won.toml" && find(v, "Star") != "" })
+	view = wait("the star", func(v View) bool { return v.Elsewhere == "scenes/won.toml" && find(v, "Star") != "" })
 	assert.Equal(t, edited, view.Entities[:len(edited)], "the edited scene stays in view")
 	session.Stop()
 	view = wait("stopped", func(v View) bool { return v.Elsewhere == "" })

@@ -17,19 +17,20 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // Problem is something that would not work in a release.
 type Problem struct {
-	File string // relative to the game's folder
+	File paths.InGame
 	Line int    // 0 if there is no line to name
 	In   string // which part of the file, or empty
 	Text string
 }
 
 func (p Problem) String() string {
-	where := p.File
+	where := string(p.File)
 	if p.Line > 0 {
 		where += ":" + strconv.Itoa(p.Line)
 	}
@@ -89,48 +90,49 @@ func realDir(dir string) (string, error) {
 
 type checker struct {
 	game     fs.FS
-	files    []string
+	files    []paths.InGame
 	problems []Problem
 }
 
 func (c *checker) checkSettings() {
+	file := data.FileOf(api.SettingsTable)
 	settings, err := data.LoadSettings(c.game)
 	if err != nil {
-		c.problems = append(c.problems, Problem{File: api.SettingsTable, Text: err.Error()})
+		c.problems = append(c.problems, Problem{File: file, Text: err.Error()})
 		return
 	}
 	if !settings.Start.IsSet() {
-		c.problems = append(c.problems, Problem{File: api.SettingsTable, Text: "there is no start scene"})
+		c.problems = append(c.problems, Problem{File: file, Text: "there is no start scene"})
 	}
 	for _, scene := range []api.SceneRef{settings.Start, settings.Global} {
 		if scene.IsSet() {
-			c.need(Problem{File: api.SettingsTable}, filekind.Path(api.RefScene, scene.String()))
+			c.need(Problem{File: file}, filekind.FileOf(scene))
 		}
 	}
 }
 
 // checkFile looks through a scene, a template, a file with data or a model.
-func (c *checker) checkFile(file string) {
+func (c *checker) checkFile(file paths.InGame) {
 	if modelfile.IsModel(file) {
 		c.checkModel(file)
 		return
 	}
-	if path.Ext(file) != data.Ext {
+	if path.Ext(string(file)) != data.Ext {
 		return
 	}
 	var err error
-	switch folder, _, _ := strings.Cut(file, "/"); folder {
-	case api.SettingsTable: // see checkSettings
-	case data.Dir:
+	switch {
+	case file == data.FileOf(api.SettingsTable): // see checkSettings
+	case file.IsIn(data.Dir):
 		var text []byte
 		var entries []api.DataEntry
-		if text, err = fs.ReadFile(c.game, file); err == nil {
+		if text, err = fs.ReadFile(c.game, string(file)); err == nil {
 			entries, err = data.Decode(data.NameOf(file), text)
 		}
 		for _, e := range entries {
 			c.checkFields(Problem{File: file, In: e.Key}, e.Fields)
 		}
-	case scene.TemplateDir:
+	case file.IsIn(filekind.TemplateDir):
 		if _, _, err = scene.EngineTypes().LoadTemplate(c.game, file); err == nil {
 			err = c.checkScene(file)
 		}
@@ -143,21 +145,21 @@ func (c *checker) checkFile(file string) {
 }
 
 // checkModel looks for the files beside a model.
-func (c *checker) checkModel(file string) {
-	text, err := fs.ReadFile(c.game, file)
+func (c *checker) checkModel(file paths.InGame) {
+	text, err := fs.ReadFile(c.game, string(file))
 	var model modelfile.Content
 	if err == nil {
-		model, err = modelfile.Read(text)
+		model, err = modelfile.Read(file, text)
 	}
 	if err != nil {
 		c.problems = append(c.problems, Problem{File: file, Text: err.Error()})
 	}
-	for _, name := range model.Files {
-		c.need(Problem{File: file}, path.Join(path.Dir(file), name))
+	for _, other := range model.Files {
+		c.need(Problem{File: file}, other)
 	}
 }
 
-func (c *checker) checkScene(file string) error {
+func (c *checker) checkScene(file paths.InGame) error {
 	s, _, err := scene.EngineTypes().Load(c.game, file)
 	if err != nil {
 		return err
@@ -188,8 +190,10 @@ func (c *checker) checkFields(at Problem, fields []api.Field) {
 }
 
 func (c *checker) checkValue(at Problem, v api.Value) {
-	if v.Kind == api.KindString && isFile(v.String) {
-		c.need(at, v.String)
+	if v.Kind == api.KindString {
+		if file := paths.NewInGame(v.String); isFile(file) {
+			c.need(at, file)
+		}
 	}
 	c.checkFields(at, v.Fields)
 	for _, item := range v.List {
@@ -197,19 +201,26 @@ func (c *checker) checkValue(at Problem, v api.Value) {
 	}
 }
 
-// isFile says if a text looks like the name of a file, and not only like how one ends.
-func isFile(text string) bool { return hasFormat(text) && path.Base(text) != path.Ext(text) }
+// isFile says if what may be any text looks like the name of a file, and not only like how one
+// ends.
+func isFile(file paths.InGame) bool {
+	return hasFormat(file) && string(file.Base()) != path.Ext(string(file))
+}
 
 // need notes a problem if a release would not have a file.
-func (c *checker) need(at Problem, file string) {
+func (c *checker) need(at Problem, file paths.InGame) {
 	if slices.Contains(c.files, file) {
 		return
 	}
-	at.Text = file + " is not there"
-	if i := slices.IndexFunc(c.files, func(other string) bool { return strings.EqualFold(other, file) }); i >= 0 {
+	at.Text = fmt.Sprintf("%s is not there", file)
+	if i := slices.IndexFunc(c.files, func(other paths.InGame) bool { return strings.EqualFold(string(other), string(file)) }); i >= 0 {
 		at.Text = fmt.Sprintf("%s is called %s: capital letters count", file, c.files[i])
-	} else if _, err := fs.Stat(c.game, file); err == nil {
-		at.Text = file + " is not in a release, which only has " + strings.Join(inRelease, ", ")
+	} else if _, err := fs.Stat(c.game, string(file)); err == nil {
+		has := make([]string, len(inRelease))
+		for i, folder := range inRelease {
+			has[i] = string(folder)
+		}
+		at.Text = fmt.Sprintf("%s is not in a release, which only has %s", file, strings.Join(has, ", "))
 	}
 	c.problems = append(c.problems, at)
 }

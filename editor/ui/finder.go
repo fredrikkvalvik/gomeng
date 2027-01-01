@@ -15,6 +15,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 )
 
 // finder is the list that goes to anything: the user types a part of a name, and picks one
@@ -294,14 +295,9 @@ func (f *finder) everything() []found {
 	}
 	m := f.m
 	var all []found
-	for _, files := range []struct {
-		names  []string
-		detail string
-	}{{m.scenes.Get(), "scene"}, {m.templates.Get(), "template"}} {
-		for _, name := range files.names {
-			at := session.Place{Scene: name}
-			all = append(all, found{id: files.detail + ":" + name, name: plainTitle(name), detail: files.detail, mark: m.markOf(at), at: at})
-		}
+	for _, file := range slices.Concat(m.scenes.Get(), m.templates.Get()) {
+		at := session.Place{Scene: file}
+		all = append(all, found{id: nodeOf(at), name: filekind.NameOf(file), detail: filekind.Of(file), mark: m.markOf(at), at: at})
 	}
 	tables := m.tables.Get()
 	if at := slices.IndexFunc(tables, func(t session.Table) bool { return t.Name == api.SettingsTable }); at >= 0 {
@@ -323,9 +319,10 @@ func (f *finder) everything() []found {
 		all = append(all, found{id: "script:" + name, name: name, detail: "script", mark: scriptMark, do: func() { m.openScript(name) }})
 	}
 	for _, file := range m.files.Get() {
-		all = append(all, found{id: "file:" + file.Path, name: path.Base(file.Path), detail: path.Dir(file.Path), mark: kindMark(api.RefKind{What: file.Kind}), do: func() {
-			m.browser.start(anyKind, file.Path)
-			m.browser.search.Set(strings.TrimSuffix(path.Base(file.Path), path.Ext(file.Path))) // or it could be far down in its folder
+		id, name := string(file.Path), string(file.Path.Base())
+		all = append(all, found{id: "file:" + id, name: name, detail: string(file.Path.Folder()), mark: kindMark(api.RefKind{What: file.Kind}), do: func() {
+			m.browser.start(anyKind, id)
+			m.browser.search.Set(strings.TrimSuffix(name, path.Ext(name))) // or it could be far down in its folder
 			m.panels.reveal(filesView)
 		}})
 	}

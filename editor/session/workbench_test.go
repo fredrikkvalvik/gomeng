@@ -292,8 +292,8 @@ func TestARefusedUndoTouchesNothing(t *testing.T) {
 	s, _ := withWeapons(t)
 	require.NoError(t, s.Edit(s.holds("staff")))
 	require.NoError(t, s.RenameEntry("weapons", "staff", "cane"))
-	require.NoError(t, s.NewScene("other", false))
-	require.NoError(t, s.OpenScene("other.toml"))
+	require.NoError(t, s.NewScene("menu", false))
+	require.NoError(t, s.OpenScene(menuScene))
 	s.update(func() {
 		for _, st := range s.past {
 			st.outdated = true
@@ -302,7 +302,7 @@ func TestARefusedUndoTouchesNothing(t *testing.T) {
 	cane := s.openEntry("weapons", "cane")
 	_, ok := s.Undo()
 	assert.False(t, ok)
-	assert.Equal(t, "other.toml", s.viewer.view().SceneFile)
+	assert.Equal(t, menuScene, s.viewer.view().SceneFile)
 	assert.Len(t, s.past, 2)
 
 	cane.Close()

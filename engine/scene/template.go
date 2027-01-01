@@ -7,10 +7,8 @@ import (
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
-
-// TemplateDir is where a game has its templates.
-const TemplateDir = "templates"
 
 // Template is an entity, with everything that moves with it, to make copies
 // from. Its file is a scene with one entity that has no parent.
@@ -22,23 +20,23 @@ type Template struct {
 
 // LoadTemplate reads a template from the files of a game. Warnings are about content
 // that is not used.
-func (c *Catalogue) LoadTemplate(files fs.FS, path string) (t *Template, warnings []string, err error) {
+func (c *Catalogue) LoadTemplate(files fs.FS, path paths.InGame) (t *Template, warnings []string, err error) {
 	return filler{types: c, files: files}.load(path)
 }
 
 // LoadToPlace reads a template that is to be placed in the file at path, by its name. It
 // fails if the two would hold each other.
-func (c *Catalogue) LoadToPlace(files fs.FS, name, path string) (*Template, error) {
+func (c *Catalogue) LoadToPlace(files fs.FS, name string, path paths.InGame) (*Template, error) {
 	var loop error
-	t, _, err := filler{c, files, []string{path}, &loop}.template(name)
+	t, _, err := filler{c, files, []paths.InGame{path}, &loop}.template(name)
 	if err == nil {
 		err = loop
 	}
 	return t, err
 }
 
-func (f filler) load(path string) (t *Template, warnings []string, err error) {
-	data, err := fs.ReadFile(f.files, path)
+func (f filler) load(path paths.InGame) (t *Template, warnings []string, err error) {
+	data, err := fs.ReadFile(f.files, string(path))
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene: %w", err)
 	}

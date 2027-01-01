@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
@@ -12,7 +13,7 @@ import (
 // awaitedScript is a new script that an entity gets as soon as the game has it.
 type awaitedScript struct {
 	name   string
-	scene  string // the path of the file
+	scene  paths.InGame
 	entity api.EntityID
 	until  time.Time
 }

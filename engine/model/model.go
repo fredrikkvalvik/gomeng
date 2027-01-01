@@ -7,6 +7,7 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -16,7 +17,7 @@ type Model struct {
 	// Box is the smallest box around the model while it stands still.
 	Box scene.Box
 	// Files are those that it was read from: its own, and others that this one names.
-	Files []string
+	Files []paths.InGame
 
 	nodes []node // a parent always comes before its children
 	skins []skin

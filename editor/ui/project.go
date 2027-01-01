@@ -11,7 +11,8 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 const (
@@ -22,8 +23,8 @@ const (
 
 // contents is what there is in a game: scenes, templates and tables of data.
 type contents struct {
-	scenes, templates, unsaved []string
-	start, global              string // names of scenes
+	scenes, templates, unsaved []paths.InGame
+	start, global              paths.InGame // of the scenes
 	tables                     []tableLine
 	hasSettings                bool
 	names                      session.Names
@@ -50,13 +51,8 @@ func contentsOf(v session.View) contents {
 	return p
 }
 
-// isTemplateFile says so of the name of a scene or template.
-func isTemplateFile(name string) bool { return strings.HasPrefix(name, scene.TemplateDir) }
-
-// plainTitle is the name of a scene or template where its icon says which of them it is.
-func plainTitle(name string) string {
-	return strings.TrimPrefix(session.SceneTitle(name), scene.TemplateDir+"/")
-}
+// isTemplate says so of a scene or template.
+func isTemplate(file paths.InGame) bool { return filekind.Of(file) == api.RefTemplate }
 
 func (m *model) markOf(at session.Place) mark {
 	p := m.project.Get()
@@ -65,7 +61,7 @@ func (m *model) markOf(at session.Place) mark {
 		return settingsMark
 	case at.Table != "":
 		return dataMark
-	case isTemplateFile(at.Scene):
+	case isTemplate(at.Scene):
 		return templateMark
 	case at.Scene == p.global:
 		return globalMark
@@ -76,18 +72,21 @@ func (m *model) markOf(at session.Place) mark {
 }
 
 // above returns the names that a scene or template is listed under, the closest one last.
-func (p contents) above(name string) (names []string) {
+func (p contents) above(file paths.InGame) (names []string) {
 	under := p.names.Scenes
-	if isTemplateFile(name) {
+	if isTemplate(file) {
 		under = p.names.Templates
 	}
-	for title := plainTitle(name); under[title] != "" && !goesInCircles(title, under); {
+	for title := filekind.NameOf(file); under[title] != "" && !goesInCircles(title, under); {
 		title = under[title]
 		names = append(names, title)
 	}
 	slices.Reverse(names)
 	return names
 }
+
+// top returns the node that stays above the others: the global scene, or nothing.
+func (p contents) top() string { return nodeOf(session.Place{Scene: p.global}) }
 
 // projectPane is the project, or what is inside the open scene or template.
 func projectPane(m *model) fluidui.Element {
@@ -105,7 +104,7 @@ func projectPane(m *model) fluidui.Element {
 			fluidui.FlexRow(
 				iconButton("outside", "arrow-left", "Show the project", m.showProject),
 				icon,
-				fluidui.Text("").ID("inside").BindText(fluidui.Computed(m.sceneFile, plainTitle)).Weight(600).Truncate().Grow(1),
+				fluidui.Text("").ID("inside").BindText(fluidui.Computed(m.sceneFile, filekind.NameOf)).Weight(600).Truncate().Grow(1),
 			).Gap(space).Padding(space, space, 0, space).Align(fluidui.AlignCenter).NoShrink(),
 			entityButtons(m),
 		).NoShrink().BindVisible(m.inside),
@@ -146,7 +145,7 @@ type projectList struct {
 	back   bool                      // the user was inside a scene before that
 }
 
-// The IDs of nodes begin with one of these, and the name of the file or table follows.
+// The IDs of nodes begin with one of these, and the file or the name of the table follows.
 // Alone, it is the ID of the heading.
 const (
 	sceneNodes    = "scene:"
@@ -159,12 +158,12 @@ func nodeOf(at session.Place) string {
 	switch {
 	case at.Table != "":
 		return dataNodes + at.Table
-	case at.Scene == "":
+	case !at.Scene.IsSet():
 		return ""
-	case isTemplateFile(at.Scene):
-		return templateNodes + at.Scene
+	case isTemplate(at.Scene):
+		return templateNodes + string(at.Scene)
 	}
-	return sceneNodes + at.Scene
+	return sceneNodes + string(at.Scene)
 }
 
 // placeOf is the reverse of nodeOf. It is false for a heading or group.
@@ -176,7 +175,7 @@ func placeOf(node string) (at session.Place, ok bool) {
 	if kind+":" == dataNodes {
 		return session.Place{Table: name}, true
 	}
-	return session.Place{Scene: name}, true
+	return session.Place{Scene: paths.NewInGame(name)}, true
 }
 
 func (l *projectList) element() fluidui.Element {
@@ -333,7 +332,7 @@ func (l *projectList) node(id string) fluidui.TreeNode { return nodeWith(l.nodes
 // those. The global scene stays on top. With a search, it is not clear where things are.
 func (l *projectList) canMove(id string) bool {
 	kind := headingOf(id)
-	return id != kind && (kind == sceneNodes || kind == templateNodes) && id != sceneNodes+l.m.project.Get().global && l.m.search.Get() == ""
+	return id != kind && (kind == sceneNodes || kind == templateNodes) && id != l.m.project.Get().top() && l.m.search.Get() == ""
 }
 
 // headingOf returns the ID of the heading that a node belongs to.
@@ -349,7 +348,7 @@ func (l *projectList) dropAt(drag fluidui.DragEvent) (under string, ok bool) {
 	if !ok {
 		under = headingOf(l.pressed)
 	}
-	if headingOf(under) != headingOf(l.pressed) || under == sceneNodes+l.m.project.Get().global {
+	if headingOf(under) != headingOf(l.pressed) || under == l.m.project.Get().top() {
 		return "", false
 	}
 	for id := under; id != ""; id = l.node(id).Parent {
@@ -419,36 +418,38 @@ func (l *projectList) enter(id string) {
 // projectNodes returns the list. With a search, it has only the names that contain that,
 // and what those are under.
 func projectNodes(p contents, search string) []fluidui.TreeNode {
-	unsaved := func(name string) string {
-		if slices.Contains(p.unsaved, name) {
-			return "•"
+	node := func(file paths.InGame, m mark) fluidui.TreeNode {
+		n := fluidui.TreeNode{ID: nodeOf(session.Place{Scene: file}), Text: filekind.NameOf(file), Icon: m.icon}
+		if slices.Contains(p.unsaved, file) {
+			n.Detail = "•"
 		}
-		return ""
+		return n
 	}
 	var settings, scenes, templates, tables []fluidui.TreeNode
 	if p.hasSettings {
 		settings = []fluidui.TreeNode{{ID: nodeOf(gameSettings), Text: settingsTitle, Icon: settingsMark.icon}}
 	}
-	for _, name := range p.scenes {
-		m := sceneMark
-		switch name {
+	for _, file := range p.scenes {
+		var m mark
+		switch file {
 		case p.global:
 			m = globalMark
 		case p.start:
 			m = startMark
+		default:
+			m = sceneMark
 		}
-		scenes = append(scenes, fluidui.TreeNode{ID: sceneNodes + name, Text: plainTitle(name), Icon: m.icon, Detail: unsaved(name)})
+		scenes = append(scenes, node(file, m))
 	}
-	for _, name := range p.templates {
-		templates = append(templates, fluidui.TreeNode{ID: templateNodes + name, Text: plainTitle(name), Icon: templateMark.icon, Detail: unsaved(name)})
+	for _, file := range p.templates {
+		templates = append(templates, node(file, templateMark))
 	}
 	for _, t := range p.tables {
 		tables = append(tables, fluidui.TreeNode{ID: dataNodes + t.name, Text: t.name, Icon: dataMark.icon, Detail: strconv.Itoa(t.entries), Muted: t.readOnly})
 	}
-	first := sceneNodes + p.global
 	nodes := slices.Concat(
 		settings,
-		section(sceneNodes, "Scenes", first, scenes, p.names.Scenes),
+		section(sceneNodes, "Scenes", p.top(), scenes, p.names.Scenes),
 		section(templateNodes, "Templates", "", templates, p.names.Templates),
 		section(dataNodes, "Data", "", tables, nil))
 	return matching(nodes, search, func(id string) bool { _, ok := placeOf(id); return !ok })

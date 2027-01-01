@@ -22,6 +22,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // embedded has a small game, and what every new game gets besides its own files. Those are
@@ -102,7 +103,7 @@ func create(ctx context.Context, dir, title, example string, require func(ctx co
 	}
 	defer os.RemoveAll(temporary)
 	made := filepath.Join(temporary, name)
-	if err := writeFiles(made, map[string][]byte{"go.mod": fmt.Appendf(nil, "module %s\n\ngo %s\n", name, goVersion())}); err != nil {
+	if err := writeFiles(made, map[paths.InGame][]byte{"go.mod": fmt.Appendf(nil, "module %s\n\ngo %s\n", name, goVersion())}); err != nil {
 		return err
 	}
 	if err := require(ctx, made); err != nil {
@@ -173,7 +174,7 @@ func exampleOf(ctx context.Context, dir, name string) (original, error) {
 
 // write puts the files of a new game in dir, all but go.mod.
 func write(dir, module, title string, from original) error {
-	files := map[string][]byte{}
+	files := map[paths.InGame][]byte{}
 	err := fs.WalkDir(from.files, ".", func(name string, entry fs.DirEntry, err error) error {
 		switch {
 		case err != nil:
@@ -192,19 +193,19 @@ func write(dir, module, title string, from original) error {
 		if err != nil {
 			return fmt.Errorf("copy %s: %w", name, err)
 		}
-		files[name] = content
+		files[paths.NewInGame(name)] = content
 		return nil
 	})
 	if err != nil {
 		return err
 	}
 
-	for name, pattern := range map[string]string{".gitignore": "gitignore", "mise.toml": "mise.toml"} {
+	for file, pattern := range map[paths.InGame]string{".gitignore": "gitignore", "mise.toml": "mise.toml"} {
 		text, err := embedded.ReadFile("everygame/" + pattern + ".tmpl")
 		if err != nil {
 			return err
 		}
-		if files[name], err = fill(text, struct{ Go string }{goVersion()}); err != nil {
+		if files[file], err = fill(text, struct{ Go string }{goVersion()}); err != nil {
 			return err
 		}
 	}
@@ -215,7 +216,7 @@ func write(dir, module, title string, from original) error {
 	}
 	settings.Title, settings.Version = title, 1
 	settings.PlayerFolder = module + "-" + strings.ToLower(rand.Text()[:4]) // two games can have the same title
-	if files[api.SettingsTable], err = data.EncodeSettings(settings); err != nil {
+	if files[data.FileOf(api.SettingsTable)], err = data.EncodeSettings(settings); err != nil {
 		return err
 	}
 	return writeFiles(dir, files)
@@ -246,10 +247,10 @@ func withModule(code []byte, from, to string) ([]byte, error) {
 	return format.Source(code) // which also sorts them again
 }
 
-// writeFiles puts files in a folder. Their names have slashes.
-func writeFiles(dir string, files map[string][]byte) error {
-	for name, content := range files {
-		path := filepath.Join(dir, filepath.FromSlash(name))
+// writeFiles puts files in the folder of a game.
+func writeFiles(dir string, files map[paths.InGame][]byte) error {
+	for file, content := range files {
+		path := file.OnDisk(dir)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return err
 		}

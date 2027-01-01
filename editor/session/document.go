@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"time"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // fileInterval is how often the session looks if files have changed.
@@ -28,7 +30,8 @@ type document interface {
 
 // file is where a document is stored.
 type file struct {
-	path string
+	game string // the folder of the game that has it
+	path paths.InGame
 	disk []byte // the contents as last read or written; nil if there is no file
 	// saved is the document of that time, encoded. It differs from disk if someone
 	// wrote the file by hand.
@@ -39,16 +42,18 @@ type file struct {
 
 func (f *file) stored() *file { return f }
 
+func (f *file) onDisk() string { return f.path.OnDisk(f.game) }
+
 // hasChanged says if something else has changed the file. Programs may replace a
 // file by removing it first, so a missing one does not count.
 func (f *file) hasChanged() bool {
-	disk, err := os.ReadFile(f.path)
+	disk, err := os.ReadFile(f.onDisk())
 	return err == nil && !bytes.Equal(disk, f.disk)
 }
 
 // conflict describes a file that has changed when its document has too.
 func (f *file) conflict() string {
-	return fmt.Sprintf("%s has changed on disk, and you have unsaved edits. Save to choose which to keep.", filepath.Base(f.path))
+	return fmt.Sprintf("%s has changed on disk, and you have unsaved edits. Save to choose which to keep.", f.path.Base())
 }
 
 // compareWithFile finds out if a document has unsaved edits. Call it after every
@@ -64,10 +69,10 @@ func write(doc document) error {
 	f := doc.stored()
 	contents, err := doc.Encode()
 	if err == nil {
-		err = replaceFile(f.path, contents)
+		err = replaceFile(f.onDisk(), contents)
 	}
 	if err != nil {
-		return fmt.Errorf("save %s: %w", filepath.Base(f.path), err)
+		return fmt.Errorf("save %s: %w", f.path.Base(), err)
 	}
 	f.disk, f.saved, f.unsaved, f.problem = contents, contents, false, ""
 	return nil

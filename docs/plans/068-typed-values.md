@@ -62,4 +62,9 @@ The fields and components that the code itself knows are constants: in `engine/a
 - Found on the way: there were two ways to write an item in a path, `0` for values and `item 1` for problems, and code to turn one into the other. The window joined paths with a slash and took them apart again, which goes wrong for the key of a map with a slash in it.
 - The ID of a control for an item of a list is now `Waves.item 1.Count`. It was `Waves.0.Count`.
 
+**Files in a game, 2027-01-01.** The path of a file in the game's folder is a `paths.InGame`, with slashes on every system. `engine/filekind` is the one place that turns what a field names into a path, and back. References such as `api.ImageRef` stay what they are. Scenes and data have not changed, and neither have the editor's settings.
+
+- Found on the way: the editor had three ways to write the path of a scene, and about ten functions to go from one to another. It sent the game the path of the scene to start with as the system writes it, so on Windows with the wrong slashes. In a game whose own folder is called `data`, `game.toml` was taken for a table.
+- An error about a scene now says `scenes/main.toml`, where it said `main.toml` or the whole path on the computer.
+
 **The list of the checker, 2027-01-01.** It has eight whole packages: those that have little text. The others wait for the kinds that are still plain text, mostly names of files, tables, keys and scripts.

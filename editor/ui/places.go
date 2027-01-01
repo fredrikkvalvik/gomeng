@@ -7,6 +7,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // trail is where the user has been. It is for the UI thread only.
@@ -115,7 +117,7 @@ func (m *model) bring(at session.Place) bool {
 			m.openEntry(at.Table, at.Key)
 		}
 	} else {
-		if at.Scene != "" && at.Scene != m.sceneFile.Get() {
+		if at.Scene.IsSet() && at.Scene != m.sceneFile.Get() {
 			if !m.openScene(at.Scene) {
 				return false
 			}
@@ -137,13 +139,13 @@ func (m *model) bring(at session.Place) bool {
 
 // pathBar is above the middle. It says what is open there.
 func pathBar(m *model) fluidui.Element {
-	name := fluidui.Computed2(m.middle, m.sceneFile, func(table, file string) string {
+	name := fluidui.Computed2(m.middle, m.sceneFile, func(table string, file paths.InGame) string {
 		if table != "" {
 			return table
 		}
-		return plainTitle(file)
+		return filekind.NameOf(file)
 	})
-	unsaved := fluidui.Computed2(fluidui.Computed2(m.middle, m.sceneFile, inMiddle), m.unsavedScenes, func(at session.Place, unsaved []string) bool {
+	unsaved := fluidui.Computed2(fluidui.Computed2(m.middle, m.sceneFile, inMiddle), m.unsavedScenes, func(at session.Place, unsaved []paths.InGame) bool {
 		return at.Table == "" && slices.Contains(unsaved, at.Scene)
 	})
 	above := fluidui.Computed2(fluidui.Computed2(m.middle, m.sceneFile, inMiddle), m.project, func(at session.Place, p contents) string {
@@ -175,7 +177,7 @@ func pathBar(m *model) fluidui.Element {
 }
 
 // inMiddle returns what is open, from the table in the middle and the scene.
-func inMiddle(table, file string) session.Place {
+func inMiddle(table string, file paths.InGame) session.Place {
 	if table != "" {
 		return session.Place{Table: table}
 	}

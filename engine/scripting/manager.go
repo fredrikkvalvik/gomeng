@@ -189,7 +189,7 @@ func (m *Manager) Has(to data.Target) bool {
 		if to.Kind.What == api.RefModelAnimation {
 			return m.models.Has(m.files, api.RefTo[api.ModelAnimationRef](to.Name))
 		}
-		_, err := fs.Stat(m.files, filekind.Path(to.Kind.What, to.Name))
+		_, err := fs.Stat(m.files, string(filekind.Path(to.Kind.What, to.Name)))
 		return err == nil
 	})(to)
 }

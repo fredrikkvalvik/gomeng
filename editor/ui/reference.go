@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path"
-	"path/filepath"
 	"slices"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
@@ -13,6 +12,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 var (
@@ -52,11 +53,11 @@ func (a asset) title() string {
 }
 
 // assetsOf returns all that a field can refer to in a game.
-func assetsOf(files []session.File, tables []session.Table, templates, scenes []string) (all []asset) {
+func assetsOf(files []session.File, tables []session.Table, templates, scenes []paths.InGame) (all []asset) {
 	for _, f := range files {
-		all = append(all, asset{api.RefKind{What: f.Kind}, f.Path})
+		all = append(all, asset{api.RefKind{What: f.Kind}, filekind.NameOf(f.Path)})
 		for _, name := range f.Animations {
-			ref := api.ModelAnimationOf(api.RefTo[api.ModelRef](f.Path), name)
+			ref := api.ModelAnimationOf(api.RefTo[api.ModelRef](filekind.NameOf(f.Path)), name)
 			all = append(all, asset{ref.RefersTo(), ref.String()})
 		}
 	}
@@ -71,11 +72,8 @@ func assetsOf(files []session.File, tables []session.Table, templates, scenes []
 			}
 		}
 	}
-	for _, name := range templates {
-		all = append(all, asset{templateKind, templateName(name)})
-	}
-	for _, name := range scenes {
-		all = append(all, asset{sceneKind, session.SceneTitle(name)})
+	for _, file := range slices.Concat(templates, scenes) {
+		all = append(all, asset{api.RefKind{What: filekind.Of(file)}, filekind.NameOf(file)})
 	}
 	return all
 }
@@ -128,7 +126,7 @@ func (m *workbench) isMissing(a asset, known []asset) bool {
 	case !inFolders(a.kind):
 		return true
 	}
-	_, err := os.Stat(filepath.Join(m.dir.Get(), filepath.FromSlash(a.name)))
+	_, err := os.Stat(filekind.Path(a.kind.What, a.name).OnDisk(m.dir.Get()))
 	return errors.Is(err, os.ErrNotExist)
 }
 

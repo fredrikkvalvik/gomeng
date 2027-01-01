@@ -6,17 +6,17 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/toml"
 )
 
 const (
-	// Dir is where the files are, in the game's directory.
-	Dir = "data"
+	// Dir is where a game has the files.
+	Dir paths.InGame = "data"
 	// Ext is what their names end in.
 	Ext = ".toml"
 
@@ -24,47 +24,50 @@ const (
 	Format = 1
 )
 
-// Files returns the paths of the data files of the game in a directory: first that of its
-// settings, and then the others, sorted.
-func Files(game string) ([]string, error) {
-	files, err := filepath.Glob(FileOf(game, "*"))
-	return append([]string{FileOf(game, api.SettingsTable)}, files...), err
+// Tables returns the names of the tables that a game has files for: first that of its settings,
+// also if it has none, and then the others, sorted.
+func Tables(game fs.FS) ([]string, error) {
+	files, err := fs.Glob(game, string(FileOf("*")))
+	tables := []string{api.SettingsTable}
+	for _, file := range files {
+		tables = append(tables, NameOf(paths.NewInGame(file)))
+	}
+	return tables, err
 }
 
-// FileOf returns the path of the file with a table.
-func FileOf(game, table string) string {
+// FileOf returns the file with a table.
+func FileOf(table string) paths.InGame {
 	if table == api.SettingsTable {
-		return filepath.Join(game, table)
+		return paths.NewInGame(table)
 	}
-	return filepath.Join(game, Dir, table+Ext)
+	return paths.NewInGame(table + Ext).In(Dir)
 }
 
 // NameOf returns the name of the table that a file has. It is the reverse of
 // FileOf.
-func NameOf(path string) string {
-	if dir, name := filepath.Split(path); name == api.SettingsTable && filepath.Base(dir) != Dir {
-		return name
+func NameOf(file paths.InGame) string {
+	if !file.IsIn(Dir) {
+		return string(file) // the settings
 	}
-	return strings.TrimSuffix(filepath.Base(path), Ext)
+	return strings.TrimSuffix(string(file.Base()), Ext)
 }
 
 // Load reads all data from the files of a game, sorted by name, also its settings if it has
 // them. A game without data has none.
-func Load(files fs.FS) ([]api.DataTable, error) {
-	paths, err := fs.Glob(files, Dir+"/*"+Ext)
+func Load(game fs.FS) ([]api.DataTable, error) {
+	names, err := Tables(game)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := fs.Stat(files, api.SettingsTable); err == nil {
-		paths = append([]string{api.SettingsTable}, paths...)
-	}
 	var tables []api.DataTable
-	for _, path := range paths {
-		file, err := fs.ReadFile(files, path)
-		if err != nil {
+	for _, name := range names {
+		path := FileOf(name)
+		file, err := fs.ReadFile(game, string(path))
+		if name == api.SettingsTable && errors.Is(err, fs.ErrNotExist) {
+			continue
+		} else if err != nil {
 			return nil, fmt.Errorf("load data: %w", err)
 		}
-		name := NameOf(path)
 		entries, err := Decode(name, file)
 		if err != nil {
 			return nil, fmt.Errorf("load data %s: %w", path, err)

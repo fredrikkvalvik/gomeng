@@ -2,7 +2,6 @@ package data
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -65,18 +64,18 @@ func TestLoad(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, tables, "a game does not need data")
 
-	require.NoError(t, os.Mkdir(filepath.Join(game, Dir), 0o755))
-	write := func(name, text string) {
-		require.NoError(t, os.WriteFile(filepath.Join(game, Dir, name), []byte(text), 0o644))
+	require.NoError(t, os.Mkdir(Dir.OnDisk(game), 0o755))
+	write := func(table, text string) {
+		require.NoError(t, os.WriteFile(FileOf(table).OnDisk(game), []byte(text), 0o644))
 	}
-	write("monsters.toml", monsters)
-	write("empty.toml", "format = 1\n")
+	write("monsters", monsters)
+	write("empty", "format = 1\n")
 	tables, err = Load(os.DirFS(game))
 	require.NoError(t, err)
 	require.Len(t, tables, 2)
 	assert.Equal(t, api.DataTable{Name: "empty"}, tables[0])
 	assert.Equal(t, "monsters", tables[1].Name)
-	write("empty.toml", strings.Repeat("[", 3))
+	write("empty", strings.Repeat("[", 3))
 	_, err = Load(os.DirFS(game))
 	assert.ErrorContains(t, err, "empty.toml")
 }

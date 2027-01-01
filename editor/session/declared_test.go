@@ -105,7 +105,7 @@ step-3d = 2
 		assert.Equal(t, firstLayout.Right, layout.Right)
 		assert.Equal(t, Snapping{On: true, Step3D: 2}, s.Snapping())
 		assert.Equal(t, map[string]string{"boss.toml": "Level 2"}, s.names().Scenes)
-		assert.Equal(t, "boss.toml", s.lastScene())
+		assert.EqualValues(t, "scenes/boss.toml", s.lastScene())
 
 		var texts []string
 		for _, p := range s.Problems() {

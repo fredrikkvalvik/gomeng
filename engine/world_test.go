@@ -18,6 +18,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/scripts"
 	"github.com/fredrikkvalvik/gomeng/engine/window"
@@ -275,7 +276,7 @@ func TestSwitchScene(t *testing.T) {
 	assert.NotNil(t, named(g, "Other"))
 	assert.Nil(t, named(g, "First"))
 	file, others := g.Running()
-	assert.Equal(t, "scenes/other.toml", file)
+	assert.EqualValues(t, "scenes/other.toml", file)
 	assert.Equal(t, []string{"Counter", "Other"}, namesOfOthers(others))
 	assert.EqualValues(t, 4, births(t, g), "its scripts have started, and the global scene goes on")
 	assert.Equal(t, api.Vec2{}, named(g, "Other").Transform.Position, "but no time has passed")
@@ -372,12 +373,12 @@ func TestScenesInFolders(t *testing.T) {
 	t.Cleanup(g.scripts.Close)
 	g.source, g.adjust = files, func(s *api.GameSettings) { *s = settings }
 	require.NoError(t, g.open(api.RefTo[api.SceneRef]("west/start")))
-	assert.Equal(t, []string{"scenes/west/start.toml", "scenes/all/global.toml"}, []string{g.current.file, g.global.file})
+	assert.Equal(t, []paths.InGame{"scenes/west/start.toml", "scenes/all/global.toml"}, []paths.InGame{g.current.file, g.global.file})
 	require.NoError(t, g.switchScene(api.RefTo[api.SceneRef]("west/end")))
 	assert.Equal(t, "west/end", (&Stage{g: g}).Scene())
 
 	require.NoError(t, g.Load(scene.GameState{Current: scene.State{File: "scenes/all/global.toml", Document: scene.Document{Format: scene.Format}}}))
-	assert.Equal(t, "scenes/all/global.toml", g.global.file, "it is edited, so it runs alone")
+	assert.EqualValues(t, "scenes/all/global.toml", g.global.file, "it is edited, so it runs alone")
 	assert.Empty(t, g.current.file)
 }
 
@@ -442,7 +443,7 @@ func TestStateContinuesInAnotherScene(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, g.Load(saved))
 	file, _ := g.Running()
-	assert.Equal(t, "scenes/other.toml", file)
+	assert.EqualValues(t, "scenes/other.toml", file)
 }
 
 func TestEditsAfterScriptsChangedTheScene(t *testing.T) {
@@ -492,15 +493,15 @@ func TestLoadReadsTemplatesAgain(t *testing.T) {
 }
 
 func TestTemplateHasOneRoot(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "two.toml")
+	const path = "two.toml"
 	s := scene.New()
 	s.Add("One")
 	s.Add("Two")
-	require.NoError(t, s.Save(path))
-	_, _, err := scene.EngineTypes().LoadTemplate(anywhere{}, path)
+	two, err := s.Encode()
+	require.NoError(t, err)
+	_, _, err = scene.EngineTypes().LoadTemplate(fstest.MapFS{path: {Data: two}}, path)
 	assert.ErrorContains(t, err, `"One" and "Two" both have no parent`)
-	require.NoError(t, os.WriteFile(path, []byte("format = 1\n"), 0o644))
-	_, _, err = scene.EngineTypes().LoadTemplate(anywhere{}, path)
+	_, _, err = scene.EngineTypes().LoadTemplate(fstest.MapFS{path: {Data: []byte("format = 1\n")}}, path)
 	assert.ErrorContains(t, err, "no entities")
 }
 

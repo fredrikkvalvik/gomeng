@@ -10,6 +10,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
 	"github.com/fredrikkvalvik/gomeng/editor/ui"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // threes is yard with groups in the project, lists that have a middle, and a tower and a template that nothing uses.
@@ -94,14 +95,15 @@ func pickInList(e *editortest.Editor, list, label string) {
 }
 
 // scenesAndData returns the files of a project that commands can change.
-func scenesAndData(t *testing.T, e *editortest.Editor) map[string]string {
+func scenesAndData(t *testing.T, e *editortest.Editor) map[paths.InGame]string {
 	t.Helper()
-	files := map[string]string{"game.toml": e.Read("game.toml")}
-	for _, folder := range []string{"scenes", "templates", "data"} {
-		names, err := filepath.Glob(filepath.Join(e.Dir, folder, "*"))
+	files := map[paths.InGame]string{"game.toml": e.Read("game.toml")}
+	for _, folder := range []paths.InGame{"scenes", "templates", "data"} {
+		names, err := filepath.Glob(filepath.Join(folder.OnDisk(e.Dir), "*"))
 		require.NoError(t, err)
 		for _, name := range names {
-			files[folder+"/"+filepath.Base(name)] = e.Read(folder + "/" + filepath.Base(name))
+			file := paths.NewInGame(filepath.Base(name)).In(folder)
+			files[file] = e.Read(file)
 		}
 	}
 	return files
@@ -121,7 +123,7 @@ func TestUndoTakesBackEveryCommand(t *testing.T) {
 						assert.Equal(t, before, scenesAndData(t, e))
 						return
 					}
-					save := func() map[string]string {
+					save := func() map[paths.InGame]string {
 						e.Command("Save")
 						return scenesAndData(t, e)
 					}

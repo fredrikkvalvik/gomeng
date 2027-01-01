@@ -9,6 +9,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -24,7 +25,7 @@ type controls interface {
 	StandStill(on bool)
 	ShowOverlays(overlays session.Overlays)
 	ShowPreview(show protocol.ShowPreview)
-	DrawThumbnail(file string, side int)
+	DrawThumbnail(file paths.InGame, side int)
 	Pick(at api.Vec2, picked func(*protocol.Placement))
 	Measure(measured func(scene.Extent))
 	UseTool(at session.ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string))
@@ -35,7 +36,7 @@ type controls interface {
 	FollowAll(entity api.EntityID) error
 	Unlink(entity api.EntityID) error
 	MakeTemplate(entity api.EntityID, as api.TemplateRef) error
-	TemplateIs3D(name string) (bool, error)
+	TemplateIs3D(template api.TemplateRef) (bool, error)
 	Add(what session.New) (id api.EntityID, err error)
 	Duplicate(entity api.EntityID) (id api.EntityID, err error)
 	Move(entity api.EntityID, to scene.Destination) error
@@ -43,11 +44,11 @@ type controls interface {
 	Redo() (at session.Place, ok bool)
 	Save(replace bool) error
 	Revert() error
-	OpenScene(name string) error
+	OpenScene(file paths.InGame) error
 	PutUnder(template bool, name, under string) error
 	NewScene(name string, in3D bool) error
-	CopyScene(of, name string) error
-	DeleteScene(name string) error
+	CopyScene(of paths.InGame, name string) error
+	DeleteScene(file paths.InGame) error
 	NewTemplate(name string) error
 	Export() (folder string, err error)
 	EditData(at session.Place, edits ...data.Edit) error
@@ -161,7 +162,7 @@ func newModel() *model {
 		for _, w := range m.workbenches() {
 			w.wake()
 		}
-	}, func(file string) { m.session().DrawThumbnail(file, thumbnailSide) })
+	}, func(file paths.InGame) { m.session().DrawThumbnail(file, thumbnailSide) })
 	m.snapping = newSnapping()
 	m.browser = newFileBrowser(m.workbench, "files", m.assets, m.openCard)
 	m.finder = newFinder(m)
@@ -239,7 +240,7 @@ func (m *model) showState(v session.View) {
 func titleOf(v session.View) string {
 	title := v.Project + " – Gomeng"
 	switch {
-	case v.SceneFile == "":
+	case !v.SceneFile.IsSet():
 		return title
 	case v.Unsaved:
 		return session.SceneTitle(v.SceneFile) + " (unsaved) – " + title

@@ -7,15 +7,33 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
+)
+
+const (
+	// SceneDir is where a game has its scenes.
+	SceneDir paths.InGame = "scenes"
+	// TemplateDir is where a game has its templates.
+	TemplateDir paths.InGame = "templates"
+	// AssetDir is where a game has its images, models, sounds and fonts.
+	AssetDir paths.InGame = "assets"
+
+	sceneExt = ".toml" // also of templates
 )
 
 // All returns the kinds that a field can hold the path of, in the order in which the
 // editor shows them.
 func All() []string { return []string{api.RefImage, api.RefModel, api.RefSound, api.RefFont} }
 
-// Of says by its name of which kind a file is. It is empty for one that no field can hold.
-func Of(name string) string {
-	switch strings.ToLower(path.Ext(name)) {
+// Of says by its path of which kind a file is. It is empty for one that no field can hold.
+func Of(file paths.InGame) string {
+	switch ext := strings.ToLower(path.Ext(string(file))); ext {
+	case sceneExt:
+		if file.IsIn(SceneDir) {
+			return api.RefScene
+		} else if file.IsIn(TemplateDir) {
+			return api.RefTemplate
+		}
 	case ".png":
 		return api.RefImage
 	case ".wav", ".ogg":
@@ -28,13 +46,27 @@ func Of(name string) string {
 	return ""
 }
 
-// Path returns where the file is that a field of a kind names, in the game's directory.
-func Path(kind, name string) string {
+// FileOf returns the file that a reference points to. It is for those that point to one.
+func FileOf(to api.Reference) paths.InGame { return Path(to.RefersTo().What, to.String()) }
+
+// Path returns the file that a field of a kind names.
+func Path(kind, name string) paths.InGame {
 	switch kind {
 	case api.RefTemplate:
-		return path.Join("templates", name+".toml")
+		return paths.NewInGame(name + sceneExt).In(TemplateDir)
 	case api.RefScene:
-		return path.Join("scenes", name+".toml")
+		return paths.NewInGame(name + sceneExt).In(SceneDir)
 	}
-	return name
+	return paths.NewInGame(name)
+}
+
+// NameOf returns what fields call a file. It is the reverse of Path.
+func NameOf(file paths.InGame) string {
+	switch Of(file) {
+	case api.RefTemplate:
+		return strings.TrimSuffix(string(file.From(TemplateDir)), sceneExt)
+	case api.RefScene:
+		return strings.TrimSuffix(string(file.From(SceneDir)), sceneExt)
+	}
+	return string(file)
 }

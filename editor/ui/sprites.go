@@ -30,20 +30,20 @@ const (
 // spritePictures has the images of sheets, as they are drawn in small. It is for the UI thread.
 type spritePictures struct {
 	m    *workbench
-	made map[string]*sheetPicture // by the path of the image
+	made map[api.ImageRef]*sheetPicture
 }
 
-// of returns the image with a path, or nil if it cannot be shown.
+// of returns an image, or nil if it cannot be shown.
 func (p *spritePictures) of(image api.ImageRef) *sheetPicture {
-	picture := p.made[image.String()]
+	picture := p.made[image]
 	if picture == nil {
 		if p.made == nil {
-			p.made = map[string]*sheetPicture{}
+			p.made = map[api.ImageRef]*sheetPicture{}
 		}
 		picture = &sheetPicture{}
-		p.made[image.String()] = picture
+		p.made[image] = picture
 	}
-	if picture.loadImage(p.m, image.String()) != nil {
+	if picture.loadImage(p.m, image) != nil {
 		return nil // the game says what is wrong, with more words
 	}
 	return picture

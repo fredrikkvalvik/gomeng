@@ -10,14 +10,16 @@ import (
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/lacks"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // world is a running scene: its entities and their scripts.
 type world struct {
-	file    string // where the scene is from; empty if it is from nowhere
-	run     string // tells this run of the scene from others
+	file    paths.InGame // where the scene is from; empty if it is from nowhere
+	run     string       // tells this run of the scene from others
 	scene   *scene.Scene
 	scripts map[*scene.Component]int // what the script manager calls them
 	made    map[api.EntityID]bool    // the entities that scripts made
@@ -36,7 +38,7 @@ func (g *game) newWorld(state scene.State) (*world, error) {
 	for _, id := range state.Made {
 		w.made[id] = true
 	}
-	if w.file != "" {
+	if w.file.IsSet() {
 		g.warnOfLacks(w.file, s)
 	}
 	if g.scripts != nil { // a thumbnail has none
@@ -166,7 +168,7 @@ func (g *game) fetch(c *scene.Component) error {
 		case api.TemplateRef:
 			_, err = g.template(to)
 		case api.SceneRef:
-			_, err = fs.Stat(g.source, scenePath(to))
+			_, err = fs.Stat(g.source, string(filekind.FileOf(to)))
 		}
 		problems = append(problems, err)
 	}
@@ -232,13 +234,13 @@ func (g *game) warnOfLack(err error, e *scene.Entity) {
 
 // warnOfLacks warns about references in a scene or template that are empty or point to
 // nothing, once for each field.
-func (g *game) warnOfLacks(file string, s *scene.Scene) {
+func (g *game) warnOfLacks(file paths.InGame, s *scene.Scene) {
 	for _, lack := range lacks.In(s, *g.scripts.Types(), g.scripts.Has) {
 		_, inScript := lack.On.Data.(*scene.Script)
 		if lack.To.Name != "" && lack.To.Kind.What != api.RefEntity && !inScript {
 			continue // fetch and check say so, with more about it
 		}
-		if problem := file + ": " + lack.Where() + ": " + lack.Text(); !g.warned[problem] {
+		if problem := string(file) + ": " + lack.Where() + ": " + lack.Text(); !g.warned[problem] {
 			g.warned[problem] = true
 			g.logger().Warn("something in a scene is missing", "detail", problem)
 		}
@@ -248,11 +250,11 @@ func (g *game) warnOfLacks(file string, s *scene.Scene) {
 // warnOfTemplate is warnOfLacks for a template that is spawned. One that is only placed can
 // have fields that are set there, so that scene says what is missing.
 func (g *game) warnOfTemplate(name api.TemplateRef) {
-	path := templatePath(name)
-	if g.alone || g.warned[path] {
+	path := filekind.FileOf(name)
+	if g.alone || g.warned[string(path)] {
 		return // the editor marks what is missing in what a preview shows
 	}
-	g.warned[path] = true
+	g.warned[string(path)] = true
 	if s, _, err := g.components.Load(g.source, path); err == nil { // or it could not be spawned
 		g.warnOfLacks(path, s)
 	}
@@ -414,7 +416,7 @@ func (g *game) template(name api.TemplateRef) (*scene.Template, error) {
 	if t, ok := g.templates[name]; ok {
 		return t, nil
 	}
-	t, warnings, err := g.components.LoadTemplate(g.source, templatePath(name))
+	t, warnings, err := g.components.LoadTemplate(g.source, filekind.FileOf(name))
 	if err != nil {
 		return nil, err
 	}
@@ -519,7 +521,7 @@ func (g *game) destroy(ids ...api.EntityID) {
 // switchScene goes to another scene, from its beginning. If it fails, the
 // current one stays.
 func (g *game) switchScene(name api.SceneRef) error {
-	next, err := g.openWorld(scenePath(name))
+	next, err := g.openWorld(name)
 	if err != nil {
 		return err
 	}
@@ -530,8 +532,9 @@ func (g *game) switchScene(name api.SceneRef) error {
 	return nil
 }
 
-// openWorld starts the scene in a file from its beginning.
-func (g *game) openWorld(path string) (*world, error) {
+// openWorld starts a scene from its beginning.
+func (g *game) openWorld(name api.SceneRef) (*world, error) {
+	path := filekind.FileOf(name)
 	s, warnings, err := g.components.Load(g.source, path)
 	if err != nil {
 		return nil, err

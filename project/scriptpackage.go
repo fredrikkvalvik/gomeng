@@ -17,11 +17,13 @@ import (
 	"strings"
 
 	"golang.org/x/mod/module"
+
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // scriptPackage is a package of scripts: the one in the folder scripts, or one below it.
 type scriptPackage struct {
-	folder string // relative to the game
+	folder paths.InGame
 	name   string
 	isNew  bool   // it has no code yet
 	lacks  string // the import that the package in the folder scripts needs for it, or nothing
@@ -34,9 +36,9 @@ var noPackages = []string{"main", "vendor", "testdata", "documentation"}
 
 // mainScripts returns the package that every game has.
 func mainScripts(dir string) scriptPackage {
-	p := scriptPackage{folder: scriptsDir, name: packageIn(filepath.Join(dir, scriptsDir)).Name}
+	p := scriptPackage{folder: scriptsDir, name: packageIn(scriptsDir.OnDisk(dir)).Name}
 	if p.name == "" {
-		p.name, p.isNew = scriptsDir, true
+		p.name, p.isNew = string(scriptsDir), true
 	}
 	return p
 }
@@ -47,20 +49,20 @@ func packageBelow(ctx context.Context, dir, below string) (scriptPackage, error)
 	p := scriptPackage{folder: scriptsDir}
 	parts := strings.Split(below, "/")
 	for _, part := range parts {
-		there, err := os.ReadDir(filepath.Join(dir, p.folder))
+		there, err := os.ReadDir(p.folder.OnDisk(dir))
 		if err != nil && !(errors.Is(err, fs.ErrNotExist) && p.folder != scriptsDir) {
 			return p, err
 		}
 		at := slices.IndexFunc(there, func(e fs.DirEntry) bool { return strings.EqualFold(e.Name(), part) })
 		if at >= 0 && there[at].Name() != part {
-			return p, fmt.Errorf("there is a folder %s already", filepath.Join(p.folder, there[at].Name()))
+			return p, fmt.Errorf("there is a folder %s already", paths.NewInGame(there[at].Name()).In(p.folder))
 		}
 		if at < 0 && !isPackageName(part) {
 			return p, badPackage(part)
 		}
-		p.folder = filepath.Join(p.folder, part)
+		p.folder = paths.NewInGame(part).In(p.folder)
 	}
-	p.name = packageIn(filepath.Join(dir, p.folder)).Name
+	p.name = packageIn(p.folder.OnDisk(dir)).Name
 	if p.name == "" {
 		p.name, p.isNew = parts[len(parts)-1], true
 	}
@@ -69,12 +71,12 @@ func packageBelow(ctx context.Context, dir, below string) (scriptPackage, error)
 	}
 
 	// Only Go knows this, because not every game has a go.mod of its own.
-	scripts, err := askGo(ctx, dir, "list", "-e", "-find", "-f", "{{.ImportPath}}", "./"+scriptsDir)
+	scripts, err := askGo(ctx, dir, "list", "-e", "-find", "-f", "{{.ImportPath}}", "./"+string(scriptsDir))
 	if err != nil {
 		return p, err
 	}
 	path := scripts + "/" + below
-	there, err := os.ReadDir(filepath.Join(dir, scriptsDir))
+	there, err := os.ReadDir(scriptsDir.OnDisk(dir))
 	if err != nil {
 		return p, err
 	}
@@ -82,7 +84,7 @@ func packageBelow(ctx context.Context, dir, below string) (scriptPackage, error)
 		if !isCode(e) {
 			continue
 		}
-		file, _ := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, scriptsDir, e.Name()), nil, parser.ImportsOnly)
+		file, _ := parser.ParseFile(token.NewFileSet(), filepath.Join(scriptsDir.OnDisk(dir), e.Name()), nil, parser.ImportsOnly)
 		if file != nil && imports(file, path) {
 			return p, nil
 		}
@@ -91,7 +93,7 @@ func packageBelow(ctx context.Context, dir, below string) (scriptPackage, error)
 	if p.isNew {
 		return p, nil
 	}
-	uses, err := askGo(ctx, dir, "list", "-e", "-f", `{{join .Deps "\n"}}`, "./"+filepath.ToSlash(p.folder))
+	uses, err := askGo(ctx, dir, "list", "-e", "-f", `{{join .Deps "\n"}}`, "./"+string(p.folder))
 	if err != nil {
 		return p, err
 	}
@@ -122,7 +124,7 @@ func imports(file *ast.File, path string) bool {
 // game does not have the scripts in there. The import goes to the function Host, which is what
 // the engine takes the scripts from. If that file is not safe to change, it returns why.
 func importScripts(dir, path string) error {
-	folder := filepath.Join(dir, scriptsDir)
+	folder := scriptsDir.OnDisk(dir)
 	there, err := os.ReadDir(folder)
 	if err != nil {
 		return err
@@ -180,8 +182,9 @@ func withImport(code []byte, path string) ([]byte, error) {
 	default:
 		first := d.Specs[0].(*ast.ImportSpec)
 		between := "\n\n" // a group of its own
-		scripts, _, _ := strings.Cut(path, "/"+scriptsDir+"/")
-		if first.Name != nil && first.Name.Name == "_" && strings.HasPrefix(first.Path.Value, `"`+scripts+"/"+scriptsDir+"/") {
+		below := "/" + string(scriptsDir) + "/"
+		game, _, _ := strings.Cut(path, below)
+		if first.Name != nil && first.Name.Name == "_" && strings.HasPrefix(first.Path.Value, `"`+game+below) {
 			between = "\n" // which is there
 		}
 		if d.Lparen.IsValid() {

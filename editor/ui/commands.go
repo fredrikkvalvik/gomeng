@@ -13,6 +13,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -658,13 +659,13 @@ func (m *model) finishTyping() bool {
 	return m.workbench.finishTyping() && m.list.finish()
 }
 
-// openScene opens a scene or template, by the name of its file. It returns false if that
-// cannot be done now, and the window says why.
-func (m *model) openScene(name string) bool {
+// openScene opens a scene or template. It returns false if that cannot be done now, and the
+// window says why.
+func (m *model) openScene(file paths.InGame) bool {
 	if !m.finishTyping() {
 		return false
 	}
-	err := m.session().OpenScene(name)
+	err := m.session().OpenScene(file)
 	m.report(err)
 	return err == nil
 }

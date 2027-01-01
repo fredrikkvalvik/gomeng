@@ -37,6 +37,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/editor/ui"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 const (
@@ -236,26 +237,26 @@ func (e *Editor) Wait(d time.Duration) {
 
 // Write changes a file of the project, as another program would, and gives the editor the time
 // to notice.
-func (e *Editor) Write(path, content string) {
+func (e *Editor) Write(file paths.InGame, content string) {
 	e.t.Helper()
-	e.step("write %s", path)
-	write(e.t, e.Dir, path, content)
+	e.step("write %s", file)
+	write(e.t, e.Dir, file, content)
 	e.Wait(1500 * time.Millisecond)
 }
 
 // Remove deletes a file of the project, as another program would, and gives the editor the time
 // to notice.
-func (e *Editor) Remove(path string) {
+func (e *Editor) Remove(file paths.InGame) {
 	e.t.Helper()
-	e.step("remove %s", path)
-	require.NoError(e.t, os.Remove(filepath.Join(e.Dir, path)))
+	e.step("remove %s", file)
+	require.NoError(e.t, os.Remove(file.OnDisk(e.Dir)))
 	e.Wait(1500 * time.Millisecond)
 }
 
 // Read returns the contents of a file of the project.
-func (e *Editor) Read(path string) string {
+func (e *Editor) Read(file paths.InGame) string {
 	e.t.Helper()
-	content, err := os.ReadFile(filepath.Join(e.Dir, path))
+	content, err := os.ReadFile(file.OnDisk(e.Dir))
 	require.NoError(e.t, err)
 	return string(content)
 }

@@ -21,6 +21,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
@@ -28,7 +29,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-const startScene = "scenes/main.toml"
+const startScene paths.InGame = "scenes/main.toml"
 
 // screenSize is that of every game here, in pixels.
 var screenSize = image.Pt(640, 480)
@@ -79,7 +80,7 @@ type run struct {
 	look        api.ToolAnswer  // what the tool that was used last looks like
 	toolsUsed   int
 	others      []beside
-	current     string          // the scene that the game has gone to, if that is not the open one
+	current     paths.InGame    // the scene that the game has gone to, if that is not the open one
 	told        protocol.Others // what the editor knows of those
 }
 
@@ -140,11 +141,11 @@ func (g *Game) Export(context.Context) error {
 	if err := g.runGo(); err != nil {
 		return err
 	}
-	content, err := os.ReadFile(filepath.Join(g.dir, startScene))
+	content, err := os.ReadFile(startScene.OnDisk(g.dir))
 	if err != nil {
 		return err
 	}
-	release := filepath.Join(g.dir, project.Dir, startScene)
+	release := startScene.OnDisk(filepath.Join(g.dir, project.Dir))
 	if err := os.MkdirAll(filepath.Dir(release), 0o755); err != nil {
 		return err
 	}

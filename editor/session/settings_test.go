@@ -73,13 +73,14 @@ func TestSettingsKeepWhatTheyDoNotKnow(t *testing.T) {
 	s.KeepSnapping(Snapping{On: true, Step: 8, Step3D: 0.5})
 	path := filepath.Join(dir, ".gomeng", "editor.local.toml")
 	require.NoError(t, os.WriteFile(path, []byte("later = [1, 2]\n"+settingsFile(t, dir, "editor.local.toml")), 0o644))
-	s.keepScene("boss.toml")
+	s.keepScene("scenes/boss.toml")
 	assert.Contains(t, settingsFile(t, dir, "editor.local.toml"), "later = [1, 2]")
 	assert.Equal(t, Snapping{On: true, Step: 8, Step3D: 0.5}, s.Snapping())
-	assert.Equal(t, "boss.toml", s.lastScene())
+	assert.EqualValues(t, "scenes/boss.toml", s.lastScene())
+	assert.Contains(t, settingsFile(t, dir, "editor.local.toml"), "open = \"boss.toml\"")
 
 	require.NoError(t, os.WriteFile(path, []byte("open = "), 0o644))
-	s.keepScene("other.toml")
+	s.keepScene("scenes/other.toml")
 	assert.Equal(t, "open = ", settingsFile(t, dir, "editor.local.toml"), "a file with a mistake is not replaced")
 	assert.Empty(t, s.lastScene())
 }

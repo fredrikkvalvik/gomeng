@@ -2,6 +2,7 @@ package session
 
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -46,7 +47,7 @@ func (w *Workbench) ShowPreview(show protocol.ShowPreview) {
 
 // DrawThumbnail asks for a small picture of a model or a template, which comes later. Only
 // the last one gets an answer. See protocol.DrawThumbnail.
-func (s *Session) DrawThumbnail(file string, side int) {
+func (s *Session) DrawThumbnail(file paths.InGame, side int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.thumbnail = protocol.DrawThumbnail{File: file, Side: side}

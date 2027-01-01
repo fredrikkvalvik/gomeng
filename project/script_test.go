@@ -59,7 +59,7 @@ func TestNamesOfScripts(t *testing.T) {
 	} {
 		name, err := scriptName(typed)
 		require.NoError(t, err, typed)
-		assert.Equal(t, want, [2]string{name, scriptFile(name)}, typed)
+		assert.Equal(t, want, [2]string{name, string(scriptFile(name))}, typed)
 	}
 	for _, typed := range []string{"", " ", "_", "2nd", "Bird!", "a.b", "../bird", "bird.go", `B"`, "鳥"} {
 		_, err := scriptName(typed)

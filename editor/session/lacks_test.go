@@ -84,7 +84,7 @@ func TestDeleteAPartThatAnotherSceneUses(t *testing.T) {
 		require.NoError(t, s.OpenScene(stone))
 		assert.ErrorContains(t, s.Edit(scene.RemoveEntity{Entity: "f"}), "Flag cannot go, because it is used here:\nmain, Square, Mover, Leads")
 		assert.NotEmpty(t, s.entity("f"))
-		require.NoError(t, s.OpenScene("main.toml"))
+		require.NoError(t, s.OpenScene(mainScene))
 	}
 	require.NoError(t, s.Edit(leads(s.id, "")))
 	require.NoError(t, s.OpenScene(stone))
@@ -105,8 +105,8 @@ func TestWhatAnEntityLacks(t *testing.T) {
 	noise := scene.SetField{Entity: s.id, Component: 0, Field: "Noise", Value: text("assets/a.wav")}
 	require.NoError(t, s.Edit(noise))
 	assert.True(t, s.entity(s.id).Lacks, "there is no such file")
-	require.NoError(t, os.Mkdir(filepath.Join(s.dir, AssetDir), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(s.dir, AssetDir, "a.wav"), nil, 0o644))
+	require.NoError(t, os.Mkdir(filepath.Join(s.dir, "assets"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(s.dir, "assets", "a.wav"), nil, 0o644))
 	s.followAssets(&assets{dir: s.dir})
 	assert.False(t, s.entity(s.id).Lacks)
 }

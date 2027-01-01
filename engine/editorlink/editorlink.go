@@ -8,6 +8,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -46,7 +47,7 @@ type Link interface {
 	SendPreview(p PreviewPicture) bool
 	// WantsThumbnail returns the file of a model or a template that the editor wants a small
 	// picture of, or nothing, and how long its sides are in pixels.
-	WantsThumbnail() (file string, side int)
+	WantsThumbnail() (file paths.InGame, side int)
 	// SendThumbnail answers that.
 	SendThumbnail(t Thumbnail)
 	// Windowless says whether to run without a window, as tests do.
@@ -110,16 +111,16 @@ type PreviewPicture struct {
 
 // Thumbnail is a small picture of a file. See protocol.Thumbnail.
 type Thumbnail struct {
-	File   string
-	Uses   []string
+	File   paths.InGame
+	Uses   []paths.InGame
 	Pixels []byte
 }
 
 // Other is a running entity that the editor does not know.
 type Other struct {
 	Entity *scene.Entity
-	Scene  string // the file of the scene it is in
-	Made   bool   // by a script, so it is not in that file
+	Scene  paths.InGame // the file of the scene it is in
+	Made   bool         // by a script, so it is not in that file
 }
 
 // Game is what the link needs from the game.
@@ -130,7 +131,7 @@ type Game interface {
 	// scripts have made, and those of other scenes. If the game has gone to
 	// another scene than the one that is being edited, file is where that is
 	// from.
-	Running() (file string, others []Other)
+	Running() (file paths.InGame, others []Other)
 	// Load replaces everything that runs. If it fails, all of it stays.
 	Load(state scene.GameState) error
 	// Save returns everything as it is now.
@@ -205,7 +206,7 @@ func (noEditor) WantsPreviews() []Preview { return nil }
 
 func (noEditor) SendPreview(PreviewPicture) bool { return true }
 
-func (noEditor) WantsThumbnail() (string, int) { return "", 0 }
+func (noEditor) WantsThumbnail() (paths.InGame, int) { return paths.NoFile, 0 }
 
 func (noEditor) SendThumbnail(Thumbnail) {}
 

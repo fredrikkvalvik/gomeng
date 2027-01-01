@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // These tests are about the list of everything in the game, in the panel Project.
@@ -39,7 +40,7 @@ func TestTheListOfTheProject(t *testing.T) {
 func TestAClickOnlyShowsAScene(t *testing.T) {
 	many := yard
 	for i := range 30 {
-		many = many.With(fmt.Sprintf("scenes/vault%d.toml", i), yard["scenes/boss.toml"])
+		many = many.With(paths.InGame(fmt.Sprintf("scenes/vault%d.toml", i)), yard["scenes/boss.toml"])
 	}
 	inProject(t, many, func(t *testing.T, e *editortest.Editor, list *editortest.Scope) {
 		const enter, leave = "Show its entities", "Show the project"

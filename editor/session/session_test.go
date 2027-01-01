@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -184,11 +185,14 @@ type studio struct {
 	meanwhile func() // happens after the next Begin and before its Ready
 }
 
+// The scenes of most tests: the one that the game starts with, and one that a test makes.
+const mainScene, menuScene paths.InGame = "scenes/main.toml", "scenes/menu.toml"
+
 // gameWith makes the files of a game that starts with a scene.
 func gameWith(t *testing.T, start *scene.Scene) (dir, path string) {
 	t.Helper()
 	dir = t.TempDir()
-	path = filepath.Join(dir, "scenes", "main.toml")
+	path = mainScene.OnDisk(dir)
 	require.NoError(t, os.Mkdir(filepath.Dir(path), 0o755))
 	require.NoError(t, start.Save(path))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, api.SettingsTable), []byte("format = 1\ntitle = \"Test\"\nstart = \"main\"\n"), 0o644))

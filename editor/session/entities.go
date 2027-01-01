@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -67,7 +68,7 @@ func (Under) isSpot()    {}
 // Add makes an entity and returns its ID.
 func (s *Session) Add(what New) (id api.EntityID, err error) {
 	err = s.edit(func(current *scene.Scene) (edit scene.Edit, err error) {
-		if all := current.Entities(); !what.Parent.IsSet() && len(all) > 0 && s.isTemplate(s.scene.path) {
+		if all := current.Entities(); !what.Parent.IsSet() && len(all) > 0 && s.scene.isTemplate() {
 			what.Parent = rootOf(all[0]).ID()
 		}
 		if what.Template.IsSet() {
@@ -90,7 +91,7 @@ func (s *Session) Add(what New) (id api.EntityID, err error) {
 // mu held.
 func (s *Session) place(what New) (scene.Edit, api.EntityID, error) {
 	name, parent := what.Template.String(), s.scene.Entity(what.Parent)
-	t, err := s.components.LoadToPlace(s.filesOf(s.scene), name, s.inGame(s.scene.path))
+	t, err := s.components.LoadToPlace(s.filesOf(s.scene), name, s.scene.path)
 	if err != nil {
 		return nil, api.NoEntity, err
 	}
@@ -212,7 +213,7 @@ func (s *Session) templateOf(current *scene.Scene, entity api.EntityID) (*scene.
 		return nil, errors.New("this does not come from a template")
 	}
 	top := current.Entity(e.Placed().Top)
-	return s.components.LoadToPlace(s.gameFiles(), top.Placed().Template, "")
+	return s.components.LoadToPlace(s.gameFiles(), top.Placed().Template, paths.NoFile)
 }
 
 // Follow makes a field of an entity follow its template again. The component is an index,
@@ -253,28 +254,26 @@ func NewTemplateRef(text string) (api.TemplateRef, error) {
 // MakeTemplate makes a template of an entity and everything that moves with it, and puts
 // that in its place, linked. Undo brings the entity back, but leaves the file.
 func (s *Session) MakeTemplate(entity api.EntityID, as api.TemplateRef) error {
-	made := ""
+	var made paths.InGame
 	err := s.editAll(func(current *scene.Scene) ([]scene.Edit, error) {
-		if e := current.Entity(entity); e != nil && e.Parent() == nil && s.isTemplate(s.scene.path) {
+		if e := current.Entity(entity); e != nil && e.Parent() == nil && s.scene.isTemplate() {
 			return nil, fmt.Errorf("%q is at the top of a template already", e.Name)
 		}
 		contents, err := current.MakeTemplate(entity)
 		if err != nil {
 			return nil, err
 		}
-		choice, err := s.create("template", as.String(), scene.TemplateDir, contents)
-		if err != nil {
+		if made, err = s.create(api.RefTemplate, as.String(), contents); err != nil {
 			return nil, err
 		}
-		made = s.fileOf(choice)
-		t, err := s.components.LoadToPlace(s.filesOf(s.scene), as.String(), s.inGame(s.scene.path))
+		t, err := s.components.LoadToPlace(s.filesOf(s.scene), as.String(), s.scene.path)
 		if err != nil {
 			return nil, err
 		}
 		return current.Swap(entity, t, as)
 	})
-	if err != nil && made != "" {
-		return errors.Join(err, os.Remove(made)) // it was not there before
+	if err != nil && made.IsSet() {
+		return errors.Join(err, os.Remove(made.OnDisk(s.dir))) // it was not there before
 	}
 	s.update(func() { s.listScenes() })
 	return err

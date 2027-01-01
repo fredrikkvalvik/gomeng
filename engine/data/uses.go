@@ -4,14 +4,15 @@ import (
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
 // Target is something that a field can refer to: a file, an entry of data and so on.
 type Target struct {
 	Kind api.RefKind
-	Name string // as files have it
-	In   string // for an entity: the scene or template that it is in, which References does not know
+	Name string       // as files have it
+	In   paths.InGame // for an entity: the scene or template that it is in, which References does not know
 }
 
 // IsIn says if a target is another one, or inside it, as an animation is in its sheet.

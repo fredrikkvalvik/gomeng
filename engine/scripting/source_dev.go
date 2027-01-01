@@ -6,7 +6,6 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
-	"path/filepath"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/data"
@@ -47,7 +46,7 @@ func (s *interpretedSource) load() (Host, error) {
 		return nil, err
 	}
 	go s.watch(files)
-	go s.watchData(filewatch.New(data.Ext, filepath.Join(s.dir, data.Dir)))
+	go s.watchData(filewatch.New(data.Ext, data.Dir.OnDisk(s.dir)))
 	return host, nil
 }
 

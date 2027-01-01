@@ -6,22 +6,23 @@ import (
 	"log/slog"
 	"maps"
 	"math"
-	"path"
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // notedFiles remembers which files of a game were asked for.
 type notedFiles struct {
 	fs.FS
-	asked map[string]bool
+	asked map[paths.InGame]bool
 }
 
 func (n notedFiles) Open(name string) (fs.File, error) {
-	n.asked[name] = true
+	n.asked[paths.NewInGame(name)] = true
 	return n.FS.Open(name)
 }
 
@@ -29,7 +30,7 @@ func (n notedFiles) Open(name string) (fs.File, error) {
 // it where the game is drawn.
 func (g *game) drawThumbnail() {
 	file, side := g.editor.WantsThumbnail()
-	if file == "" {
+	if !file.IsSet() {
 		return
 	}
 	pixels, uses := g.thumbnail(file, side)
@@ -39,8 +40,8 @@ func (g *game) drawThumbnail() {
 // thumbnail draws a model or a template as it is in its file, with nothing behind it. There
 // are no pixels if there is nothing to see. uses has every file that counts for it, also
 // those that are not there.
-func (g *game) thumbnail(file string, side int) (pixels []byte, uses []string) {
-	source := notedFiles{g.source, map[string]bool{}}
+func (g *game) thumbnail(file paths.InGame, side int) (pixels []byte, uses []paths.InGame) {
+	source := notedFiles{g.source, map[paths.InGame]bool{}}
 	small := bareGame(g.settings, source, noDisk())
 	small.log, small.alone, small.daylight, small.cutout = slog.New(slog.DiscardHandler), true, true, true
 	small.useSheets(g.scripts.Data())
@@ -49,7 +50,7 @@ func (g *game) thumbnail(file string, side int) (pixels []byte, uses []string) {
 }
 
 // portrait draws a file in a game that has nothing else.
-func (g *game) portrait(file string, side int, themes scene.Document) []byte {
+func (g *game) portrait(file paths.InGame, side int, themes scene.Document) []byte {
 	entities, err := g.withoutScripts(file)
 	if err != nil {
 		return nil // where it is used, the game says what is wrong
@@ -111,11 +112,11 @@ func drawnOn(pixels []byte, size image.Point) (seen image.Rectangle) {
 }
 
 // withoutScripts returns the entities to draw for a file, without scripts, so that nothing happens.
-func (g *game) withoutScripts(file string) ([]scene.EntityData, error) {
-	if path.Dir(file) != scene.TemplateDir {
+func (g *game) withoutScripts(file paths.InGame) ([]scene.EntityData, error) {
+	if filekind.Of(file) != api.RefTemplate {
 		return []scene.EntityData{{ID: scene.NewID(), Name: "Model", Transform: scene.NewTransform(), Components: []scene.ComponentData{
 			{Type: api.Transform3DComponent},
-			{Type: api.ModelComponent, Fields: []api.Field{{Name: api.FileField, Value: api.Value{Kind: api.KindString, String: file}}}},
+			{Type: api.ModelComponent, Fields: []api.Field{{Name: api.FileField, Value: api.Value{Kind: api.KindString, String: filekind.NameOf(file)}}}},
 		}}}, nil
 	}
 	t, _, err := g.components.LoadTemplate(g.source, file)

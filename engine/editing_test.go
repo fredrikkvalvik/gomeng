@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/examples/mover/scripts"
 )
@@ -30,7 +31,7 @@ func newMover(t *testing.T) (*game, *scene.Entity) {
 }
 
 // fromFile is what the editor sends when it opens a scene.
-func fromFile(t testing.TB, path string) scene.GameState {
+func fromFile(t testing.TB, path paths.InGame) scene.GameState {
 	t.Helper()
 	s, _, err := scene.EngineTypes().Load(os.DirFS("."), path)
 	require.NoError(t, err)

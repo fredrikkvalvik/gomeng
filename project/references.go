@@ -19,6 +19,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/lacks"
 	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -28,7 +29,7 @@ import (
 // is up to the types in the code of the game.
 func (c *checker) checkReferences(types api.Types) error {
 	for _, problem := range types.Problems {
-		c.problems = append(c.problems, Problem{File: "scripts", Text: problem})
+		c.problems = append(c.problems, Problem{File: scriptsDir, Text: problem})
 	}
 	tables, err := data.Load(c.game)
 	if err != nil {
@@ -40,15 +41,11 @@ func (c *checker) checkReferences(types api.Types) error {
 			return models.Has(c.game, api.RefTo[api.ModelAnimationRef](to.Name))
 		}
 		file := filekind.Path(to.Kind.What, to.Name)
-		return isFile(file) && !strings.HasSuffix(file, data.Ext) || // checkFile has looked for it
+		return isFile(file) && path.Ext(string(file)) != data.Ext || // checkFile has looked for it
 			to.Name == api.PixelFont.String() || slices.Contains(c.files, file)
 	})
 	for _, p := range slices.Concat(data.Check(types, tables), data.LacksIn(types, tables, has)) {
-		file := path.Join(data.Dir, p.Table+data.Ext)
-		if p.Table == api.SettingsTable {
-			file = p.Table
-		}
-		c.problems = append(c.problems, Problem{File: file, In: strings.Trim(p.Key+", "+p.Path.String(), ", "), Text: p.Text})
+		c.problems = append(c.problems, Problem{File: data.FileOf(p.Table), In: strings.Trim(p.Key+", "+p.Path.String(), ", "), Text: p.Text})
 	}
 	return c.checkScenes(types, tables, has)
 }
@@ -58,7 +55,7 @@ func (c *checker) checkReferences(types api.Types) error {
 // missing in that scene.
 func (c *checker) checkScenes(types api.Types, tables []api.DataTable, has func(data.Target) bool) error {
 	components := scene.EngineTypes().Described(types.Components)
-	scenes := map[string]*scene.Scene{}
+	scenes := map[paths.InGame]*scene.Scene{}
 	placed, spawned := map[string]bool{}, map[string]bool{}
 	note := func(known []api.FieldShape, fields []api.Field) {
 		for _, r := range data.References(types, known, fields) {
@@ -75,8 +72,7 @@ func (c *checker) checkScenes(types api.Types, tables []api.DataTable, has func(
 		}
 	}
 	for _, file := range c.files {
-		folder, name := path.Split(file)
-		if path.Ext(file) != data.Ext || folder != "scenes/" && folder != scene.TemplateDir+"/" {
+		if kind := filekind.Of(file); kind != api.RefScene && kind != api.RefTemplate {
 			continue
 		}
 		s, _, err := components.Load(c.game, file)
@@ -91,16 +87,15 @@ func (c *checker) checkScenes(types api.Types, tables []api.DataTable, has func(
 			for _, component := range e.Components {
 				known, fields, err := lacks.FieldsOf(components, types, component)
 				if err != nil {
-					return fmt.Errorf("%s: %w", name, err)
+					return fmt.Errorf("%s: %w", file, err)
 				}
 				note(known, fields)
 			}
 		}
 	}
 	for _, file := range c.files {
-		s := scenes[file]
-		name := strings.TrimSuffix(path.Base(file), data.Ext)
-		if s == nil || path.Dir(file) == scene.TemplateDir && placed[name] && !spawned[name] {
+		s, name := scenes[file], filekind.NameOf(file)
+		if s == nil || filekind.Of(file) == api.RefTemplate && placed[name] && !spawned[name] {
 			continue
 		}
 		for _, lack := range lacks.In(s, types, has) {

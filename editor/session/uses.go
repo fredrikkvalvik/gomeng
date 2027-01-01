@@ -3,12 +3,13 @@ package session
 import (
 	"bytes"
 	"fmt"
-	"path/filepath"
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/lacks"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -54,11 +55,7 @@ func TargetAt(at Place) data.Target {
 	case at.Entity.IsSet():
 		return data.Target{Kind: api.EntityRef{}.RefersTo(), Name: at.Entity.Ref().String(), In: at.Scene}
 	}
-	kind := api.RefScene
-	if filepath.Dir(at.Scene) == scene.TemplateDir {
-		kind = api.RefTemplate
-	}
-	return data.Target{Kind: api.RefKind{What: kind}, Name: SceneTitle(filepath.Base(at.Scene))}
+	return data.Target{Kind: api.RefKind{What: filekind.Of(at.Scene)}, Name: filekind.NameOf(at.Scene)}
 }
 
 // PlaceOf is the reverse of TargetAt. What is inside something else is where that is. It
@@ -67,10 +64,8 @@ func PlaceOf(t data.Target) (Place, bool) {
 	switch t.Kind.What {
 	case api.RefData:
 		return Place{Table: t.Kind.Table, Key: t.Name}, true
-	case api.RefScene:
-		return Place{Scene: t.Name + sceneExt}, true
-	case api.RefTemplate:
-		return Place{Scene: filepath.Join(scene.TemplateDir, t.Name+sceneExt)}, true
+	case api.RefScene, api.RefTemplate:
+		return Place{Scene: filekind.Path(t.Kind.What, t.Name)}, true
 	case api.RefEntity:
 		return Place{Scene: t.In, Entity: api.RefTo[api.EntityRef](t.Name).ID()}, true
 	}
@@ -106,9 +101,9 @@ func (s *Session) uses() (uses []Use, err error) {
 		}
 	}
 	files := s.gameFiles()
-	files.known = map[string][]byte{}
-	for _, name := range slices.Concat(s.scenes, s.templates) {
-		inScene, err := s.usesIn(name, files)
+	files.known = map[paths.InGame][]byte{}
+	for _, file := range slices.Concat(s.scenes, s.templates) {
+		inScene, err := s.usesIn(file, files)
 		if err != nil {
 			return nil, err
 		}
@@ -122,29 +117,28 @@ func (s *Session) uses() (uses []Use, err error) {
 type fileUses struct {
 	types     *api.Types
 	disk      []byte
-	templates map[string][]byte
+	templates map[paths.InGame][]byte
 	uses      []Use
 }
 
 // usesIn returns every place in a scene or template that refers to an entry. Call it with
 // mu held.
-func (s *Session) usesIn(name string, files gameFiles) ([]Use, error) {
-	path := s.fileOf(name)
+func (s *Session) usesIn(path paths.InGame, files gameFiles) ([]Use, error) {
 	if doc := s.sceneAt(path); doc != nil && !templatesDiffer(files, doc.templates) {
-		return s.usesOf(name, doc.Scene)
+		return s.usesOf(path, doc.Scene)
 	} else if doc != nil { // it follows its templates only when it is shown
 		text, err := doc.Encode()
 		if err != nil {
 			return nil, err
 		}
-		now, _, err := s.components.Decode(files, s.inGame(path), text)
+		now, _, err := s.components.Decode(files, path, text)
 		if err != nil {
 			return nil, err
 		}
-		return s.usesOf(name, now)
+		return s.usesOf(path, now)
 	}
-	if last, ok := s.lastUses[name]; ok && last.types == s.data.types {
-		if disk, err := files.ReadFile(s.inGame(path)); err == nil && bytes.Equal(disk, last.disk) && !templatesDiffer(files, last.templates) {
+	if last, ok := s.lastUses[path]; ok && last.types == s.data.types {
+		if disk, err := files.ReadFile(string(path)); err == nil && bytes.Equal(disk, last.disk) && !templatesDiffer(files, last.templates) {
 			return last.uses, nil
 		}
 	}
@@ -152,20 +146,20 @@ func (s *Session) usesIn(name string, files gameFiles) ([]Use, error) {
 	if err != nil {
 		return nil, err
 	}
-	uses, err := s.usesOf(name, doc.Scene)
+	uses, err := s.usesOf(path, doc.Scene)
 	if err != nil {
 		return nil, err
 	}
 	if s.lastUses == nil {
-		s.lastUses = map[string]fileUses{}
+		s.lastUses = map[paths.InGame]fileUses{}
 	}
-	s.lastUses[name] = fileUses{types: s.data.types, disk: doc.disk, templates: doc.templates, uses: uses}
+	s.lastUses[path] = fileUses{types: s.data.types, disk: doc.disk, templates: doc.templates, uses: uses}
 	return uses, nil
 }
 
-func (s *Session) usesOf(name string, of *scene.Scene) (uses []Use, err error) {
+func (s *Session) usesOf(path paths.InGame, of *scene.Scene) (uses []Use, err error) {
 	for _, e := range of.Entities() {
-		at, in := Place{Scene: name, Entity: e.ID()}, SceneTitle(name)+", "+e.Name
+		at, in := Place{Scene: path, Entity: e.ID()}, SceneTitle(path)+", "+e.Name
 		if p := e.Placed(); p != nil && p.Top == e.ID() {
 			uses = append(uses, Use{To: data.Target{Kind: api.TemplateRef{}.RefersTo(), Name: p.Template}, At: at, In: in})
 		}
@@ -177,7 +171,7 @@ func (s *Session) usesOf(name string, of *scene.Scene) (uses []Use, err error) {
 			for _, r := range data.References(*s.data.types, known, e.OwnFields(i, fields)) {
 				lost := false
 				if r.To.Kind.What == api.RefEntity {
-					r.To.In, lost = name, of.Entity(api.RefTo[api.EntityRef](r.To.Name).ID()) == nil
+					r.To.In, lost = path, of.Entity(api.RefTo[api.EntityRef](r.To.Name).ID()) == nil
 				}
 				uses = append(uses, Use{r, at, in + ", " + lacks.NameOf(c), lost})
 			}
@@ -284,10 +278,10 @@ func (s *Session) redirecting(from data.Target, to string) (changes []data.Edit,
 	}
 	var scenes []*sceneDocument
 	for _, u := range uses {
-		if !u.To.IsIn(from) || u.At.Scene == "" {
+		if !u.To.IsIn(from) || !u.At.Scene.IsSet() {
 			continue
 		}
-		doc, err := s.opened(s.fileOf(u.At.Scene))
+		doc, err := s.opened(u.At.Scene)
 		if err != nil {
 			return nil, nil, err
 		}

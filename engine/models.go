@@ -7,8 +7,10 @@ import (
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/model"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/space"
 )
@@ -28,7 +30,7 @@ func (ms models) load(files fs.FS, path api.ModelRef) error {
 
 // read takes the model from its file. If that fails, the old one stays.
 func (ms models) read(files fs.FS, path api.ModelRef) error {
-	m, err := model.Read(files, path.String())
+	m, err := model.Read(files, filekind.FileOf(path))
 	if err != nil {
 		return err
 	}
@@ -37,11 +39,11 @@ func (ms models) read(files fs.FS, path api.ModelRef) error {
 }
 
 // files goes through the files that the models come from.
-func (ms models) files() iter.Seq[string] {
-	return func(yield func(string) bool) {
+func (ms models) files() iter.Seq[paths.InGame] {
+	return func(yield func(paths.InGame) bool) {
 		for path, m := range ms {
 			if m == nil {
-				if !yield(path.String()) {
+				if !yield(filekind.FileOf(path)) {
 					return
 				}
 				continue
@@ -55,21 +57,14 @@ func (ms models) files() iter.Seq[string] {
 	}
 }
 
-// from returns the paths of the models that a file belongs to.
-func (ms models) from(file string) (paths []api.ModelRef) {
+// from returns the models that a file belongs to.
+func (ms models) from(file paths.InGame) (from []api.ModelRef) {
 	for path, m := range ms {
-		if path.String() == file {
-			paths = append(paths, path)
-			continue
-		}
-		if m == nil {
-			continue
-		}
-		if slices.Contains(m.Files, file) {
-			paths = append(paths, path)
+		if filekind.FileOf(path) == file || m != nil && slices.Contains(m.Files, file) {
+			from = append(from, path)
 		}
 	}
-	return paths
+	return from
 }
 
 // fetchModel loads the file of a Model, and says what is not there of what it names.

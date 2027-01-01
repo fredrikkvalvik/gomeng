@@ -13,8 +13,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
-	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
@@ -82,7 +82,7 @@ type game struct {
 	editor    editorlink.Link
 	global    *world // the scene that is always there; nil if the game has none
 	current   *world
-	editing   string // the file of the scene that is open in the editor
+	editing   paths.InGame // the file of the scene that is open in the editor
 	wishes    wishes
 	promised  map[api.EntityID]bool // entities that wait to be made
 	pointer   pointer
@@ -151,19 +151,14 @@ func (g *game) open(start api.SceneRef) (err error) {
 	if g.systems, err = newSystems(g.scripts.Systems()); err != nil {
 		return err
 	}
-	if g.current, err = g.openWorld(scenePath(start)); err != nil {
+	if g.current, err = g.openWorld(start); err != nil {
 		return err
 	}
 	if g.settings.Global.IsSet() {
-		g.global, err = g.openWorld(scenePath(g.settings.Global))
+		g.global, err = g.openWorld(g.settings.Global)
 	}
 	return err
 }
-
-// scenePath returns the file of a scene, by its name.
-func scenePath(name api.SceneRef) string { return filekind.Path(api.RefScene, name.String()) }
-
-func templatePath(name api.TemplateRef) string { return filekind.Path(api.RefTemplate, name.String()) }
 
 func (g *game) logUnused(warnings []string) {
 	for _, w := range warnings {

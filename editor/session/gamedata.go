@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -52,7 +51,7 @@ type table struct {
 }
 
 func newTable(dir, name string) *table {
-	return &table{Name: name, path: data.FileOf(dir, name), saved: data.Encode(name, nil)}
+	return &table{Name: name, game: dir, path: data.FileOf(name), saved: data.Encode(name, nil)}
 }
 
 func (t *table) Encode() ([]byte, error) { return data.Encode(t.Name, t.Entries), nil }
@@ -238,7 +237,7 @@ func (s *Session) typeOf(t *table) *api.DataType {
 func (s *Session) whyReadOnly(t *table) string {
 	switch {
 	case t.broken:
-		return filepath.Base(t.path) + " cannot be read"
+		return string(t.path.Base()) + " cannot be read"
 	case s.data.types == nil:
 		return "the game has not told its types of data yet"
 	case s.typeOf(t) == nil:
@@ -277,11 +276,7 @@ func (s *Session) followData() {
 // stay as they are, unless replace is set. It reports if there is something new to
 // show. Call it with mu held.
 func (s *Session) compareData(replace bool) (changed bool) {
-	files, _ := data.Files(s.dir) // it fails only for a bad pattern
-	names := make([]string, 0, len(files))
-	for _, path := range files {
-		names = append(names, data.NameOf(path))
-	}
+	names, _ := data.Tables(os.DirFS(s.dir)) // it fails only for a bad pattern
 	if s.data.types != nil {
 		for _, typ := range s.data.types.Data {
 			names = append(names, typ.Name)
@@ -318,7 +313,7 @@ func (s *Session) compareData(replace bool) (changed bool) {
 // reports if it did.
 func (t *table) compareWithDisk(replace bool) (loaded bool) {
 	t.problem, t.broken = "", false
-	disk, err := os.ReadFile(t.path)
+	disk, err := os.ReadFile(t.onDisk())
 	if errors.Is(err, fs.ErrNotExist) {
 		if t.Name == api.SettingsTable {
 			t.problem, t.broken = "the game has no "+t.Name+", which has its settings", true
@@ -335,7 +330,7 @@ func (t *table) compareWithDisk(replace bool) (loaded bool) {
 	}
 	switch {
 	case err != nil:
-		t.problem, t.broken = fmt.Sprintf("%s cannot be read: %v", filepath.Base(t.path), err), true
+		t.problem, t.broken = fmt.Sprintf("%s cannot be read: %v", t.path.Base(), err), true
 		return false
 	case t.unsaved && !replace:
 		t.problem = t.conflict()

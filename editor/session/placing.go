@@ -4,11 +4,12 @@ import (
 	"bytes"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/lacks"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -25,31 +26,32 @@ type Link struct {
 // the editor.
 type gameFiles struct {
 	fs.FS
-	unsaved map[string]*sceneDocument // by path
-	known   map[string][]byte         // what was read, if that is not nil, to read each once
+	unsaved map[paths.InGame]*sceneDocument
+	known   map[paths.InGame][]byte // what was read, if that is not nil, to read each once
 }
 
 func (f gameFiles) ReadFile(name string) (data []byte, err error) {
-	if data, ok := f.known[name]; ok {
+	path := paths.NewInGame(name)
+	if data, ok := f.known[path]; ok {
 		return data, nil
 	}
-	if doc := f.unsaved[name]; doc != nil {
+	if doc := f.unsaved[path]; doc != nil {
 		data, err = doc.Encode()
 	} else {
 		data, err = fs.ReadFile(f.FS, name)
 	}
 	if err == nil && f.known != nil {
-		f.known[name] = data
+		f.known[path] = data
 	}
 	return data, err
 }
 
 // gameFiles returns the files of the game. Call it with mu held, and use it only until then.
 func (s *Session) gameFiles() gameFiles {
-	f := gameFiles{FS: os.DirFS(s.dir), unsaved: map[string]*sceneDocument{}}
+	f := gameFiles{FS: os.DirFS(s.dir), unsaved: map[paths.InGame]*sceneDocument{}}
 	for _, doc := range s.open {
-		if doc.unsaved && s.isTemplate(doc.path) {
-			f.unsaved[s.inGame(doc.path)] = doc
+		if doc.unsaved && doc.isTemplate() {
+			f.unsaved[doc.path] = doc
 		}
 	}
 	return f
@@ -58,7 +60,7 @@ func (s *Session) gameFiles() gameFiles {
 // templateFiles remember what was read, to see later if that has changed.
 type templateFiles struct {
 	gameFiles
-	read map[string][]byte // by path; nil for a file that is not there
+	read map[paths.InGame][]byte // nil for a file that is not there
 }
 
 func (f templateFiles) ReadFile(name string) ([]byte, error) {
@@ -66,7 +68,7 @@ func (f templateFiles) ReadFile(name string) ([]byte, error) {
 	if err != nil {
 		data = nil
 	}
-	f.read[name] = data
+	f.read[paths.NewInGame(name)] = data
 	return data, err
 }
 
@@ -74,16 +76,16 @@ func (f templateFiles) ReadFile(name string) ([]byte, error) {
 // that are read. Call it with mu held.
 func (s *Session) filesOf(doc *sceneDocument) templateFiles {
 	if doc.templates == nil {
-		doc.templates = map[string][]byte{}
+		doc.templates = map[paths.InGame][]byte{}
 	}
 	return templateFiles{s.gameFiles(), doc.templates}
 }
 
 // templatesDiffer says if templates are not what they were when they were read. As for
 // other files, a missing one does not count.
-func templatesDiffer(files gameFiles, read map[string][]byte) bool {
-	for name, before := range read {
-		now, err := files.ReadFile(name)
+func templatesDiffer(files gameFiles, read map[paths.InGame][]byte) bool {
+	for path, before := range read {
+		now, err := files.ReadFile(string(path))
 		if err == nil && (before == nil || !bytes.Equal(now, before)) {
 			return true
 		}
@@ -101,7 +103,7 @@ func (s *Session) refresh(doc *sceneDocument) {
 	text, err := doc.Encode()
 	var loaded *scene.Scene
 	if err == nil {
-		loaded, _, err = s.components.Decode(s.filesOf(doc), s.inGame(doc.path), text)
+		loaded, _, err = s.components.Decode(s.filesOf(doc), doc.path, text)
 	}
 	if err != nil {
 		doc.templates = before
@@ -132,20 +134,11 @@ func sameComponents(a, b *scene.Scene) bool {
 	return true
 }
 
-// inGame returns the path of a file as the game writes it, relative to its folder.
-func (s *Session) inGame(path string) string {
-	if relative, err := filepath.Rel(s.dir, path); err == nil {
-		path = relative
-	}
-	return filepath.ToSlash(path)
-}
-
-// TemplateIs3D says if a template has a place in the 3D world. The name is that of its
-// file, as the view has it.
-func (s *Session) TemplateIs3D(name string) (bool, error) {
+// TemplateIs3D says if a template has a place in the 3D world.
+func (s *Session) TemplateIs3D(template api.TemplateRef) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	t, _, err := s.components.LoadTemplate(s.gameFiles(), s.inGame(s.fileOf(name)))
+	t, _, err := s.components.LoadTemplate(s.gameFiles(), filekind.FileOf(template))
 	if err != nil {
 		return false, err
 	}

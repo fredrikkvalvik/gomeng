@@ -17,24 +17,25 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // IsModel says if a path is that of a model.
-func IsModel(file string) bool {
+func IsModel(file paths.InGame) bool {
 	return filekind.Of(file) == api.RefModel
 }
 
 // Content is what is in the file of a model, by name.
 type Content struct {
-	// Files are those that a .gltf file needs beside it, relative to its folder. A .glb file
-	// has everything in itself, but may name others too.
-	Files []string
+	// Files are those that a .gltf file needs beside it. A .glb file has everything in itself,
+	// but may name others too.
+	Files []paths.InGame
 	// Animations are in the order of the file, each with a name of its own.
 	Animations []string
 }
 
-// Read returns what is in the file of a model.
-func Read(data []byte) (c Content, err error) {
+// Read returns what is in the data of a model, which is from a file of the game.
+func Read(file paths.InGame, data []byte) (c Content, err error) {
 	defer func() {
 		if problem := recover(); problem != nil { // the library trusts the numbers in a file
 			c, err = Content{}, fmt.Errorf("the file is broken: %v", problem)
@@ -43,7 +44,7 @@ func Read(data []byte) (c Content, err error) {
 	doc := new(gltf.Document)
 	// Without a file system, only what is in the file itself is read.
 	err = gltf.NewDecoderFS(bytes.NewReader(data), nothing{}).Decode(doc)
-	if c = Of(doc); len(c.Files) > 0 {
+	if c = Of(file, doc); len(c.Files) > 0 {
 		return c, nil
 	}
 	return c, err
@@ -55,8 +56,8 @@ func (nothing) Open(name string) (fs.File, error) {
 	return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
 }
 
-// Of returns what is in a document.
-func Of(doc *gltf.Document) (c Content) {
+// Of returns what is in a document, which is from a file of the game.
+func Of(file paths.InGame, doc *gltf.Document) (c Content) {
 	add := func(uri string) {
 		if uri == "" || strings.HasPrefix(uri, "data:") {
 			return
@@ -64,8 +65,8 @@ func Of(doc *gltf.Document) (c Content) {
 		if plain, err := url.PathUnescape(uri); err == nil {
 			uri = plain
 		}
-		if !slices.Contains(c.Files, uri) {
-			c.Files = append(c.Files, uri)
+		if part := paths.NewInGame(uri).In(file.Folder()); !slices.Contains(c.Files, part) {
+			c.Files = append(c.Files, part)
 		}
 	}
 	for _, b := range doc.Buffers {
@@ -88,7 +89,7 @@ func Of(doc *gltf.Document) (c Content) {
 // Known remembers what is in the models of a game, and reads one again when its file changes.
 // The zero value is ready to use.
 type Known struct {
-	models map[string]known
+	models map[paths.InGame]known
 }
 
 type known struct {
@@ -99,8 +100,8 @@ type known struct {
 }
 
 // Of returns what is in the model at a path.
-func (k *Known) Of(game fs.FS, file string) (Content, error) {
-	info, err := fs.Stat(game, file)
+func (k *Known) Of(game fs.FS, file paths.InGame) (Content, error) {
+	info, err := fs.Stat(game, string(file))
 	if err != nil {
 		delete(k.models, file)
 		return Content{}, err
@@ -110,13 +111,13 @@ func (k *Known) Of(game fs.FS, file string) (Content, error) {
 		return last.content, last.err
 	}
 	now := known{changed: info.ModTime(), size: info.Size()}
-	data, err := fs.ReadFile(game, file)
+	data, err := fs.ReadFile(game, string(file))
 	if err != nil {
 		return Content{}, err
 	}
-	now.content, now.err = Read(data)
+	now.content, now.err = Read(file, data)
 	if k.models == nil {
-		k.models = map[string]known{}
+		k.models = map[paths.InGame]known{}
 	}
 	k.models[file] = now
 	return now.content, now.err
@@ -124,6 +125,6 @@ func (k *Known) Of(game fs.FS, file string) (Content, error) {
 
 // Has says if the model that an animation is in has it.
 func (k *Known) Has(game fs.FS, animation api.ModelAnimationRef) bool {
-	c, _ := k.Of(game, animation.Model().String())
+	c, _ := k.Of(game, filekind.FileOf(animation.Model()))
 	return slices.Contains(c.Animations, animation.Name())
 }

@@ -10,5 +10,5 @@ import (
 
 func TestTitle(t *testing.T) {
 	assert.Equal(t, "mover – Gomeng", titleOf(session.View{Project: "mover"}))
-	assert.Equal(t, "main (unsaved) – mover – Gomeng", titleOf(session.View{Project: "mover", SceneFile: "main.toml", Unsaved: true}))
+	assert.Equal(t, "main (unsaved) – mover – Gomeng", titleOf(session.View{Project: "mover", SceneFile: "scenes/main.toml", Unsaved: true}))
 }

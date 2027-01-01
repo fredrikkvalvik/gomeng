@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -151,7 +152,7 @@ func TestAThumbnailComesFromTheNextGameIfNeedBe(t *testing.T) {
 	s.launcher.edited <- struct{}{}
 	p = s.next("", false)
 	assert.Equal(t, wanted, <-p.received, "the old game has not drawn it")
-	drawn := protocol.Thumbnail{File: "assets/rock.glb", Uses: []string{"assets/rock.glb"}, Pixels: []byte{1, 2, 3, 4}}
+	drawn := protocol.Thumbnail{File: "assets/rock.glb", Uses: []paths.InGame{"assets/rock.glb"}, Pixels: []byte{1, 2, 3, 4}}
 	require.NoError(t, p.conn.Send(drawn))
 	require.Eventually(t, func() bool { return s.viewer.thumbnail().File != "" }, 5*time.Second, time.Millisecond)
 	assert.Equal(t, drawn, s.viewer.thumbnail())

@@ -5,11 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"path"
 	"slices"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
@@ -143,9 +144,9 @@ func (s *Scene) LinkProblems() (problems []string) {
 // filler fills in placed templates.
 type filler struct {
 	types *Catalogue
-	files fs.FS    // those of the game
-	open  []string // the paths of the files that are being read, each because of the one before
-	loop  *error   // gets the error for templates that hold each other, if it is not nil
+	files fs.FS          // those of the game
+	open  []paths.InGame // the paths of the files that are being read, each because of the one before
+	loop  *error         // gets the error for templates that hold each other, if it is not nil
 }
 
 // fill replaces every link in a document that was just read by the entities of its
@@ -184,11 +185,11 @@ func (f filler) fill(doc *Document) (warnings []string) {
 }
 
 func (f filler) template(name string) (*Template, []string, error) {
-	file := path.Join(TemplateDir, name+".toml")
+	file := filekind.Path(api.RefTemplate, name)
 	if at := slices.Index(f.open, file); at >= 0 {
 		names := make([]string, 0, len(f.open))
 		for _, open := range append(slices.Clone(f.open[at:]), file) {
-			names = append(names, strings.TrimSuffix(path.Base(open), ".toml"))
+			names = append(names, filekind.NameOf(open))
 		}
 		err := errors.New("the templates hold each other: " + strings.Join(names, ", "))
 		if f.loop != nil {

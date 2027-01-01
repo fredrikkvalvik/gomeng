@@ -9,6 +9,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -27,13 +28,13 @@ func (noProject) StandStill(bool)                                               
 func (noProject) ShowPictures(protocol.Show)                                                  {}
 func (noProject) ShowOverlays(session.Overlays)                                               {}
 func (noProject) ShowPreview(protocol.ShowPreview)                                            {}
-func (noProject) DrawThumbnail(string, int)                                                   {}
+func (noProject) DrawThumbnail(paths.InGame, int)                                             {}
 func (noProject) Preview(scene.Edit)                                                          {}
 func (noProject) Follow(api.EntityID, int, api.FieldName) error                               { return errNoProject }
 func (noProject) FollowAll(api.EntityID) error                                                { return errNoProject }
 func (noProject) MakeTemplate(api.EntityID, api.TemplateRef) error                            { return errNoProject }
 func (noProject) Unlink(api.EntityID) error                                                   { return errNoProject }
-func (noProject) TemplateIs3D(string) (bool, error)                                           { return false, errNoProject }
+func (noProject) TemplateIs3D(api.TemplateRef) (bool, error)                                  { return false, errNoProject }
 func (noProject) Edit(scene.Edit) error                                                       { return errNoProject }
 func (noProject) Pick(api.Vec2, func(*protocol.Placement))                                    {}
 func (noProject) Measure(func(scene.Extent))                                                  {}
@@ -60,11 +61,11 @@ func (noProject) NewScript(string, api.EntityID) (project.Script, error) {
 	return project.Script{}, errNoProject
 }
 func (noProject) OpenCode(string, session.CodeLine) error { return errNoProject }
-func (noProject) OpenScene(string) error                  { return errNoProject }
+func (noProject) OpenScene(paths.InGame) error            { return errNoProject }
 func (noProject) PutUnder(bool, string, string) error     { return errNoProject }
 func (noProject) NewScene(string, bool) error             { return errNoProject }
-func (noProject) DeleteScene(string) error                { return errNoProject }
-func (noProject) CopyScene(string, string) error          { return errNoProject }
+func (noProject) DeleteScene(paths.InGame) error          { return errNoProject }
+func (noProject) CopyScene(paths.InGame, string) error    { return errNoProject }
 func (noProject) NewTemplate(string) error                { return errNoProject }
 func (noProject) Export() (string, error)                 { return "", errNoProject }
 func (noProject) OpenEntry(string, string, session.Output) (*session.Workbench, error) {

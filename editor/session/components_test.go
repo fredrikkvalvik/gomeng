@@ -25,7 +25,7 @@ var sailing = api.Types{Components: []api.ComponentType{{
 func TestFieldsThatTheFileLacksAreNoEdit(t *testing.T) {
 	s, p := running(t)
 	require.NoError(t, os.WriteFile(filepath.Join(filepath.Dir(s.path), "sea.toml"), []byte("format = 1\n\n[[entity]]\nid = \"boat\"\nname = \"Boat\"\n\n[[entity.component]]\ntype = \"wind.Sail\"\nfar = 3\n"), 0o644))
-	require.NoError(t, s.OpenScene("sea.toml"))
+	require.NoError(t, s.OpenScene("scenes/sea.toml"))
 	s.Select("boat")
 	fields := func(v View) []api.Field { return v.Selected.Components[0].Fields }
 	assert.Equal(t, []api.Field{{Name: "Far", Value: api.Value{Kind: api.KindInt, Int: 3}}}, fields(s.viewer.view()))

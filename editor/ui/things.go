@@ -9,6 +9,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 )
 
 // kind says what something is that commands are about. It decides which commands there are.
@@ -96,7 +97,7 @@ func (m *model) thingAt(at session.Place) thing {
 		return thing{kind: aTable, at: at}
 	case at.Entity.IsSet():
 		return m.entity(at.Entity)
-	case isTemplateFile(at.Scene):
+	case isTemplate(at.Scene):
 		return thing{kind: aTemplate, at: at}
 	}
 	return thing{kind: aScene, at: at}
@@ -153,17 +154,18 @@ var gameSettings = session.Place{Table: api.SettingsTable, Key: api.SettingsKey}
 func (m *model) canHaveRole(of thing) error {
 	switch p := m.project.Get(); of.at.Scene {
 	case p.start:
-		return fmt.Errorf("the game starts with %s", plainTitle(of.at.Scene))
+		return fmt.Errorf("the game starts with %s", filekind.NameOf(of.at.Scene))
 	case p.global:
-		return fmt.Errorf("%s is the global scene", plainTitle(of.at.Scene))
+		return fmt.Errorf("%s is the global scene", filekind.NameOf(of.at.Scene))
+	default:
+		return nil
 	}
-	return nil
 }
 
 // giveRole puts a scene in a field of the settings.
 func (m *model) giveRole(field api.FieldName) func(of thing) {
 	return func(of thing) {
-		_ = m.setEntryField(gameSettings, field, api.Value{Kind: api.KindString, String: plainTitle(of.at.Scene)}) // it shows the error
+		_ = m.setEntryField(gameSettings, field, api.Value{Kind: api.KindString, String: filekind.NameOf(of.at.Scene)}) // it shows the error
 	}
 }
 

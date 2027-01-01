@@ -9,13 +9,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 func TestNewAndOtherScenes(t *testing.T) {
 	s, p := running(t)
-	assert.Equal(t, []string{"main.toml"}, s.viewer.view().Scenes)
+	assert.Equal(t, []paths.InGame{mainScene}, s.viewer.view().Scenes)
 	s.SetPlaying(true)
 	<-p.received
 
@@ -23,8 +24,8 @@ func TestNewAndOtherScenes(t *testing.T) {
 	assert.Equal(t, protocol.Play{}, <-p.received)
 	assert.Empty(t, (<-p.received).(protocol.Load).State.Current.Document.Entities)
 	view := s.viewer.view()
-	assert.Equal(t, "menu.toml", view.SceneFile)
-	assert.Equal(t, []string{"main.toml", "menu.toml"}, view.Scenes)
+	assert.Equal(t, menuScene, view.SceneFile)
+	assert.Equal(t, []paths.InGame{mainScene, menuScene}, view.Scenes)
 	assert.False(t, view.Playing)
 	assert.False(t, view.Unsaved)
 	assert.False(t, view.CanUndo)
@@ -34,10 +35,10 @@ func TestNewAndOtherScenes(t *testing.T) {
 	require.NoError(t, err)
 	<-p.received
 	require.NoError(t, s.Save(false))
-	require.NoError(t, s.OpenScene("main.toml"))
+	require.NoError(t, s.OpenScene(mainScene))
 	assert.Equal(t, protocol.Play{}, <-p.received)
 	assert.EqualValues(t, s.id, (<-p.received).(protocol.Load).State.Current.Document.Entities[0].ID)
-	require.NoError(t, s.OpenScene("menu.toml"))
+	require.NoError(t, s.OpenScene(menuScene))
 	assert.EqualValues(t, added, s.viewer.view().Entities[0].ID)
 }
 
@@ -47,13 +48,13 @@ func TestTemplates(t *testing.T) {
 	require.NoError(t, s.NewTemplate("enemy"))
 	assert.Equal(t, protocol.Play{}, <-p.received)
 	state := (<-p.received).(protocol.Load).State
-	path := filepath.Join("templates", "enemy.toml")
-	assert.Equal(t, path, state.Editing)
-	assert.Equal(t, path, state.Current.File)
+	const enemy paths.InGame = "templates/enemy.toml"
+	assert.Equal(t, enemy, state.Editing)
+	assert.Equal(t, enemy, state.Current.File)
 	view := s.viewer.view()
-	assert.Equal(t, path, view.SceneFile)
-	assert.Equal(t, []string{path}, view.Templates)
-	assert.Equal(t, []string{"main.toml"}, view.Scenes)
+	assert.Equal(t, enemy, view.SceneFile)
+	assert.Equal(t, []paths.InGame{enemy}, view.Templates)
+	assert.Equal(t, []paths.InGame{mainScene}, view.Scenes)
 	require.Len(t, view.Entities, 1)
 	assert.Equal(t, "enemy", view.Entities[0].Name)
 
@@ -63,18 +64,18 @@ func TestTemplates(t *testing.T) {
 	assert.Contains(t, s.viewer.view().Entities, Entity{ID: added, Parent: view.Entities[0].ID, Name: "Entity"})
 
 	assert.ErrorContains(t, s.NewTemplate("enemy"), "there is a template enemy already")
-	require.NoError(t, s.OpenScene("main.toml"))
-	require.NoError(t, s.OpenScene(path))
-	assert.Equal(t, path, s.viewer.view().SceneFile)
+	require.NoError(t, s.OpenScene(mainScene))
+	require.NoError(t, s.OpenScene(enemy))
+	assert.Equal(t, enemy, s.viewer.view().SceneFile)
 }
 
 func TestEntitiesThatOnlyTheGameHas(t *testing.T) {
 	s, p := running(t)
 	edited := len(s.viewer.view().Entities)
 	send := func(m protocol.Message) { require.NoError(t, p.conn.Send(m)) }
-	send(protocol.Others{Entities: []protocol.EntityName{{ID: "made", Name: "Enemy", Scene: "scenes/main.toml", Made: true}}})
+	send(protocol.Others{Entities: []protocol.EntityName{{ID: "made", Name: "Enemy", Scene: mainScene, Made: true}}})
 	view := s.waitFor(t, "the enemy", func(v View) bool { return len(v.Entities) > edited })
-	assert.Equal(t, Entity{ID: "made", Name: "Enemy", Running: true, Scene: "main.toml", Made: true}, view.Entities[edited])
+	assert.Equal(t, Entity{ID: "made", Name: "Enemy", Running: true, Scene: mainScene, Made: true}, view.Entities[edited])
 	assert.False(t, view.Unsaved)
 
 	s.Select("made")
@@ -83,9 +84,10 @@ func TestEntitiesThatOnlyTheGameHas(t *testing.T) {
 	s.waitFor(t, "its state", func(v View) bool { return v.Selected != nil && v.Selected.ID == "made" })
 	assert.Error(t, s.Edit(scene.Rename{Entity: "made", Name: "Friend"}))
 
-	send(protocol.Others{Scene: "scenes/battle.toml"})
-	view = s.waitFor(t, "the other scene", func(v View) bool { return v.Elsewhere != "" })
-	assert.Equal(t, "battle.toml", view.Elsewhere)
+	const battle paths.InGame = "scenes/battle.toml"
+	send(protocol.Others{Scene: battle})
+	view = s.waitFor(t, "the other scene", func(v View) bool { return v.Elsewhere.IsSet() })
+	assert.Equal(t, battle, view.Elsewhere)
 	assert.Len(t, view.Entities, edited)
 	assert.Nil(t, view.Selected)
 }
@@ -95,8 +97,8 @@ func TestBadSceneNames(t *testing.T) {
 	for _, name := range []string{"", "  ", "../up", `a\b`, ".hidden", "main", "main.toml"} {
 		assert.Error(t, s.NewScene(name, false), name)
 	}
-	assert.Error(t, s.OpenScene("missing.toml"))
-	assert.Equal(t, "main.toml", s.viewer.view().SceneFile)
+	assert.Error(t, s.OpenScene("scenes/missing.toml"))
+	assert.Equal(t, mainScene, s.viewer.view().SceneFile)
 }
 
 func TestScenesOnDiskShowUp(t *testing.T) {
@@ -111,7 +113,7 @@ func TestANewVersionStaysInTheOpenScene(t *testing.T) {
 	require.NoError(t, s.NewScene("menu", false))
 	s.launcher.edited <- struct{}{}
 	s.next("", false)
-	assert.Equal(t, "menu.toml", s.viewer.view().SceneFile, "the game still starts with main.toml")
+	assert.Equal(t, menuScene, s.viewer.view().SceneFile, "the game still starts with main.toml")
 }
 
 func TestASceneTheGameCannotLoadCanBeRepaired(t *testing.T) {
@@ -141,13 +143,12 @@ func TestASceneTheGameCannotLoadCanBeRepaired(t *testing.T) {
 func TestCopyAScene(t *testing.T) {
 	s, _ := running(t)
 	require.NoError(t, s.Edit(scene.Rename{Entity: s.id, Name: "Hero"}))
-	from := filepath.Base(s.path)
-	assert.Error(t, s.CopyScene(from, strings.TrimSuffix(from, ".toml")), "that name is taken")
-	require.NoError(t, s.CopyScene(from, "other"))
+	assert.Error(t, s.CopyScene(mainScene, "main"), "that name is taken")
+	require.NoError(t, s.CopyScene(mainScene, "other"))
 	view := s.viewer.view()
-	assert.Equal(t, "other.toml", view.SceneFile)
+	assert.EqualValues(t, "scenes/other.toml", view.SceneFile)
 	assert.Equal(t, "Hero", view.Entities[0].Name, "unsaved edits are in it too")
-	assert.Equal(t, []string{from}, view.UnsavedScenes)
+	assert.Equal(t, []paths.InGame{mainScene}, view.UnsavedScenes)
 	assert.NotContains(t, s.readFile(), "Hero")
 }
 
@@ -185,19 +186,19 @@ func TestScenesStayOpenWithTheirEdits(t *testing.T) {
 	added, err := s.Add(New{})
 	require.NoError(t, err)
 	view := s.viewer.view()
-	assert.Equal(t, []string{"main.toml", "menu.toml"}, view.UnsavedScenes)
+	assert.Equal(t, []paths.InGame{mainScene, menuScene}, view.UnsavedScenes)
 	assert.Contains(t, s.readFile(), "Square")
 
 	// One history: the last edit first, wherever it is.
-	require.NoError(t, s.OpenScene("main.toml"))
+	require.NoError(t, s.OpenScene(mainScene))
 	assert.Equal(t, "Tower", s.viewer.view().Entities[0].Name)
 	s.Undo()
 	view = s.viewer.view()
-	assert.Equal(t, "menu.toml", view.SceneFile)
+	assert.Equal(t, menuScene, view.SceneFile)
 	assert.Empty(t, view.Entities)
 	s.Undo()
 	view = s.viewer.view()
-	assert.Equal(t, "main.toml", view.SceneFile)
+	assert.Equal(t, mainScene, view.SceneFile)
 	assert.Equal(t, "Square", view.Entities[0].Name)
 	assert.False(t, view.Unsaved)
 
@@ -215,11 +216,11 @@ func TestAFileOfAnotherOpenSceneChanges(t *testing.T) {
 	require.NoError(t, s.NewScene("menu", false))
 	s.changeFile(`"Square"`, `"Castle"`)
 	view := s.waitFor(t, "problem", func(v View) bool { return strings.Contains(v.Problem, "main.toml") })
-	assert.Equal(t, "menu.toml", view.SceneFile)
+	assert.Equal(t, menuScene, view.SceneFile)
 	assert.ErrorIs(t, s.Save(false), ErrChangedOnDisk)
 	require.NoError(t, s.Revert())
 	view = s.viewer.view()
-	assert.Equal(t, "menu.toml", view.SceneFile)
+	assert.Equal(t, menuScene, view.SceneFile)
 	assert.False(t, view.Unsaved || view.CanUndo)
 	assert.Empty(t, view.Problem)
 }

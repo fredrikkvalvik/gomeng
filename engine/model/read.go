@@ -12,7 +12,6 @@ import (
 	"maps"
 	"math"
 	"net/url"
-	"path"
 	"slices"
 
 	"github.com/qmuntal/gltf"
@@ -21,6 +20,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -28,7 +28,7 @@ import (
 const unlit = "KHR_materials_unlit"
 
 // Read reads a .glb or a .gltf file, with the files that this names beside it.
-func Read(files fs.FS, file string) (m *Model, err error) {
+func Read(files fs.FS, file paths.InGame) (m *Model, err error) {
 	defer func() {
 		// The library and the code here follow the numbers in the file, and those of a
 		// broken one can lead anywhere.
@@ -36,27 +36,26 @@ func Read(files fs.FS, file string) (m *Model, err error) {
 			m, err = nil, fmt.Errorf("load model %s: the file is broken: %v", file, problem)
 		}
 	}()
-	doc, err := decode(files, file)
+	around := beside{files, file.Folder()}
+	doc, err := decode(around, file)
 	if err != nil {
 		return nil, fmt.Errorf("load model %s: %w", file, err)
 	}
-	r := reader{doc: doc, files: files, dir: path.Dir(file), m: &Model{Files: []string{file}}, textures: map[int]*graphics.Texture{}}
+	r := reader{doc: doc, file: file, files: around, m: &Model{}, textures: map[int]*graphics.Texture{}}
 	if err := r.read(); err != nil {
 		return nil, fmt.Errorf("load model %s: %w", file, err)
 	}
-	for _, name := range modelfile.Of(doc).Files {
-		r.m.Files = append(r.m.Files, path.Join(r.dir, name))
-	}
+	r.m.Files = append([]paths.InGame{file}, modelfile.Of(file, doc).Files...)
 	return r.m, nil
 }
 
-func decode(files fs.FS, file string) (*gltf.Document, error) {
-	data, err := fs.ReadFile(files, file)
+func decode(around beside, file paths.InGame) (*gltf.Document, error) {
+	data, err := fs.ReadFile(around.files, string(file))
 	if err != nil {
 		return nil, err
 	}
 	doc := new(gltf.Document)
-	if err := gltf.NewDecoderFS(bytes.NewReader(data), beside{files, path.Dir(file)}).Decode(doc); err != nil {
+	if err := gltf.NewDecoderFS(bytes.NewReader(data), around).Decode(doc); err != nil {
 		return nil, fmt.Errorf("it is not a glTF model, or it is broken: %w", err)
 	}
 	for _, name := range doc.ExtensionsRequired {
@@ -69,17 +68,19 @@ func decode(files fs.FS, file string) (*gltf.Document, error) {
 
 // beside has the files as they are named from a folder, which can also lead out of it.
 type beside struct {
-	files fs.FS
-	dir   string
+	files  fs.FS
+	folder paths.InGame
 }
 
-func (b beside) Open(name string) (fs.File, error) { return b.files.Open(path.Join(b.dir, name)) }
+func (b beside) Open(name string) (fs.File, error) {
+	return b.files.Open(string(paths.NewInGame(name).In(b.folder)))
+}
 
 // reader turns a document into a Model.
 type reader struct {
 	doc      *gltf.Document
-	files    fs.FS
-	dir      string
+	file     paths.InGame
+	files    beside
 	m        *Model
 	placed   map[int]int // where a node of the document is in the model
 	textures map[int]*graphics.Texture
@@ -108,7 +109,7 @@ func (r *reader) read() error {
 	if len(r.m.parts) == 0 {
 		return errors.New("there is nothing to see in it")
 	}
-	names := modelfile.Of(r.doc).Animations
+	names := modelfile.Of(r.file, r.doc).Animations
 	for i, a := range r.doc.Animations {
 		if err := r.animation(names[i], a); err != nil {
 			return err
@@ -433,7 +434,7 @@ func (r *reader) image(i *gltf.Image) (image.Image, error) {
 		if problem != nil {
 			return nil, problem
 		}
-		data, err = fs.ReadFile(r.files, path.Join(r.dir, name))
+		data, err = fs.ReadFile(r.files, name)
 	}
 	if err != nil {
 		return nil, err

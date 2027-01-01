@@ -6,7 +6,6 @@ import (
 	"image/draw"
 	"maps"
 	"os"
-	"path/filepath"
 	"reflect"
 	"sync"
 	"time"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -26,16 +26,16 @@ const thumbnailSide = 128
 // The game draws those of models and templates. Both are made one after the other, when they
 // are first painted.
 type thumbnails struct {
-	wake func()            // paints again
-	ask  func(file string) // lets the game draw one, which it gives to take
+	wake func()                  // paints again
+	ask  func(file paths.InGame) // lets the game draw one, which it gives to take
 
 	mu      sync.Mutex
-	dir     string               // the game's
-	changed map[string]time.Time // see session.View; a new map each time
+	dir     string                     // the game's
+	changed map[paths.InGame]time.Time // see session.View; a new map each time
 	sheets  []api.DataEntry
-	round   int                  // another number whenever the sheets are others
-	made    map[string]thumbnail // by path
-	images  []thumbnailJob       // that wait
+	round   int // another number whenever the sheets are others
+	made    map[paths.InGame]thumbnail
+	images  []thumbnailJob // that wait
 	working bool
 	others  []thumbnailJob // the same for what the game draws
 	drawing *thumbnailJob  // what the game draws now
@@ -44,31 +44,32 @@ type thumbnails struct {
 // thumbnail has no bitmap if there is nothing to see in the file, or if it is still waiting.
 type thumbnail struct {
 	bitmap *fluidui.Bitmap
-	uses   map[string]time.Time // the files that it depends on, and when they were written
-	round  int                  // of the sheets, or 0 if it does not depend on those
+	uses   map[paths.InGame]time.Time // the files that it depends on, and when they were written
+	round  int                        // of the sheets, or 0 if it does not depend on those
 }
 
 // thumbnailJob is a thumbnail to make. changed is from before it begins, so that nothing
 // that is written meanwhile gets lost.
 type thumbnailJob struct {
-	dir, path string
-	changed   map[string]time.Time
-	round     int
+	dir     string
+	path    paths.InGame
+	changed map[paths.InGame]time.Time
+	round   int
 }
 
-func newThumbnails(wake func(), ask func(file string)) *thumbnails {
-	return &thumbnails{wake: wake, ask: ask, made: map[string]thumbnail{}, round: 1}
+func newThumbnails(wake func(), ask func(file paths.InGame)) *thumbnails {
+	return &thumbnails{wake: wake, ask: ask, made: map[paths.InGame]thumbnail{}, round: 1}
 }
 
 // follow takes over what has changed in the game.
-func (t *thumbnails) follow(dir string, changed map[string]time.Time, sheets []api.DataEntry) {
+func (t *thumbnails) follow(dir string, changed map[paths.InGame]time.Time, sheets []api.DataEntry) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if maps.EqualFunc(changed, t.changed, time.Time.Equal) && dir == t.dir && reflect.DeepEqual(sheets, t.sheets) {
 		return
 	}
 	if dir != t.dir {
-		t.dir, t.made, t.images, t.others, t.drawing = dir, map[string]thumbnail{}, nil, nil, nil
+		t.dir, t.made, t.images, t.others, t.drawing = dir, map[paths.InGame]thumbnail{}, nil, nil, nil
 	}
 	if !reflect.DeepEqual(sheets, t.sheets) {
 		t.sheets = sheets
@@ -95,19 +96,18 @@ func hasThumbnail(kind string) bool {
 
 // of returns the thumbnail of a file, or nil while there is none. Then it may be on its way.
 func (t *thumbnails) of(file session.File) *fluidui.Bitmap {
-	path := filepath.ToSlash(file.Path)
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	known, ok := t.made[path]
+	known, ok := t.made[file.Path]
 	if ok && t.isRight(known) {
 		return known.bitmap
 	}
-	job := thumbnailJob{dir: t.dir, path: path, changed: t.changed}
+	job := thumbnailJob{dir: t.dir, path: file.Path, changed: t.changed}
 	if file.Kind != api.RefImage {
 		job.round = t.round
 	}
-	known.uses, known.round = job.timesOf([]string{path}), job.round
-	t.made[path] = known // the old one shows until then
+	known.uses, known.round = job.timesOf([]paths.InGame{file.Path}), job.round
+	t.made[file.Path] = known // the old one shows until then
 	if file.Kind != api.RefImage {
 		t.others = append(t.others, job)
 		go t.drawNext() // it calls the session, which must not wait for this
@@ -128,10 +128,10 @@ func (t *thumbnails) isRight(known thumbnail) bool {
 	return known.round == 0 || known.round == t.round
 }
 
-func (j thumbnailJob) timesOf(paths []string) map[string]time.Time {
-	times := map[string]time.Time{}
-	for _, path := range paths {
-		times[path] = j.changed[path]
+func (j thumbnailJob) timesOf(files []paths.InGame) map[paths.InGame]time.Time {
+	times := map[paths.InGame]time.Time{}
+	for _, file := range files {
+		times[file] = j.changed[file]
 	}
 	return times
 }
@@ -148,12 +148,12 @@ func (t *thumbnails) work() {
 		job := t.images[0]
 		t.images = t.images[1:]
 		t.mu.Unlock()
-		t.keep(job, makeThumbnail(filepath.Join(job.dir, filepath.FromSlash(job.path))), []string{job.path})
+		t.keep(job, makeThumbnail(job.path.OnDisk(job.dir)), []paths.InGame{job.path})
 	}
 }
 
 // keep puts a new thumbnail in the place of the old one.
-func (t *thumbnails) keep(job thumbnailJob, bitmap *fluidui.Bitmap, uses []string) {
+func (t *thumbnails) keep(job thumbnailJob, bitmap *fluidui.Bitmap, uses []paths.InGame) {
 	t.mu.Lock()
 	if job.dir == t.dir {
 		t.made[job.path] = thumbnail{bitmap: bitmap, uses: job.timesOf(uses), round: job.round}

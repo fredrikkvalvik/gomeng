@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 const settings = `format = 1
@@ -66,8 +67,8 @@ func TestWrongSettings(t *testing.T) {
 
 // Other tables are in another directory, also one that has the same name.
 func TestFileOfSettings(t *testing.T) {
-	for table, file := range map[string]string{api.SettingsTable: "mine/game.toml", "game": "mine/data/game.toml", "enemies": "mine/data/enemies.toml"} {
-		assert.Equal(t, file, FileOf("mine", table))
+	for table, file := range map[string]paths.InGame{api.SettingsTable: "game.toml", "game": "data/game.toml", "enemies": "data/enemies.toml"} {
+		assert.Equal(t, file, FileOf(table))
 		assert.Equal(t, table, NameOf(file))
 	}
 }

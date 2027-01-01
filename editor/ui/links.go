@@ -1,14 +1,13 @@
 package ui
 
 import (
-	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -76,25 +75,13 @@ func templateElement(m *model, r row) fluidui.Element {
 		fluidui.Text(r.template).Truncate().Grow(1),
 		button("follow-all", "undo-2", "Reset all: follow the template in everything but the place", func() { m.report(m.session().FollowAll(r.entity)) }),
 		button("unlink", "unlink", "Unlink: make ordinary entities of it", func() { m.report(m.session().Unlink(r.entity)) }),
-		button("open", "arrow-right", "Open the template", func() { m.visit(session.Place{Scene: templateFile(r.template)}) }),
+		button("open", "arrow-right", "Open the template", func() { m.visit(session.Place{Scene: filekind.Path(api.RefTemplate, r.template)}) }),
 	)
-}
-
-// templateFile returns the name of a template's file, as the session has it.
-func templateFile(name string) string { return filepath.Join(scene.TemplateDir, name+".toml") }
-
-// templateName is the reverse of templateFile.
-func templateName(file string) string {
-	inside, err := filepath.Rel(scene.TemplateDir, file)
-	if err != nil {
-		inside = file
-	}
-	return strings.TrimSuffix(filepath.ToSlash(inside), ".toml")
 }
 
 // clickTemplate places a template in the middle of the view if it is clicked twice.
 func (m *model) clickTemplate(template asset) {
-	if !m.clicks.isDouble(templateFile(template.name)) || m.panel.shown.scale == 0 {
+	if !m.clicks.isDouble(templateNodes+template.name) || m.panel.shown.scale == 0 {
 		return
 	}
 	bounds := m.panel.shown.bounds

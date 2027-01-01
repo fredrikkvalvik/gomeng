@@ -9,6 +9,8 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 type newKind int
@@ -25,7 +27,7 @@ const (
 type making struct {
 	kind   newKind
 	in3D   bool         // a scene begins with a camera, a sun and a ground
-	copyOf string       // a scene begins as this one, by the name of its file
+	copyOf paths.InGame // a scene begins as this one
 	entity api.EntityID // a template is made of this one
 	of     string       // the node that goes into the new group
 	under  string       // the node that it is listed under; the heading if empty
@@ -165,7 +167,7 @@ func (l *projectList) create(n making, name string) error {
 		}
 	case template:
 		err = to.NewTemplate(name)
-	case n.copyOf != "":
+	case n.copyOf.IsSet():
 		err = to.CopyScene(n.copyOf, name)
 	default:
 		err = to.NewScene(name, n.in3D)
@@ -264,7 +266,7 @@ func (l *projectList) register() {
 	start := command{id: "start-here", label: "Start with This Scene", apart: true, can: m.canHaveRole, do: m.giveRole(startField)}
 	global := command{id: "make-global", label: "Make Global", can: m.canHaveRole, do: m.giveRole(globalField)}
 	twin := duplicateVerb.with(m.isOpen, l.newCopy)
-	twin.labelOf, twin.stays = func(of thing) string { return "New Copy of " + plainTitle(of.at.Scene) }, true
+	twin.labelOf, twin.stays = func(of thing) string { return "New Copy of " + filekind.NameOf(of.at.Scene) }, true
 	scene, template := addVerb.as("New Scene").with(m.isOpen, l.newScene(false)), addVerb.as("New Template").with(m.isOpen, l.newTemplate)
 	scene.stays, template.stays = true, true
 	scene3D := command{id: "new-scene-3d", label: "New Scene in 3D", stays: true, can: m.isOpen, do: l.newScene(true)}

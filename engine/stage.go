@@ -7,10 +7,10 @@ import (
 	"image"
 	"math"
 	"slices"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
@@ -177,7 +177,7 @@ func (s *Stage) Over() bool { return s.g.over }
 
 // Scene returns the name of the current scene.
 func (s *Stage) Scene() string {
-	return strings.TrimSuffix(strings.TrimPrefix(s.g.current.file, "scenes/"), ".toml")
+	return filekind.NameOf(s.g.current.file)
 }
 
 // Entities returns everything that is there, also what is hidden: first that of

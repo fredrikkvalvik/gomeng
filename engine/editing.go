@@ -4,12 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"image"
-	"path"
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
@@ -20,7 +21,7 @@ import (
 // game has gone to another one.
 func (g *game) edited() *world {
 	for _, w := range g.worlds() {
-		if w.file != "" && sameFile(w.file, g.editing) {
+		if w.file.IsSet() && w.file == g.editing {
 			return w
 		}
 	}
@@ -30,7 +31,7 @@ func (g *game) edited() *world {
 // Running returns the entities that the editor does not know: those that
 // scripts have made, and those of other scenes. If the game has gone to another
 // scene than the one that is being edited, file is where that is from.
-func (g *game) Running() (file string, others []editorlink.Other) {
+func (g *game) Running() (file paths.InGame, others []editorlink.Other) {
 	edited := g.edited()
 	for _, w := range g.worlds() {
 		for _, e := range w.scene.Entities() {
@@ -193,14 +194,14 @@ func (g *game) Load(state scene.GameState) error {
 		if global, err = g.newWorld(*state.Global); err != nil {
 			return err
 		}
-	case hasGlobal && sameFile(state.Current.File, scenePath(g.settings.Global)):
+	case hasGlobal && state.Current.File == filekind.FileOf(g.settings.Global):
 		// The global scene is being edited, so it runs alone.
 		if global, err = g.newWorld(state.Current); err != nil {
 			return err
 		}
 		state.Current = scene.State{Document: scene.Document{Format: scene.Format}}
 	case hasGlobal:
-		if global, err = g.openWorld(scenePath(g.settings.Global)); err != nil {
+		if global, err = g.openWorld(g.settings.Global); err != nil {
 			return err
 		}
 	}
@@ -237,11 +238,6 @@ func (g *game) Save() (state scene.GameState, err error) {
 	global, err := g.state(g.global)
 	state.Global = &global
 	return state, err
-}
-
-// sameFile compares two paths in the files of the game.
-func sameFile(a, b string) bool {
-	return path.Clean(a) == path.Clean(b)
 }
 
 // Types describes what the scripts have that the editor makes forms for, and the overlays.

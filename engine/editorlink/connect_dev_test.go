@@ -14,6 +14,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -23,7 +24,7 @@ import (
 type fakeGame struct {
 	scene   *scene.Scene
 	loaded  []scene.GameState
-	file    string
+	file    paths.InGame
 	others  []Other
 	loadErr error
 	problem string
@@ -35,7 +36,7 @@ type fakeGame struct {
 
 func (g *fakeGame) Entity(id api.EntityID) *scene.Entity { return g.scene.Entity(id) }
 
-func (g *fakeGame) Running() (string, []Other) { return g.file, g.others }
+func (g *fakeGame) Running() (paths.InGame, []Other) { return g.file, g.others }
 
 func (g *fakeGame) Load(state scene.GameState) error {
 	g.loaded = append(g.loaded, state)

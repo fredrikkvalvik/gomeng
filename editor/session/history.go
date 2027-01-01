@@ -8,6 +8,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -161,7 +162,7 @@ func (w *Workbench) do(st *step) error {
 // any of them, it is the scene that is shown.
 type Place struct {
 	Table, Key string
-	Scene      string // its name
+	Scene      paths.InGame // or a template
 	Entity     api.EntityID
 }
 
@@ -362,7 +363,7 @@ func (w *Workbench) take(st *step, undoing bool) error {
 func goneBy(edits []documentEdit) (gone []data.Target) {
 	for _, e := range edits {
 		if e, ok := e.(fileEdit); ok && e.delete {
-			gone = append(gone, TargetAt(Place{Scene: e.s.nameOf(e.doc.path)}))
+			gone = append(gone, TargetAt(Place{Scene: e.doc.path}))
 		}
 		made, ok := e.(tableEdit)
 		if !ok {

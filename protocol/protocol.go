@@ -21,6 +21,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -75,7 +76,7 @@ type (
 	// that scripts have made, and those of other scenes. It is sent when that
 	// changes.
 	Others struct {
-		Scene    string // the file of the current scene, if it is not the one being edited
+		Scene    paths.InGame // the file of the current scene, if it is not the one being edited
 		Entities []EntityName
 	}
 
@@ -128,9 +129,9 @@ type (
 
 	// Thumbnail answers DrawThumbnail.
 	Thumbnail struct {
-		File   string
-		Uses   []string // the files that it depends on, in the game's directory
-		Pixels []byte   // RGBA, row by row; none if there is nothing to see
+		File   paths.InGame
+		Uses   []paths.InGame // the files that it depends on
+		Pixels []byte         // RGBA, row by row; none if there is nothing to see
 	}
 
 	// Picked answers Pick.
@@ -236,8 +237,8 @@ type (
 	// DrawThumbnail asks for a small picture of a model or a template, as it is in its file.
 	// The answer comes when the game does not play. Only the last one gets an answer.
 	DrawThumbnail struct {
-		File string // in the game's directory, with slashes
-		Side int    // how long its sides are, in pixels
+		File paths.InGame
+		Side int // how long its sides are, in pixels
 	}
 
 	// UseTool lets a tool of the game act and describe itself. The game changes nothing: the
@@ -287,7 +288,7 @@ type EntityName struct {
 	ID     api.EntityID
 	Name   string
 	Parent api.EntityID // or empty
-	Scene  string       // the file of the scene it is in
+	Scene  paths.InGame // the file of the scene it is in
 	Made   bool         // by a script, so it is not in that file
 	Hidden bool         // it, or one it moves with
 }

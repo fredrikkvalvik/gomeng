@@ -11,6 +11,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -167,7 +168,7 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 	m.panels = newPanels(m)
 	m.assets = fluidui.Computed2(
 		fluidui.Computed2(m.files, m.tables, func(files []session.File, tables []session.Table) []asset { return assetsOf(files, tables, nil, nil) }),
-		fluidui.Computed2(m.templates, m.scenes, func(templates, scenes []string) []asset { return assetsOf(nil, nil, templates, scenes) }),
+		fluidui.Computed2(m.templates, m.scenes, func(templates, scenes []paths.InGame) []asset { return assetsOf(nil, nil, templates, scenes) }),
 		func(some, others []asset) []asset { return slices.Concat(some, others) })
 	m.assets = fluidui.Computed2(m.assets, m.entities, func(others []asset, entities []session.Entity) []asset {
 		return append(slices.Clip(others), entityAssets(entities)...)

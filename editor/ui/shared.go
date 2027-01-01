@@ -9,6 +9,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // shared is what there is one of, however many windows the editor has: the open project, and
@@ -62,17 +63,17 @@ type shared struct {
 	dir           *fluidui.Property[string] // the whole path
 	projectName   fluidui.Ref[string]
 	project       *fluidui.Property[contents]
-	scenes        *fluidui.Property[[]string]
-	templates     *fluidui.Property[[]string]
+	scenes        *fluidui.Property[[]paths.InGame]
+	templates     *fluidui.Property[[]paths.InGame]
 	scripts       *fluidui.Property[[]string]
 	addable       *fluidui.Property[[]addable]
 	files         *fluidui.Property[[]session.File]
 	hasScene      *fluidui.Property[bool]
-	sceneFile     *fluidui.Property[string]
-	unsaved       *fluidui.Property[bool]     // something is
-	unsavedScenes *fluidui.Property[[]string] // the names of scenes and templates
+	sceneFile     *fluidui.Property[paths.InGame]   // or a template
+	unsaved       *fluidui.Property[bool]           // something is
+	unsavedScenes *fluidui.Property[[]paths.InGame] // and templates
 
-	written    atomic.Pointer[map[string]time.Time] // see writtenAt
+	written    atomic.Pointer[map[paths.InGame]time.Time] // see writtenAt
 	thumbnails *thumbnails
 	code       *codeOpener
 	colorWay   *colorWay
@@ -90,15 +91,15 @@ func newShared() *shared {
 		logged:        fluidui.NewProperty([]session.LogLine(nil)),
 		dir:           fluidui.NewProperty(""),
 		project:       fluidui.NewProperty(contents{}),
-		scenes:        fluidui.NewProperty([]string(nil)),
-		templates:     fluidui.NewProperty([]string(nil)),
+		scenes:        fluidui.NewProperty([]paths.InGame(nil)),
+		templates:     fluidui.NewProperty([]paths.InGame(nil)),
 		scripts:       fluidui.NewProperty([]string(nil)),
 		addable:       fluidui.NewProperty([]addable(nil)),
 		files:         fluidui.NewProperty([]session.File(nil)),
 		hasScene:      fluidui.NewProperty(false),
-		sceneFile:     fluidui.NewProperty(""),
+		sceneFile:     fluidui.NewProperty(paths.NoFile),
 		unsaved:       fluidui.NewProperty(false),
-		unsavedScenes: fluidui.NewProperty([]string(nil)),
+		unsavedScenes: fluidui.NewProperty([]paths.InGame(nil)),
 		code:          newCodeOpener(),
 		colorWay:      newColorWay(),
 		toFront:       func() {},
@@ -134,9 +135,9 @@ func (s *shared) followFocus() {
 
 // writtenAt says when a file of the project was last written, as the session has seen it: see
 // session.View.Changed. It is for any goroutine.
-func (s *shared) writtenAt(name string) time.Time {
+func (s *shared) writtenAt(file paths.InGame) time.Time {
 	if times := s.written.Load(); times != nil {
-		return (*times)[name]
+		return (*times)[file]
 	}
 	return time.Time{}
 }
@@ -147,7 +148,7 @@ func (s *shared) show(v session.View) {
 	s.running.Set(v.Phase == session.Running)
 	s.stopped.Set(v.Phase == session.Stopped)
 	s.playing.Set(v.Playing)
-	s.hasScene.Set(v.SceneFile != "") // before what depends on it
+	s.hasScene.Set(v.SceneFile.IsSet()) // before what depends on it
 	s.entities.Set(v.Entities)
 	s.sceneFile.Set(v.SceneFile)
 	s.project.Set(contentsOf(v))
@@ -180,7 +181,7 @@ func statusOf(v session.View) string {
 	if v.Playing {
 		status = "Playing"
 	}
-	if v.Elsewhere != "" {
+	if v.Elsewhere.IsSet() {
 		status += " in " + session.SceneTitle(v.Elsewhere) + ". Stop goes back to " + session.SceneTitle(v.SceneFile)
 	}
 	return status

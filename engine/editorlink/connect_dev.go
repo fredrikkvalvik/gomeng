@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -437,9 +438,9 @@ func (e *editor) SendPreview(p PreviewPicture) bool {
 	return true
 }
 
-func (e *editor) WantsThumbnail() (string, int) {
+func (e *editor) WantsThumbnail() (paths.InGame, int) {
 	if e.playing {
-		return "", 0 // it would take time from the game
+		return paths.NoFile, 0 // it would take time from the game
 	}
 	return e.thumbnail.File, e.thumbnail.Side
 }

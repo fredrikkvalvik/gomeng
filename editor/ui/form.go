@@ -292,7 +292,7 @@ func (m *model) renameEntry(table, key, to string) error {
 	closed := false // then the session refuses, and says why
 	for _, u := range found.ofEntry() {
 		uses = append(uses, u.String())
-		closed = closed || u.At.Scene != "" && u.At.Scene != m.sceneFile.Get()
+		closed = closed || u.At.Scene.IsSet() && u.At.Scene != m.sceneFile.Get()
 	}
 	if len(uses) == 0 || closed || data.CheckKey(to) != nil || entryIndex(m.tableNamed(table), to) >= 0 {
 		return m.renameNow(table, key, to)

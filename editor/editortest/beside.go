@@ -3,10 +3,11 @@ package editortest
 import (
 	"fmt"
 	"os"
-	"path"
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -16,7 +17,7 @@ import (
 // beside is a scene that runs next to the open one, or everything that scripts have made.
 type beside struct {
 	*scene.Scene
-	file string
+	file paths.InGame
 	made bool
 }
 
@@ -65,7 +66,7 @@ func vector(v api.Vec2) api.Value {
 func (g *Game) GoTo(name string) {
 	g.t.Helper()
 	g.now(func(r *run) {
-		file := path.Join("scenes", name+".toml")
+		file := filekind.Path(api.RefScene, name)
 		if err := r.runBeside(g.dir, file); err != nil {
 			g.t.Fatal("go to: ", err)
 		}
@@ -76,7 +77,7 @@ func (g *Game) GoTo(name string) {
 }
 
 // runBeside runs a scene from its file next to the open one.
-func (r *run) runBeside(dir, file string) error {
+func (r *run) runBeside(dir string, file paths.InGame) error {
 	in, _, err := gameTypes().Load(os.DirFS(dir), file)
 	if err == nil {
 		r.others = append(r.others, beside{Scene: in, file: file})

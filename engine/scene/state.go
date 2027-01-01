@@ -1,12 +1,15 @@
 package scene
 
-import "github.com/fredrikkvalvik/gomeng/engine/api"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
+)
 
 // State is a scene in the middle of a game, as plain data. With only a File and
 // a Document, it is a scene that starts from the beginning.
 type State struct {
-	File     string // where the scene is from, relative to the game's directory
-	Run      string // tells this run of the scene from others; empty for a new one
+	File     paths.InGame // where the scene is from
+	Run      string       // tells this run of the scene from others; empty for a new one
 	Document Document
 	Scripts  []ScriptState
 	Made     []api.EntityID // the entities that scripts have made
@@ -15,7 +18,7 @@ type State struct {
 
 // GameState is everything that runs in a game, as plain data.
 type GameState struct {
-	Editing string // the file of the scene that is open in the editor
+	Editing paths.InGame // the file of the scene that is open in the editor
 	Current State
 	// Global is the scene that stays when others come and go. Without it, a game
 	// that has one starts it from its file.

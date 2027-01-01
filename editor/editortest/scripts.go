@@ -1,13 +1,13 @@
 package editortest
 
 import (
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -29,9 +29,9 @@ func (r *run) loadScripts(dir string) ([]protocol.Message, error) {
 		return nil, err
 	}
 	r.written = nil
-	err = project.WalkCode(dir, func(path string, code []byte) error {
+	err = project.WalkCode(dir, func(file paths.InGame, code []byte) error {
 		for _, found := range scriptName.FindAllSubmatch(code, -1) {
-			if name := string(found[1]); !slices.Contains(names, name) && strings.HasPrefix(path, "scripts"+string(filepath.Separator)) {
+			if name := string(found[1]); !slices.Contains(names, name) && file.IsIn("scripts") {
 				r.written = append(r.written, name)
 				types.Scripts = append(types.Scripts, api.ScriptType{Name: name})
 			}

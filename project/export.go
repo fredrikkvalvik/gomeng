@@ -113,7 +113,7 @@ func pack(dir, temporary string) (overlay string, err error) {
 	var code bytes.Buffer
 	code.WriteString("package main\n\nimport (\n\t\"embed\"\n\n\t\"github.com/fredrikkvalvik/gomeng/engine\"\n)\n\n")
 	for _, file := range files {
-		fmt.Fprintf(&code, "//go:embed %s\n", strconv.Quote(file))
+		fmt.Fprintf(&code, "//go:embed %s\n", strconv.Quote(string(file)))
 	}
 	code.WriteString("var gomengFiles embed.FS\n\nfunc init() { engine.Pack(gomengFiles) }\n")
 	generated := filepath.Join(temporary, "packed.go")

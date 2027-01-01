@@ -11,6 +11,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -97,7 +98,7 @@ func TestUsesSayWhereTheyAre(t *testing.T) {
 	}
 	require.Len(t, ofBolt, 2)
 	assert.Equal(t, Place{Table: "weapons", Key: "staff"}, ofBolt[0].At)
-	assert.Equal(t, Place{Scene: "main.toml", Entity: s.id}, ofBolt[1].At)
+	assert.Equal(t, Place{Scene: mainScene, Entity: s.id}, ofBolt[1].At)
 	assert.Equal(t, "main, Square, Mover, Holds", ofBolt[1].String())
 }
 
@@ -152,13 +153,13 @@ func TestRenamingWhatOtherScenesUse(t *testing.T) {
 	used := func(key string) bool {
 		uses, err := s.Uses()
 		require.NoError(t, err)
-		return slices.ContainsFunc(uses, func(u Use) bool { return u.To.Name == key && u.At == Place{Scene: "main.toml", Entity: s.id} })
+		return slices.ContainsFunc(uses, func(u Use) bool { return u.To.Name == key && u.At == Place{Scene: mainScene, Entity: s.id} })
 	}
 	assert.True(t, used("bolt"))
 	require.NoError(t, s.RenameEntry("weapons", "bolt", "arrow"))
 	view := s.viewer.view()
-	assert.Equal(t, "menu.toml", view.SceneFile)
-	assert.Equal(t, []string{"main.toml"}, view.UnsavedScenes)
+	assert.Equal(t, menuScene, view.SceneFile)
+	assert.Equal(t, []paths.InGame{mainScene}, view.UnsavedScenes)
 	assert.True(t, used("arrow"))
 	assert.Contains(t, s.readFile(), "bolt")
 
@@ -178,7 +179,7 @@ func TestUsesFollowFiles(t *testing.T) {
 		uses, err := s.Uses()
 		require.NoError(t, err)
 		for _, u := range uses {
-			if u.At.Scene == "main.toml" {
+			if u.At.Scene == mainScene {
 				keys = append(keys, u.To.Name)
 			}
 		}
@@ -204,7 +205,7 @@ func TestRenamingWhatATemplateUses(t *testing.T) {
 	own := "\n[[entity.own]]\nscript = \"Mover\"\nfield = \"Holds\"\nvalue = \"rod\"\n"
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "scenes", "arena.toml"), []byte(arena+own), 0o644))
 	require.NoError(t, s.RenameEntry("weapons", "rod", "wand"))
-	assert.Contains(t, s.viewer.view().UnsavedScenes, "arena.toml", "it has a value of its own")
+	assert.Contains(t, s.viewer.view().UnsavedScenes, paths.InGame("scenes/arena.toml"), "it has a value of its own")
 }
 
 func TestRenamingWhatNothingUses(t *testing.T) {
@@ -314,22 +315,22 @@ func TestDeleteSceneOnlyWhenUnused(t *testing.T) {
 	next := func(name string) scene.Edit {
 		return scene.SetField{Entity: s.id, Component: 0, Field: "Next", Value: text(name)}
 	}
-	assert.ErrorContains(t, s.DeleteScene("main.toml"), "it is the only scene")
+	assert.ErrorContains(t, s.DeleteScene(mainScene), "it is the only scene")
 
 	require.NoError(t, s.NewScene("menu", false))
 	_, err := s.Add(New{})
 	require.NoError(t, err)
-	assert.ErrorContains(t, s.DeleteScene("main.toml"), "game settings, Start")
-	require.NoError(t, s.OpenScene("main.toml"))
+	assert.ErrorContains(t, s.DeleteScene(mainScene), "game settings, Start")
+	require.NoError(t, s.OpenScene(mainScene))
 	require.NoError(t, s.Edit(next("menu")))
-	assert.ErrorContains(t, s.DeleteScene("menu.toml"), "Next")
-	assert.Contains(t, s.viewer.view().Scenes, "menu.toml")
+	assert.ErrorContains(t, s.DeleteScene(menuScene), "Next")
+	assert.Contains(t, s.viewer.view().Scenes, menuScene)
 
 	require.NoError(t, s.Edit(next("")))
-	require.NoError(t, s.DeleteScene("menu.toml"))
-	assert.Equal(t, []string{"main.toml"}, s.viewer.view().Scenes)
+	require.NoError(t, s.DeleteScene(menuScene))
+	assert.Equal(t, []paths.InGame{mainScene}, s.viewer.view().Scenes)
 	require.NoError(t, s.Save(false))
-	assert.NoFileExists(t, filepath.Join(filepath.Dir(s.path), "menu.toml"), "its edits are gone too")
+	assert.NoFileExists(t, menuScene.OnDisk(s.dir), "its edits are gone too")
 }
 
 func TestAnotherStartSceneFreesTheOldOne(t *testing.T) {
@@ -340,26 +341,26 @@ func TestAnotherStartSceneFreesTheOldOne(t *testing.T) {
 	require.NoError(t, s.NewScene("menu", false))
 	start := data.SetField{Table: api.SettingsTable, Key: api.SettingsKey, Field: "Start", Value: text("menu")}
 	require.NoError(t, s.EditData(Place{}, start))
-	assert.Equal(t, "menu.toml", s.viewer.view().StartScene)
+	assert.Equal(t, menuScene, s.viewer.view().StartScene)
 
-	require.NoError(t, s.OpenScene("main.toml"))
+	require.NoError(t, s.OpenScene(mainScene))
 	require.NoError(t, s.Edit(s.speed(3)))
-	require.NoError(t, s.DeleteScene("main.toml"))
+	require.NoError(t, s.DeleteScene(mainScene))
 	assert.NoFileExists(t, s.path)
 	view := s.viewer.view()
-	assert.Equal(t, "menu.toml", view.SceneFile, "another scene is open now")
-	assert.Equal(t, []string{"menu.toml"}, view.Scenes)
+	assert.Equal(t, menuScene, view.SceneFile, "another scene is open now")
+	assert.Equal(t, []paths.InGame{menuScene}, view.Scenes)
 
 	_, ok := s.Undo()
 	assert.True(t, ok)
 	assert.Equal(t, was, s.readFile())
 	view = s.viewer.view()
-	assert.Equal(t, "main.toml", view.SceneFile)
-	assert.Equal(t, []string{"main.toml"}, view.UnsavedScenes, "with the edits that were not saved")
+	assert.Equal(t, mainScene, view.SceneFile)
+	assert.Equal(t, []paths.InGame{mainScene}, view.UnsavedScenes, "with the edits that were not saved")
 	s.Undo()
 	s.Undo()
-	assert.Equal(t, "main.toml", s.viewer.view().StartScene)
-	assert.ErrorContains(t, s.DeleteScene("main.toml"), "game settings, Start")
+	assert.Equal(t, mainScene, s.viewer.view().StartScene)
+	assert.ErrorContains(t, s.DeleteScene(mainScene), "game settings, Start")
 
 	for range 3 {
 		s.Redo()
@@ -375,10 +376,10 @@ func TestDeleteTemplateOnlyWhenNotPlaced(t *testing.T) {
 	s, p := running(t)
 	p.tell(t, api.Types{Scripts: []api.ScriptType{{Name: "Mover"}}})
 	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Scripts) > 0 })
-	name := filepath.Join("templates", "tower.toml")
+	const tower paths.InGame = "templates/tower.toml"
 	require.NoError(t, s.MakeTemplate(s.id, templateNamed("tower")))
-	assert.ErrorContains(t, s.DeleteScene(name), "used here")
+	assert.ErrorContains(t, s.DeleteScene(tower), "used here")
 	require.NoError(t, s.Edit(scene.RemoveEntity{Entity: s.id}))
-	require.NoError(t, s.DeleteScene(name))
+	require.NoError(t, s.DeleteScene(tower))
 	assert.Empty(t, s.viewer.view().Templates)
 }

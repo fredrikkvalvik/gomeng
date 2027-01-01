@@ -59,7 +59,7 @@ func (p *scenePanel) drop(card fileCard, at api.Vec2) {
 
 // thingOf returns the entity that shows what is on a card, still without a place.
 func (m *model) thingOf(card fileCard) (what session.New, needs3D bool, err error) {
-	if card.folder != "" {
+	if card.folder.IsSet() {
 		return what, false, errors.New("a folder cannot be in a scene: drag a file from it")
 	}
 	component, field, v := api.SpriteComponent, imageField, api.Value{Kind: api.KindString, String: card.asset.name}
@@ -71,7 +71,7 @@ func (m *model) thingOf(card fileCard) (what session.New, needs3D bool, err erro
 		component, field, needs3D = api.ModelComponent, api.FileField, true
 	case templateKind:
 		what.Template = api.RefTo[api.TemplateRef](card.asset.name)
-		needs3D, err = m.session().TemplateIs3D(templateFile(card.asset.name))
+		needs3D, err = m.session().TemplateIs3D(what.Template)
 		return what, needs3D, err
 	default:
 		return what, false, fmt.Errorf("%s has nothing to see. Choose it in a component or a script", card.name())

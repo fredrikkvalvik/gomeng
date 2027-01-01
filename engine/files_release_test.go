@@ -42,7 +42,7 @@ func TestPackedGame(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEmpty(t, id)
 	require.NoError(t, g.switchScene(api.RefTo[api.SceneRef]("other")))
-	assert.Equal(t, "scenes/other.toml", g.current.file)
+	assert.EqualValues(t, "scenes/other.toml", g.current.file)
 	require.NoError(t, g.current.scene.Save("mine.toml"))
 	assert.ErrorIs(t, g.switchScene(api.RefTo[api.SceneRef]("../mine")), fs.ErrNotExist, "it does not see other files")
 }

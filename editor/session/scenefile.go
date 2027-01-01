@@ -7,6 +7,8 @@ import (
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -14,8 +16,10 @@ import (
 type sceneDocument struct {
 	*scene.Scene
 	file
-	templates map[string][]byte // see templateFiles
+	templates map[paths.InGame][]byte // see templateFiles
 }
+
+func (d *sceneDocument) isTemplate() bool { return filekind.Of(d.path) == api.RefTemplate }
 
 // sceneEdit is an edit to a scene.
 type sceneEdit struct {
@@ -31,13 +35,14 @@ func (e sceneEdit) apply() (undo documentEdit, err error) {
 }
 
 // openScene reads a scene or template, and the templates that are placed in it.
-func (s *Session) openScene(path string) (*sceneDocument, error) {
-	data, err := os.ReadFile(path)
+func (s *Session) openScene(path paths.InGame) (*sceneDocument, error) {
+	doc := &sceneDocument{game: s.dir, path: path}
+	data, err := os.ReadFile(doc.onDisk())
 	if err != nil {
 		return nil, fmt.Errorf("open scene: %w", err)
 	}
-	doc := &sceneDocument{path: path, disk: data}
-	doc.Scene, _, err = s.components.Decode(s.filesOf(doc), s.inGame(path), data) // the game logs the warnings
+	doc.disk = data
+	doc.Scene, _, err = s.components.Decode(s.filesOf(doc), path, data) // the game logs the warnings
 	if err != nil {
 		return nil, fmt.Errorf("open scene %s: %w", path, err)
 	}
@@ -57,7 +62,7 @@ func (s *Session) learnComponents(types []api.ComponentType) {
 	s.components = scene.EngineTypes().Described(types)
 	for _, doc := range s.open {
 		doc.SetTypes(s.components)
-		if stored, _, err := s.components.Decode(s.gameFiles(), s.inGame(doc.path), doc.disk); err == nil {
+		if stored, _, err := s.components.Decode(s.gameFiles(), doc.path, doc.disk); err == nil {
 			if saved, err := stored.Encode(); err == nil {
 				doc.saved = saved
 			}
@@ -68,7 +73,7 @@ func (s *Session) learnComponents(types []api.ComponentType) {
 
 // sceneAt returns the document of a scene or template that is open, or nil. Call it with mu
 // held.
-func (s *Session) sceneAt(path string) *sceneDocument {
+func (s *Session) sceneAt(path paths.InGame) *sceneDocument {
 	for _, doc := range s.open {
 		if doc.path == path {
 			return doc
@@ -79,7 +84,7 @@ func (s *Session) sceneAt(path string) *sceneDocument {
 
 // opened returns the document of a scene or template, with its templates as they are now.
 // It stays open as long as it is shown or has edits. Call it with mu held.
-func (s *Session) opened(path string) (*sceneDocument, error) {
+func (s *Session) opened(path paths.InGame) (*sceneDocument, error) {
 	if doc := s.sceneAt(path); doc != nil {
 		if templatesDiffer(s.gameFiles(), doc.templates) {
 			s.refresh(doc)

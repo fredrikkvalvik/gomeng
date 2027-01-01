@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -13,8 +12,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
+
+// level returns the file of one of the scenes that makeLarge makes.
+func level(i int) paths.InGame { return filekind.Path(api.RefScene, fmt.Sprintf("level-%d", i)) }
 
 // makeLarge fills a game with as much as a large one could have: 200 scenes with 50
 // entities or placed templates each, 200 templates, and 5000 weapons.
@@ -38,7 +42,7 @@ func (s *studio) makeLarge() {
 		for j := range 10 {
 			fmt.Fprintf(&text, "\n[[entity]]\nid = \"p%d\"\ntemplate = \"thing-%d\"\n", j, (i+j)%200)
 		}
-		require.NoError(s.t, os.WriteFile(filepath.Join(filepath.Dir(s.path), fmt.Sprintf("level-%d.toml", i)), []byte(text.String()), 0o644))
+		require.NoError(s.t, os.WriteFile(level(i).OnDisk(s.dir), []byte(text.String()), 0o644))
 	}
 	var entries strings.Builder
 	entries.WriteString("format = 1\n")
@@ -81,8 +85,8 @@ func TestALargeGame(t *testing.T) {
 		require.NoError(t, s.RenameEntry("weapons", name, fmt.Sprintf("sword-%d", try)))
 		name = fmt.Sprintf("sword-%d", try)
 	})
-	assert.Equal(t, []string{"level-7.toml"}, s.viewer.view().UnsavedScenes)
-	within(200*time.Millisecond, "opening a scene", func(try int) { require.NoError(t, s.OpenScene(fmt.Sprintf("level-%d.toml", 8+try))) })
+	assert.Equal(t, []paths.InGame{level(7)}, s.viewer.view().UnsavedScenes)
+	within(200*time.Millisecond, "opening a scene", func(try int) { require.NoError(t, s.OpenScene(level(8+try))) })
 	within(200*time.Millisecond, "an edit", func(try int) {
 		require.NoError(t, s.Edit(scene.Rename{Entity: "e1", Name: scene.EntityName(fmt.Sprintf("Boss %d", try))}))
 	})

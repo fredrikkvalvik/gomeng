@@ -2,7 +2,6 @@ package ui
 
 import (
 	"path"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,25 +12,26 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // fileCard is something that a fileBrowser shows: a folder or an asset.
 type fileCard struct {
-	folder string // its path, if it is one
+	folder paths.InGame // if it is one
 	asset  asset
 }
 
 func (c fileCard) path() string {
-	if c.folder != "" {
-		return c.folder
+	if c.folder.IsSet() {
+		return string(c.folder)
 	}
 	return c.asset.name
 }
 
 // name is what the user reads below a card.
 func (c fileCard) name() string {
-	if c.folder != "" {
-		return path.Base(c.folder)
+	if c.folder.IsSet() {
+		return string(c.folder.Base())
 	}
 	return c.asset.title()
 }
@@ -43,10 +43,10 @@ var anyKind api.RefKind
 // the kind somewhere, and then the files. While there is a search, it returns the files of
 // all folders whose path has all the words, not counting the ending that every file of its
 // kind has. What is in no folder is only there for its own kind.
-func cardsIn(all []asset, kind api.RefKind, folder, search string) (cards []fileCard) {
+func cardsIn(all []asset, kind api.RefKind, folder paths.InGame, search string) (cards []fileCard) {
 	words := strings.Fields(strings.ToLower(search))
 	if len(words) > 0 {
-		folder = session.AssetDir
+		folder = filekind.AssetDir
 	}
 	var folders, found []fileCard
 	for _, a := range all {
@@ -55,10 +55,11 @@ func cardsIn(all []asset, kind api.RefKind, folder, search string) (cards []file
 		}
 		below, name := a.name, a.name
 		if a.inFolder() {
-			inside, ok := strings.CutPrefix(a.name, folder+"/")
-			if !ok {
+			file := paths.NewInGame(a.name)
+			if !file.IsIn(folder) {
 				continue
 			}
+			inside := string(file.From(folder))
 			below, name = inside, strings.TrimSuffix(inside, path.Ext(inside))
 		}
 		if len(words) > 0 {
@@ -68,7 +69,7 @@ func cardsIn(all []asset, kind api.RefKind, folder, search string) (cards []file
 			continue
 		}
 		if first, _, deeper := strings.Cut(below, "/"); deeper && a.inFolder() {
-			inner := fileCard{folder: folder + "/" + first}
+			inner := fileCard{folder: paths.NewInGame(first).In(folder)}
 			if !slices.Contains(folders, inner) {
 				folders = append(folders, inner)
 			}
@@ -94,7 +95,7 @@ type fileBrowser struct {
 	drags   bool              // cards can be dragged; then Space no longer opens one, but Enter does
 	about   func(asset) thing // what the menu of a card is about; nil if cards have none
 	kind    *fluidui.Property[api.RefKind]
-	folder  *fluidui.Property[string]
+	folder  *fluidui.Property[paths.InGame]
 	search  *fluidui.Property[string]
 	current *fluidui.Property[string] // the name that is marked
 	shown   fluidui.Ref[[]fileCard]
@@ -103,14 +104,15 @@ type fileBrowser struct {
 func newFileBrowser(m *workbench, id string, all fluidui.Ref[[]asset], pick func(asset)) *fileBrowser {
 	b := &fileBrowser{
 		m: m, id: id, pick: pick,
-		kind: fluidui.NewProperty(anyKind), folder: fluidui.NewProperty(session.AssetDir),
+		kind: fluidui.NewProperty(anyKind), folder: fluidui.NewProperty(filekind.AssetDir),
 		search: fluidui.NewProperty(""), current: fluidui.NewProperty(""),
 	}
 	type place struct {
-		kind           api.RefKind
-		folder, search string
+		kind   api.RefKind
+		folder paths.InGame
+		search string
 	}
-	at := fluidui.Computed2(fluidui.Computed2(b.kind, b.folder, func(kind api.RefKind, folder string) place { return place{kind: kind, folder: folder} }), b.search,
+	at := fluidui.Computed2(fluidui.Computed2(b.kind, b.folder, func(kind api.RefKind, folder paths.InGame) place { return place{kind: kind, folder: folder} }), b.search,
 		func(p place, search string) place { p.search = search; return p })
 	b.shown = fluidui.Computed2(all, at, func(all []asset, p place) []fileCard {
 		return cardsIn(all, p.kind, p.folder, p.search)
@@ -120,9 +122,9 @@ func newFileBrowser(m *workbench, id string, all fluidui.Ref[[]asset], pick func
 
 // start shows the folder that something is in, with files of a kind.
 func (b *fileBrowser) start(kind api.RefKind, current string) {
-	folder := session.AssetDir
-	if slices.ContainsFunc(b.m.files.Get(), func(f session.File) bool { return f.Path == current }) {
-		folder = path.Dir(current)
+	folder := filekind.AssetDir
+	if file := paths.NewInGame(current); slices.ContainsFunc(b.m.files.Get(), func(f session.File) bool { return f.Path == file }) {
+		folder = file.Folder()
 	}
 	b.kind.Set(kind)
 	b.folder.Set(folder)
@@ -132,7 +134,7 @@ func (b *fileBrowser) start(kind api.RefKind, current string) {
 
 // open does what a click on a card means.
 func (b *fileBrowser) open(c fileCard) {
-	if c.folder != "" {
+	if c.folder.IsSet() {
 		b.folder.Set(c.folder)
 		return
 	}
@@ -157,12 +159,12 @@ const (
 // element shows the browser. more goes to the right of the search.
 func (b *fileBrowser) element(more ...fluidui.Element) fluidui.Element {
 	hasFolders := fluidui.Computed(b.kind, inFolders)
-	inFolder := fluidui.Computed(b.folder, func(folder string) bool { return folder != session.AssetDir })
+	inFolder := fluidui.Computed(b.folder, func(folder paths.InGame) bool { return folder != filekind.AssetDir })
 	top := fluidui.FlexRow(append([]fluidui.Element{
 		fluidui.Input().ID(b.id + "/search").AccessibleName("Search for a file").Placeholder("Search").BindValue(b.search).
 			OnCommit(func(string) { b.openFirst() }).Grow(1).Basis(fluidui.Px(0)),
-		iconButton(b.id+"/up", "arrow-up", "Go to the folder above", func() { b.folder.Set(path.Dir(b.folder.Get())) }).BindEnabled(inFolder).BindVisible(hasFolders),
-		fluidui.Text("").ID(b.id + "/folder").BindText(b.folder).Muted().Truncate().Grow(1).Basis(fluidui.Px(0)).BindVisible(hasFolders),
+		iconButton(b.id+"/up", "arrow-up", "Go to the folder above", func() { b.folder.Set(b.folder.Get().Folder()) }).BindEnabled(inFolder).BindVisible(hasFolders),
+		fluidui.Text("").ID(b.id + "/folder").BindText(fluidui.Computed(b.folder, func(folder paths.InGame) string { return string(folder) })).Muted().Truncate().Grow(1).Basis(fluidui.Px(0)).BindVisible(hasFolders),
 	}, more...)...).Gap(space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink()
 	area := cardArea(b.id, b.shown, b.cards)
 	if b.about != nil {
@@ -219,7 +221,7 @@ func cardText(text string) fluidui.Element {
 func (b *fileBrowser) cardAt(x, y float64) thing {
 	ui := b.m.ui.Load()
 	for _, c := range b.shown.Get() {
-		if at, ok := ui.Bounds(b.id + "/" + c.path()); ok && c.folder == "" && at.Contains(x, y) {
+		if at, ok := ui.Bounds(b.id + "/" + c.path()); ok && !c.folder.IsSet() && at.Contains(x, y) {
 			return b.about(c.asset)
 		}
 	}
@@ -244,7 +246,7 @@ func (b *fileBrowser) cards(cards []fileCard) fluidui.Element {
 func (b *fileBrowser) card(c fileCard) fluidui.Element {
 	var picture fluidui.Element
 	switch {
-	case c.folder != "":
+	case c.folder.IsSet():
 		picture = fluidui.NewIcon(lucide.Folder, fluidui.IconOptions{Color: fileInk}).Size(cardPicture/2, cardPicture/2)
 	case c.asset.kind.What == api.RefSound:
 		picture = iconButton(b.id+"/"+c.path()+"/play", "play", "Play or stop "+c.name(), func() { b.m.listen(c.asset) })
@@ -256,9 +258,9 @@ func (b *fileBrowser) card(c fileCard) fluidui.Element {
 			}
 		}).Size(cardPicture, cardPicture)
 	}
-	marked := c.folder == "" && b.current.Get() == c.asset.name
+	marked := !c.folder.IsSet() && b.current.Get() == c.asset.name
 	button := wideButton(b.id+"/"+c.path(), c.name(), func() { b.open(c) }).WithTooltip(c.path()).WithTooltipOptions(tips)
-	button.Widget.Draggable, button.Widget.DragType, button.Widget.DragData = b.drags && c.folder == "", cardDrag, c
+	button.Widget.Draggable, button.Widget.DragType, button.Widget.DragData = b.drags && !c.folder.IsSet(), cardDrag, c
 	button.Widget.DragPaint = func(r *fluidui.Renderer, bounds fluidui.Rect) { b.paintDragged(r, bounds, c) }
 	card := cardElement(button, picture, cardPicture, c.name()).Height(fluidui.Px(cardHeight))
 	if marked {
@@ -356,7 +358,7 @@ func (m *model) cardThing(a asset) thing {
 	case sheetKind:
 		return m.entryOf(api.SheetTable, a.name)
 	case templateKind:
-		return m.thingAt(session.Place{Scene: templateFile(a.name)})
+		return m.thingAt(session.Place{Scene: filekind.Path(api.RefTemplate, a.name)})
 	}
 	return thing{kind: aFile, file: a}
 }
@@ -376,5 +378,5 @@ func (m *model) openCard(a asset) {
 
 // listen plays a sound, or stops it if it plays.
 func (m *workbench) listen(sound asset) {
-	m.report(m.playSound(filepath.Join(m.dir.Get(), filepath.FromSlash(sound.name))))
+	m.report(m.playSound(filekind.Path(sound.kind.What, sound.name).OnDisk(m.dir.Get())))
 }

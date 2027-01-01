@@ -10,14 +10,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 const (
-	rock  = "format = 1\n\n[[entity]]\nid = \"r\"\nname = \"Rock\"\nposition = [0.0, 0.0]\nlayer = 5\n\n[[entity]]\nid = \"f\"\nname = \"Flag\"\nparent = \"r\"\nposition = [0.0, -4.0]\n"
-	box   = "format = 1\n\n[[entity]]\nid = \"b\"\nname = \"Box\"\n\n[[entity.component]]\ntype = \"Transform3D\"\nscale = [2, 2, 2]\n"
-	stone = "templates/rock.toml"
+	rock = "format = 1\n\n[[entity]]\nid = \"r\"\nname = \"Rock\"\nposition = [0.0, 0.0]\nlayer = 5\n\n[[entity]]\nid = \"f\"\nname = \"Flag\"\nparent = \"r\"\nposition = [0.0, -4.0]\n"
+	box  = "format = 1\n\n[[entity]]\nid = \"b\"\nname = \"Box\"\n\n[[entity.component]]\ntype = \"Transform3D\"\nscale = [2, 2, 2]\n"
+
+	stone paths.InGame = "templates/rock.toml"
 )
 
 func (s *studio) writeTemplate(name, text string) {
@@ -85,7 +87,7 @@ func TestPlaceATemplateIn3D(t *testing.T) {
 	s, _ := running(t)
 	s.writeTemplate("rock.toml", rock)
 	s.writeTemplate("box.toml", box)
-	in3D, err := s.TemplateIs3D("templates/box.toml")
+	in3D, err := s.TemplateIs3D(templateNamed("box"))
 	require.NoError(t, err)
 	assert.True(t, in3D)
 	id, err := s.Add(New{Template: templateNamed("box"), Place: InWorld{At: api.Vec3{X: 1, Z: 2}}})
@@ -156,7 +158,7 @@ func TestMakeATemplate(t *testing.T) {
 	assert.Equal(t, api.Vec2{X: 7, Y: 8}, s.inScene(id).Transform.Position)
 	view := s.viewer.view()
 	assert.EqualValues(t, last, view.Entities[len(view.Entities)-1].ID, "it is where it was in the list")
-	assert.Contains(t, view.Templates, "templates/tower.toml")
+	assert.Contains(t, view.Templates, paths.InGame("templates/tower.toml"))
 	require.NotNil(t, view.Link)
 	assert.Empty(t, view.Link.Own)
 	made, _, err := scene.EngineTypes().LoadTemplate(os.DirFS(s.dir), "templates/tower.toml")
@@ -236,7 +238,7 @@ func TestFollowsAChangedTemplate(t *testing.T) {
 	require.NoError(t, s.OpenScene(stone))
 	require.NoError(t, s.Edit(scene.SetField{Entity: "r", Component: scene.TransformIndex, Field: "Layer", Value: api.Value{Kind: api.KindInt, Int: 9}}))
 	require.NoError(t, s.Save(false))
-	require.NoError(t, s.OpenScene("main.toml"))
+	require.NoError(t, s.OpenScene(mainScene))
 	assert.Equal(t, 9, s.inScene(id).Transform.Layer)
 	assert.False(t, s.viewer.view().Unsaved, "a scene that only follows has nothing to save")
 }
@@ -251,7 +253,7 @@ func TestUndoEndsWhereATemplateHasOtherComponents(t *testing.T) {
 	require.NoError(t, s.Edit(scene.Rename{Entity: id, Name: "Mine"}))
 	require.NoError(t, s.OpenScene(stone))
 	require.NoError(t, s.Edit(scene.AddComponent{Entity: "r", Component: scene.ComponentData{Type: "Sprite"}}))
-	require.NoError(t, s.OpenScene("main.toml"))
+	require.NoError(t, s.OpenScene(mainScene))
 	assert.Equal(t, "Mine", s.entity(id).Name)
 	s.Undo()
 	assert.Equal(t, stone, s.viewer.view().SceneFile, "the edits to the scene are gone from the history")
@@ -265,7 +267,7 @@ func TestASceneShowsAnUnsavedTemplate(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, s.OpenScene(stone))
 	require.NoError(t, s.Edit(scene.SetField{Entity: "r", Component: scene.TransformIndex, Field: "Layer", Value: api.Value{Kind: api.KindInt, Int: 9}}))
-	require.NoError(t, s.OpenScene("main.toml"))
+	require.NoError(t, s.OpenScene(mainScene))
 	assert.Equal(t, 9, s.inScene(id).Transform.Layer)
 	s.followScene()
 	require.NoError(t, s.Save(false))

@@ -9,12 +9,12 @@ import (
 	"io/fs"
 	"math"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 )
 
 // pictureFile is an image of the game, as the editor draws it.
@@ -103,16 +103,17 @@ type sheetPicture struct {
 	scale float64      // from the pixels of the file; 0 without a picture
 }
 
-func (s *sheetPicture) loadImage(m *workbench, name string) error {
-	if name == "" {
+func (s *sheetPicture) loadImage(m *workbench, image api.ImageRef) error {
+	if !image.IsSet() {
 		return errors.New("the sheet has no image yet: choose one next to Image")
 	}
-	err := s.load(filepath.Join(m.dir.Get(), name), m.writtenAt(name))
+	file := filekind.FileOf(image)
+	err := s.load(file.OnDisk(m.dir.Get()), m.writtenAt(file))
 	if inPath, ok := errors.AsType[*fs.PathError](err); ok {
 		err = inPath.Err // without the whole path, which leaves no room for the reason
 	}
 	if err != nil {
-		return fmt.Errorf("%s cannot be shown: %w", name, err)
+		return fmt.Errorf("%s cannot be shown: %w", image, err)
 	}
 	return nil
 }

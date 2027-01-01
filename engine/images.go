@@ -9,7 +9,9 @@ import (
 	"iter"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 // images holds the images of a game by path, each loaded once. One that is not there
@@ -20,14 +22,14 @@ type images map[api.ImageRef]*graphics.Image
 type changes interface {
 	// Changed returns those of the files that have changed since the last time. It
 	// never blocks.
-	Changed(paths iter.Seq[string]) []string
+	Changed(files iter.Seq[paths.InGame]) []paths.InGame
 }
 
 // loadAll loads images, also after one that is not there. Empty paths have not been
 // chosen yet.
-func (im images) loadAll(files fs.FS, paths ...api.ImageRef) error {
+func (im images) loadAll(files fs.FS, all ...api.ImageRef) error {
 	var problems []error
-	for _, path := range paths {
+	for _, path := range all {
 		if path.IsSet() {
 			problems = append(problems, im.load(files, path))
 		}
@@ -69,10 +71,10 @@ func (im images) read(files fs.FS, path api.ImageRef) error {
 }
 
 // shownFiles goes through the files of all images and models.
-func (g *game) shownFiles() iter.Seq[string] {
-	return func(yield func(string) bool) {
+func (g *game) shownFiles() iter.Seq[paths.InGame] {
+	return func(yield func(paths.InGame) bool) {
 		for path := range g.images {
-			if !yield(path.String()) {
+			if !yield(filekind.FileOf(path)) {
 				return
 			}
 		}
@@ -86,13 +88,13 @@ func (g *game) reloadImages() {
 	if len(changed) == 0 {
 		return
 	}
-	for _, path := range changed {
-		if image := api.RefTo[api.ImageRef](path); g.images.has(image) {
+	for _, file := range changed {
+		if image := api.RefTo[api.ImageRef](filekind.NameOf(file)); g.images.has(image) {
 			if err := g.images.read(g.source, image); err != nil {
 				g.logger().Warn("image not reloaded, keeping the old one", "error", err)
 			}
 		}
-		for _, path := range g.models.from(path) {
+		for _, path := range g.models.from(file) {
 			if err := g.models.read(g.source, path); err != nil {
 				g.logger().Warn("model not reloaded, keeping the old one", "error", err)
 			}

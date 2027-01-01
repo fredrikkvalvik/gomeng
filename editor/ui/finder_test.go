@@ -6,12 +6,13 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 func TestBestMatches(t *testing.T) {
 	var all []found
 	for _, name := range []string{"old boss", "boss", "boss room", "embossed", "BigBoss", "b-o-s-s", "cave"} {
-		all = append(all, found{id: name, name: name, detail: "scene", at: session.Place{Scene: name}})
+		all = append(all, found{id: name, name: name, detail: "scene", at: session.Place{Scene: paths.InGame(name)}})
 	}
 	all = append(all, found{id: "rat", name: "rat", detail: "bosses"})
 	names := func(search string, past ...session.Place) (names []string) {

@@ -17,6 +17,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -85,7 +86,7 @@ func close3D(t *testing.T, want, got api.Vec3) {
 func TestReadAndPose(t *testing.T) {
 	m, err := Read(written(t, arm(t)), "models/arm.glb")
 	require.NoError(t, err)
-	assert.Equal(t, []string{"models/arm.glb"}, m.Files)
+	assert.Equal(t, []paths.InGame{"models/arm.glb"}, m.Files)
 	assert.Equal(t, scene.Box{Max: api.Vec3{X: 1, Y: 2}}, m.Box)
 	bend, ok := m.Animation("bend")
 	require.True(t, ok)
@@ -126,9 +127,9 @@ func TestReadWithOtherFiles(t *testing.T) {
 	require.NoError(t, e.Encode(doc))
 	files["models/arm.gltf"] = &fstest.MapFile{Data: file.Bytes()}
 
-	content, err := modelfile.Read(file.Bytes())
+	content, err := modelfile.Read("models/arm.gltf", file.Bytes())
 	require.NoError(t, err)
-	assert.Equal(t, modelfile.Content{Files: []string{"arm data.bin", "skin.png"}, Animations: []string{"bend"}}, content)
+	assert.Equal(t, modelfile.Content{Files: []paths.InGame{"models/arm data.bin", "models/skin.png"}, Animations: []string{"bend"}}, content)
 	_, err = Read(files, "models/arm.gltf")
 	assert.ErrorContains(t, err, "skin.png")
 
@@ -137,7 +138,7 @@ func TestReadWithOtherFiles(t *testing.T) {
 	files["models/skin.png"] = &fstest.MapFile{Data: picture.Bytes()}
 	m, err := Read(files, "models/arm.gltf")
 	require.NoError(t, err)
-	assert.Equal(t, []string{"models/arm.gltf", "models/arm data.bin", "models/skin.png"}, m.Files)
+	assert.Equal(t, []paths.InGame{"models/arm.gltf", "models/arm data.bin", "models/skin.png"}, m.Files)
 }
 
 // kept keeps the files that are written into a folder.

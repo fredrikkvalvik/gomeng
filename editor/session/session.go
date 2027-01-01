@@ -15,8 +15,10 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/lacks"
 	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -48,19 +50,18 @@ type View struct {
 	Scripts    []string              // the names of the scripts there are
 	Project    string                // the name of the game's directory
 	Dir        string                // the directory itself
-	Scenes     []string              // the names of the scene files there are
-	Templates  []string              // and of the templates
-	Names      Names                 // what those are listed under
-	// StartScene is the name of the scene that the game starts with, and GlobalScene of
-	// the one that is always there. Either is empty if there is none.
-	StartScene, GlobalScene string
-	SceneFile               string  // the one of either that is being edited; empty until there is a scene
-	Elsewhere               string  // the scene that the game has gone to, if it is not that one
-	Tables                  []Table // the data of the game, sorted by name
-	Files                   []File  // in AssetDir, sorted by path
-	// Changed says when each template, and each file in AssetDir, was last written. The
-	// paths are like that of a File.
-	Changed map[string]time.Time
+	Scenes     []paths.InGame        // that there are
+	Templates  []paths.InGame
+	Names      Names // what those are listed under
+	// StartScene is the one that the game starts with, and GlobalScene the one that is always
+	// there. Either is empty if there is none.
+	StartScene, GlobalScene paths.InGame
+	SceneFile               paths.InGame // the scene or template that is being edited; empty until there is one
+	Elsewhere               paths.InGame // the scene that the game has gone to, if it is not that one
+	Tables                  []Table      // the data of the game, sorted by name
+	Files                   []File       // in filekind.AssetDir, sorted by path
+	// Changed says when each template, and each file in filekind.AssetDir, was last written.
+	Changed map[paths.InGame]time.Time
 	Types   api.Types // of data and scripts, from the last game that ran
 	// Components are those of the engine and of the last game that ran. Told is false as long
 	// as there was none.
@@ -69,8 +70,8 @@ type View struct {
 	Comments   project.Comments // what the code says about all these and their fields, a moment later
 	Overlays   Overlays         // that the user has chosen
 	Unsaved    bool             // the scene or some data differs from its file
-	// UnsavedScenes are the names of the scenes and templates among them.
-	UnsavedScenes []string
+	// UnsavedScenes are the scenes and templates among them.
+	UnsavedScenes []paths.InGame
 	CanUndo       bool
 	CanRedo       bool
 }
@@ -82,11 +83,11 @@ type Entity struct {
 	// Running means that it is not in the scene being edited: a script has made
 	// it, or it is in another scene that runs. It cannot be edited.
 	Running bool
-	Scene   string // for a running one, the name of the scene it is in
-	Made    bool   // a script has made it
-	Hidden  bool   // it, or one it moves with
-	Is3D    bool   // it has a place in the 3D world; not known of a running one
-	Main    string // its first script, or else its first component; not known of a running one
+	Scene   paths.InGame // for a running one, the scene it is in
+	Made    bool         // a script has made it
+	Hidden  bool         // it, or one it moves with
+	Is3D    bool         // it has a place in the 3D world; not known of a running one
+	Main    string       // its first script, or else its first component; not known of a running one
 	// Template is the name of the template that is placed here. Part means that it comes
 	// with one, and is not at its top.
 	Template string
@@ -103,7 +104,7 @@ type Session struct {
 	settings  Settings
 	names     Names
 	nameFile  nameFile
-	kept      string // the scene that the settings have, for followFiles only
+	kept      paths.InGame // the scene that the settings have, for followFiles only
 	launcher  Launcher
 	dir       string // the game's
 	log       *Log
@@ -121,23 +122,23 @@ type Session struct {
 	building    bool
 	problems    problems
 	playing     bool
-	scene       *sceneDocument      // the one that is shown; nil until the first game runs
-	open        []*sceneDocument    // that one, and those with edits
-	lastUses    map[string]fileUses // by the name of the scene or template
-	lacking     lackingIn           // see lacks
-	scenes      []string            // the names of the files there are
+	scene       *sceneDocument            // the one that is shown; nil until the first game runs
+	open        []*sceneDocument          // that one, and those with edits
+	lastUses    map[paths.InGame]fileUses // of the scenes and templates
+	lacking     lackingIn                 // see lacks
+	scenes      []paths.InGame            // that there are
 	others      protocol.Others
-	templates   []string             // the names of their files
-	files       []File               // see assets
-	times       map[string]time.Time // see View.Changed
-	models      modelfile.Known      // for whatIsThere
-	workbenches []*Workbench         // those that are open beside the main one
-	lastOpened  int                  // the id of the last one of them
-	past        []*step              // what Undo takes back, the last one first
-	future      []*step              // what Redo makes again, the last one first
-	lastStep    int                  // see step.made
-	game        *game                // nil unless a game is running
-	moving      bool                 // a new game is taking over from game
+	templates   []paths.InGame             // that there are
+	files       []File                     // see assets
+	times       map[paths.InGame]time.Time // see View.Changed
+	models      modelfile.Known            // for whatIsThere
+	workbenches []*Workbench               // those that are open beside the main one
+	lastOpened  int                        // the id of the last one of them
+	past        []*step                    // what Undo takes back, the last one first
+	future      []*step                    // what Redo makes again, the last one first
+	lastStep    int                        // see step.made
+	game        *game                      // nil unless a game is running
+	moving      bool                       // a new game is taking over from game
 	selected    api.EntityID
 	live        *protocol.EntityState
 	reload      bool           // the game that takes over must load the scene again
@@ -249,11 +250,7 @@ func (s *Session) loadScene() {
 
 // startOf returns the state of a game that begins with a scene of the editor.
 func (s *Session) startOf(edited *sceneDocument) (state scene.GameState, err error) {
-	path := edited.path
-	if relative, err := filepath.Rel(s.dir, path); err == nil {
-		path = relative
-	}
-	state.Editing, state.Current.File = path, path
+	state.Editing, state.Current.File = edited.path, edited.path
 	state.Current.Document, err = edited.Document()
 	return state, err
 }
@@ -463,14 +460,6 @@ func (s *Session) takeOver(next, current *game) error {
 	return nil
 }
 
-// pathOf completes a path that a game has given.
-func (s *Session) pathOf(path string) string {
-	if filepath.IsAbs(path) {
-		return path
-	}
-	return filepath.Join(s.dir, path)
-}
-
 // openFirst opens the scene that the user sees at first: the one that was open the last
 // time, or else the first one of the game. It returns nil if one is open already.
 func (s *Session) openFirst() (*sceneDocument, error) {
@@ -479,22 +468,22 @@ func (s *Session) openFirst() (*sceneDocument, error) {
 	if s.scene != nil {
 		return nil, nil
 	}
-	if last := s.settings.lastScene(); last != "" {
-		if doc, err := s.opened(s.fileOf(last)); err == nil {
+	if last := s.settings.lastScene(); last.IsSet() {
+		if doc, err := s.opened(last); err == nil {
 			return doc, nil
 		}
 	}
 	s.listScenes()
 	first := s.firstScene()
-	if first == "" {
-		return nil, fmt.Errorf("the game has no scene in %s", s.scenesDir())
+	if !first.IsSet() {
+		return nil, fmt.Errorf("the game has no scene in %s", filekind.SceneDir.OnDisk(s.dir))
 	}
-	return s.opened(s.fileOf(first))
+	return s.opened(first)
 }
 
-// firstScene returns the name of the scene that the game starts with. If its settings say
-// nothing that is there, it is any other, and empty if there is none. Call it with mu held.
-func (s *Session) firstScene() string {
+// firstScene returns the scene that the game starts with. If its settings say nothing that is
+// there, it is any other, and empty if there is none. Call it with mu held.
+func (s *Session) firstScene() paths.InGame {
 	start, _ := s.gameScenes()
 	if slices.Contains(s.scenes, start) || len(s.scenes) == 0 {
 		return start
@@ -502,17 +491,17 @@ func (s *Session) firstScene() string {
 	return s.scenes[0]
 }
 
-// gameScenes returns the names of the start scene and the global one, as the settings of the
-// game have them now. They are empty for none. Call it with mu held.
-func (s *Session) gameScenes() (start, global string) {
+// gameScenes returns the start scene and the global one, as the settings of the game have them
+// now. They are empty for none. Call it with mu held.
+func (s *Session) gameScenes() (start, global paths.InGame) {
 	settings, _ := data.SettingsIn(s.allData())
-	nameOf := func(ref api.SceneRef) string {
-		if !ref.IsSet() {
-			return ""
-		}
-		return ref.String() + sceneExt
+	if settings.Start.IsSet() {
+		start = filekind.FileOf(settings.Start)
 	}
-	return nameOf(settings.Start), nameOf(settings.Global)
+	if settings.Global.IsSet() {
+		global = filekind.FileOf(settings.Global)
+	}
+	return start, global
 }
 
 // whereToBegin returns the state of the running game. Without one, a game
@@ -726,16 +715,13 @@ func (s *Session) view() View {
 		if s.scene.Entity(e.ID) != nil {
 			continue // it ran beside the last scene, and the game has not told of this one yet
 		}
-		v.Entities = append(v.Entities, Entity{ID: e.ID, Parent: e.Parent, Name: e.Name, Running: true, Scene: s.nameOf(s.pathOf(e.Scene)), Made: e.Made, Hidden: e.Hidden})
+		v.Entities = append(v.Entities, Entity{ID: e.ID, Parent: e.Parent, Name: e.Name, Running: true, Scene: e.Scene, Made: e.Made, Hidden: e.Hidden})
 	}
-	v.SceneFile = s.nameOf(s.scene.path)
+	v.SceneFile, v.Elsewhere = s.scene.path, s.others.Scene
 	for _, doc := range s.open {
 		if doc.unsaved {
-			v.UnsavedScenes = append(v.UnsavedScenes, s.nameOf(doc.path))
+			v.UnsavedScenes = append(v.UnsavedScenes, doc.path)
 		}
-	}
-	if s.others.Scene != "" {
-		v.Elsewhere = s.nameOf(s.pathOf(s.others.Scene))
 	}
 	if s.isRunning(s.selected) {
 		v.Selected = s.live // nil until the game has told

@@ -4,12 +4,12 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/lacks"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
@@ -20,15 +20,15 @@ func (s *Session) whatIsThere() func(data.Target) bool {
 	return data.Has(s.allData(), func(to data.Target) bool {
 		switch {
 		case to.Kind.What == api.RefScene:
-			return slices.Contains(s.scenes, to.Name+sceneExt)
+			return slices.Contains(s.scenes, filekind.Path(to.Kind.What, to.Name))
 		case to.Kind.What == api.RefTemplate:
-			return slices.Contains(s.templates, filepath.Join(scene.TemplateDir, to.Name+sceneExt))
+			return slices.Contains(s.templates, filekind.Path(to.Kind.What, to.Name))
 		case to.Kind.What == api.RefFont && to.Name == api.PixelFont.String():
 			return true
 		case to.Kind.What == api.RefModelAnimation:
 			return s.models.Has(os.DirFS(s.dir), api.RefTo[api.ModelAnimationRef](to.Name))
 		}
-		_, err := os.Stat(filepath.Join(s.dir, filepath.FromSlash(to.Name)))
+		_, err := os.Stat(filekind.Path(to.Kind.What, to.Name).OnDisk(s.dir))
 		return !errors.Is(err, fs.ErrNotExist)
 	})
 }
