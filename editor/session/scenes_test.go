@@ -1,6 +1,7 @@
 package session
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -109,6 +110,43 @@ func TestScenesOnDiskShowUp(t *testing.T) {
 	s, _ := running(t)
 	require.NoError(t, scene.New().Save(s.dir.Join("scenes/boss.toml")))
 	s.waitFor(t, "the new file", func(v View) bool { return len(v.Scenes) == 2 })
+}
+
+func TestScenesBeforeThereIsAGame(t *testing.T) {
+	dir, _ := gameWith(t, scene.New())
+	launcher := fakeGame{builds: make(chan error, 1), edited: make(chan struct{})}
+	launcher.builds <- errors.New("undefined: speed")
+	seen := &viewer{}
+	s := Start(launcher, dir, seen.output())
+	t.Cleanup(s.Close)
+	view := seen.waitFor(t, "the failure", func(v View) bool { return v.Failed != "" })
+	assert.Equal(t, []paths.InGame{mainScene}, view.Scenes)
+	assert.Equal(t, mainScene, view.StartScene)
+
+	require.NoError(t, scene.New().Save(menuScene.OnDisk(dir)))
+	seen.waitFor(t, "the new file", func(v View) bool { return len(v.Scenes) == 2 })
+	require.NoError(t, s.PutUnder(false, "menu", "main"))
+	assert.Equal(t, map[string]string{"menu": "main"}, seen.view().Names.Scenes)
+	require.NoError(t, s.OpenScene(menuScene))
+	assert.Error(t, s.OpenScene("scenes/missing.toml"))
+	assert.False(t, seen.view().SceneFile.IsSet(), "without a game, no scene is open")
+}
+
+func TestASceneChosenWhileTheGameLoadsAnother(t *testing.T) {
+	started := make(chan struct{}) // the game can be faster than newStudio
+	s := newStudio(t, func(s *studio) {
+		require.NoError(t, scene.New().Save(menuScene.OnDisk(s.path.Folder().Folder())))
+		s.meanwhile = func() {
+			<-started
+			assert.NoError(t, s.OpenScene(menuScene))
+		}
+	})
+	close(started)
+	p := s.next("", false)
+	assert.Len(t, p.begin.State.Current.Document.Entities, 2, "it began with main")
+	s.waitFor(t, "the chosen scene", func(v View) bool { return v.SceneFile == menuScene })
+	assert.Equal(t, protocol.Play{}, <-p.received)
+	assert.Empty(t, (<-p.received).(protocol.Load).State.Current.Document.Entities)
 }
 
 func TestANewVersionStaysInTheOpenScene(t *testing.T) {

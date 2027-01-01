@@ -7,7 +7,7 @@
 - `gomeng edit`, in the folder of a game or in any folder inside of it, opens that game. `gomeng edit <folder>` opens the one in that folder. Elsewhere, `gomeng edit` opens the last one that you had open, and says which.
 - In the folder of Gomeng, `mise run editor` opens the first example. Add a name to open another, as in `mise run editor bird`; [The examples](01-install.md#the-examples) lists them.
 
-When you open a game, the editor first builds it, which means that Go turns its code into a program, and then starts it. The middle of the window says which of the two it is doing and for how many seconds. The first time takes longest. If the code has a mistake, the message of Go is there instead. Repair the code and save it, and the editor builds the game again by itself. **Try Again** does that too, and the button with the pencil opens the code at the first mistake.
+When you open a game, the editor first builds it, which means that Go turns its code into a program, and then starts it. The middle of the window says which of the two it is doing and for how many seconds. The first time takes longest. If the code has a mistake, the message of Go is there instead. Repair the code and save it, and the editor builds the game again by itself. **Try Again** does that too, and the button with the pencil opens the code at the first mistake. You can look at tables of data meanwhile. A click on a scene or template in the project brings the message back, and the game then opens with that one.
 
 Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd, and Alt where it says Option.
 

@@ -126,7 +126,8 @@ type Session struct {
 	problems    problems
 	playing     bool
 	scene       *sceneDocument            // the one that is shown; nil until the first game runs
-	open        []*sceneDocument          // that one, and those with edits
+	wanted      paths.InGame              // the one that the user has chosen before that
+	open        []*sceneDocument          // the one that is shown, and those with edits
 	lastUses    map[paths.InGame]fileUses // of the scenes and templates
 	lacking     lackingIn                 // see lacks
 	scenes      []paths.InGame            // that there are
@@ -197,6 +198,7 @@ func Start(from Launcher, dir paths.OnDisk, out Output) *Session {
 		var following sync.WaitGroup
 		defer following.Wait()
 		s.followData() // before a game needs it
+		s.followScenes()
 		following.Go(func() { s.followFiles(ctx) })
 		following.Go(func() { s.followComments(ctx) })
 		s.run(ctx)
@@ -439,6 +441,11 @@ func (s *Session) takeOver(next, current *game) error {
 		switch {
 		case opened != nil:
 			s.use(opened)
+			if s.wanted.IsSet() && s.wanted != opened.path { // chosen while the game loaded this one
+				if doc, err := s.opened(s.wanted); err == nil {
+					s.enter(doc)
+				}
+			}
 		case s.reload:
 			s.loadScene()
 		default:
@@ -460,16 +467,19 @@ func (s *Session) takeOver(next, current *game) error {
 	return nil
 }
 
-// openFirst opens the scene that the user sees at first: the one that was open the last
-// time, or else the first one of the game. It returns nil if one is open already.
+// openFirst opens the scene that the user sees at first: the one that they have chosen already,
+// or the one that was open the last time, or else the first one of the game. It returns nil if one is open already.
 func (s *Session) openFirst() (*sceneDocument, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.scene != nil {
 		return nil, nil
 	}
-	if last := s.lastOpen(); last.IsSet() {
-		if doc, err := s.opened(last); err == nil {
+	for _, file := range []paths.InGame{s.wanted, s.lastOpen()} {
+		if !file.IsSet() {
+			continue
+		}
+		if doc, err := s.opened(file); err == nil {
 			return doc, nil
 		}
 	}
@@ -700,10 +710,10 @@ func (s *Session) view() View {
 	if s.data.types != nil {
 		v.Types, v.Told = *s.data.types, true
 	}
+	v.StartScene, v.GlobalScene = s.gameScenes()
 	if s.scene == nil {
 		return v
 	}
-	v.StartScene, v.GlobalScene = s.gameScenes()
 	for _, e := range s.scene.Entities() {
 		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden(), Is3D: e.Is3D(), Main: mainOf(e), Lacks: s.lacks(e.ID())}
 		if placed := e.Placed(); placed != nil {

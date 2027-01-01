@@ -215,7 +215,8 @@ func readFile(t *testing.T, path paths.OnDisk) string {
 	return string(text)
 }
 
-func newStudio(t *testing.T) *studio {
+// newStudio starts a session. before is for what has to be there by then.
+func newStudio(t *testing.T, before ...func(*studio)) *studio {
 	t.Helper()
 	loaded := scene.New()
 	square := loaded.Add("Square")
@@ -267,6 +268,9 @@ func newStudio(t *testing.T) *studio {
 			return ctx.Err()
 		}
 	}}
+	for _, prepare := range before {
+		prepare(s)
+	}
 	s.Session = Start(s.launcher, dir, s.output())
 	t.Cleanup(s.Close)
 	return s

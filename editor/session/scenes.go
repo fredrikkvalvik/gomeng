@@ -21,11 +21,14 @@ const sceneExt = ".toml"
 var sceneOpenLast = settings.New("open", "", "The scene that was open last", settings.LocalOnly)
 
 // OpenScene edits another scene or template of the game. The running game loads it, paused.
-// The last one stays open if it has edits.
+// The last one stays open if it has edits. Before the first game runs, this only says which one
+// that begins with.
 func (s *Session) OpenScene(file paths.InGame) (err error) {
 	s.update(func() {
 		if s.scene == nil {
-			err = errNotStarted
+			if _, err = os.Stat(string(file.OnDisk(s.dir))); err == nil {
+				s.wanted = file
+			}
 			return
 		}
 		if file == s.scene.path {
@@ -278,10 +281,10 @@ func (s *Session) lastOpen() paths.InGame {
 	return last.In(filekind.SceneDir)
 }
 
-// followScenes updates the lists when files come and go.
+// followScenes updates the lists when files come and go, also while there is no game.
 func (s *Session) followScenes() {
 	s.mu.Lock()
-	changed := s.scene != nil && s.listScenes()
+	changed := s.listScenes()
 	s.mu.Unlock()
 	if changed {
 		s.update(func() {})
