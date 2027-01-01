@@ -98,4 +98,8 @@ The fields and components that the code itself knows are constants: in `engine/a
 - The keys of rows are still text. They are the IDs of elements in FluidUI, and about 70 places add a part such as `/menu` to one, which is used only there. A constant for each would not find mistakes.
 - The modes and panels of a workbench are still text too: games name them, and people read them.
 
-**The list of the checker, 2027-01-01.** It has 11 whole packages and 37 files of others. With everything on the list it would report about 1,230 places. Nearly all are plain text. By a sample, about half of that is for people, such as titles and problems, and a fifth are IDs of elements in the window.
+**The list of the checker, 2027-01-01.** It is turned around: the checker looks at every file, except the 205 in `notYet` that do not follow the rules yet. So a new file follows them from its first line. Another 159 files do so already.
+
+- The games in `examples` are not checked. They give names to the engine as text, as the guide shows, and each script returns its own name as text.
+- `editor/editortest` and `engine/gametest` are checked like the rest. Most of their files are in the list, because tests look for text on the screen.
+- With an empty list the checker would report about 1,100 places. All are plain text. By a sample, about half of that is for people, such as titles and problems, and a fifth are IDs of elements in the window.

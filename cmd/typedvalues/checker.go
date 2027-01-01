@@ -23,22 +23,36 @@ func (*isText) AFact() {}
 
 func (*isText) String() string { return "text" }
 
-// checker returns what checks the files and folders in following.
-func checker(following []string) *analysis.Analyzer {
+// examples is the folder with games. They are not checked: a game gives names to the engine as
+// text, as the guide shows.
+const examples = "examples/"
+
+// checker returns what checks all files but those in notYet. For one of these, it only says when
+// it could go out of there.
+func checker(notYet []string) *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name:      "typedvalues",
 		Doc:       "finds text where a value should have a type of its own",
 		FactTypes: []analysis.Fact{new(isText)},
 		Run: func(pass *analysis.Pass) (any, error) {
-			if pass.Module == nil {
-				return nil, nil // the standard library
+			// Go vet also comes with the standard library, which is in no module, and with the
+			// modules that we use.
+			if pass.Module == nil || !pass.Module.Main {
+				return nil, nil
 			}
 			for _, file := range pass.Files {
 				rememberTexts(pass, file)
 			}
+			rules := check{pass: pass, others: interfacesOfOthers(pass), given: map[*ast.FuncType]bool{}}
 			for _, file := range pass.Files {
-				if follows(pass, file, following) {
-					check{pass: pass, given: map[*ast.FuncType]bool{}}.in(file)
+				name := nameOf(pass, file)
+				if strings.HasSuffix(name, "_test.go") || ast.IsGenerated(file) || strings.HasPrefix(name, examples) {
+					continue
+				}
+				if !slices.Contains(notYet, name) {
+					rules.in(file)
+				} else if rules.hold(file) {
+					pass.Reportf(file.Package, "this file follows the rules now: take it out of notYet")
 				}
 			}
 			return nil, nil
@@ -46,14 +60,10 @@ func checker(following []string) *analysis.Analyzer {
 	}
 }
 
-// follows says if a file has to follow the rules.
-func follows(pass *analysis.Pass, file *ast.File, following []string) bool {
-	name := path.Base(pass.Fset.Position(file.FileStart).Filename)
-	if strings.HasSuffix(name, "_test.go") || ast.IsGenerated(file) {
-		return false
-	}
+// nameOf returns the path of a file in the module.
+func nameOf(pass *analysis.Pass, file *ast.File) string {
 	folder := strings.TrimPrefix(strings.TrimPrefix(pass.Pkg.Path(), pass.Module.Path), "/")
-	return slices.Contains(following, folder) || slices.Contains(following, path.Join(folder, name))
+	return path.Join(folder, path.Base(pass.Fset.Position(file.FileStart).Filename))
 }
 
 // rememberTexts finds the types with a textMark.
@@ -87,6 +97,17 @@ type check struct {
 	// given has the types of the function literals that another module gets, which decides their
 	// shape. What is around a literal is looked at before the literal itself.
 	given map[*ast.FuncType]bool
+	// others are the interfaces that can decide the shape of a method, see interfacesOfOthers.
+	others []*types.Interface
+}
+
+// hold says if there is nothing to report about a file.
+func (c check) hold(file *ast.File) bool {
+	clean, quiet := true, *c.pass
+	quiet.Report = func(analysis.Diagnostic) { clean = false }
+	c.pass = &quiet
+	c.in(file)
+	return clean
 }
 
 // in reports what is wrong in a part of a file.
@@ -205,7 +226,6 @@ func (c check) give(to, what ast.Expr) {
 }
 
 // implements says if a method is one of an interface of another module, which decides its shape.
-// Only the packages that this one imports are looked at.
 func (c check) implements(f *ast.FuncDecl) bool {
 	if f.Recv == nil {
 		return false
@@ -214,25 +234,27 @@ func (c check) implements(f *ast.FuncDecl) bool {
 	if _, ok := of.(*types.Pointer); !ok {
 		of = types.NewPointer(of) // it has all methods
 	}
-	for _, in := range c.pass.Pkg.Imports() {
-		if c.isOurs(in) {
+	return slices.ContainsFunc(c.others, func(known *types.Interface) bool {
+		method, _, _ := types.LookupFieldOrMethod(known, false, c.pass.Pkg, f.Name.Name)
+		return method != nil && types.Implements(of, known)
+	})
+}
+
+// interfacesOfOthers returns the exported interfaces of the other modules that a package imports.
+func interfacesOfOthers(pass *analysis.Pass) (all []*types.Interface) {
+	for _, in := range pass.Pkg.Imports() {
+		if (check{pass: pass}).isOurs(in) {
 			continue
 		}
 		for _, name := range in.Scope().Names() {
-			t, ok := in.Scope().Lookup(name).(*types.TypeName)
-			if !ok || !t.Exported() {
-				continue
-			}
-			known, ok := t.Type().Underlying().(*types.Interface)
-			if !ok {
-				continue
-			}
-			if method, _, _ := types.LookupFieldOrMethod(known, false, in, f.Name.Name); method != nil && types.Implements(of, known) {
-				return true
+			if t, ok := in.Scope().Lookup(name).(*types.TypeName); ok && t.Exported() {
+				if known, ok := t.Type().Underlying().(*types.Interface); ok {
+					all = append(all, known)
+				}
 			}
 		}
 	}
-	return false
+	return all
 }
 
 // isOurs says if a package is in the module that is checked.

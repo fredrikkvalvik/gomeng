@@ -9,15 +9,17 @@ import (
 	"golang.org/x/tools/go/analysis/analysistest"
 )
 
-// The comments in testdata say what has to be found: in all of zoo, and in one file of keeper.
+// The comments in testdata say what has to be found.
 func TestChecker(t *testing.T) {
-	analysistest.Run(t, analysistest.TestData(), checker([]string{"zoo", "keeper/keeper.go"}), "./...")
+	analysistest.Run(t, analysistest.TestData(), checker([]string{"keeper/other.go", "keeper/clean.go"}), "./...")
 }
 
-// Or else a file or folder that gets another name would not be checked any more.
-func TestWhatFollowsIsThere(t *testing.T) {
-	for _, name := range following {
-		_, err := os.Stat(filepath.Join("..", "..", filepath.FromSlash(name)))
-		assert.NoError(t, err)
+// Or else a new file with the name of an old one would not be checked.
+func TestNotYetIsThere(t *testing.T) {
+	for _, name := range notYet {
+		info, err := os.Stat(filepath.Join("..", "..", filepath.FromSlash(name)))
+		if assert.NoError(t, err) {
+			assert.False(t, info.IsDir(), name)
+		}
 	}
 }
