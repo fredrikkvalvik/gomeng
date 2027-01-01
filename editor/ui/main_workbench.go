@@ -15,7 +15,7 @@ import (
 
 // mainFeatures add themselves to the main window. Their order is that of their panels and of what
 // they have in the same place of a bar.
-var mainFeatures = []func(*model){addOverlays, addSnapping, addLog, addExport}
+var mainFeatures = []func(*model){addOverlays, addSnapping, addLog, addExport, addNewProject}
 
 func (m *model) register() {
 	m.setSurface(surface{element: m.middleElement, view: m.middleView, list: treeID})
@@ -38,10 +38,7 @@ func (m *model) register() {
 	}))
 	m.panels.changed, m.panels.choosing = m.leaveTable, m.takeFromMiddle
 
-	m.addCommands(projectSection,
-		command{id: newProjectCommand, label: "New Project…", stays: true, do: just(m.askForProject)},
-		command{id: openCommand, label: "Open Project…", keys: mainKey(fluidui.KeyO), do: just(m.pickProject)},
-	)
+	m.addCommands(openProjectSection, command{id: openCommand, label: "Open Project…", keys: mainKey(fluidui.KeyO), do: just(m.pickProject)})
 	m.addCommands(sceneSection,
 		command{id: newSceneCommand, label: "New Scene", stays: true, can: m.isOpen, do: m.list.newScene(false)},
 		command{id: newTemplateCommand, label: "New Template", stays: true, can: m.isOpen, do: m.list.newTemplate},
@@ -98,7 +95,7 @@ func (m *model) register() {
 	m.listen(m.colorWay.projectOpened)
 
 	m.dialogs = append(m.dialogs, m.questions.open()...)
-	m.dialogs = append(m.dialogs, m.creating.open, m.code.open, m.finder.open, m.adding.open)
+	m.dialogs = append(m.dialogs, m.code.open, m.finder.open, m.adding.open)
 	m.keyDown, m.keyUp = m.keyInScene, m.panel.takeBackFocus
 	m.grids = func() []*entryGrid {
 		all := []*entryGrid{m.data.entryGrid, m.sheets.entryGrid}

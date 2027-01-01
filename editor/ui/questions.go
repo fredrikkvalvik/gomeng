@@ -157,7 +157,6 @@ func dialogs(m *model) (all []fluidui.Element) {
 	}
 	q := &m.questions
 	return append(all,
-		newProjectDialog(m),
 		settingsDialog(m),
 		finderDialog(m),
 		componentPickerDialog(m),

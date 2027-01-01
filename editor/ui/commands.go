@@ -105,7 +105,8 @@ type menuSection int
 // The sections, in the order in which the user sees them.
 const (
 	// The menu File.
-	projectSection menuSection = iota
+	newProjectSection menuSection = iota
+	openProjectSection
 	sceneSection
 	saveSection
 	exportSection
@@ -127,7 +128,7 @@ const (
 
 func (s menuSection) menu() menuName {
 	switch s {
-	case projectSection, sceneSection, saveSection, exportSection, settingsSection:
+	case newProjectSection, openProjectSection, sceneSection, saveSection, exportSection, settingsSection:
 		return fileMenu
 	case undoSection:
 		return editMenu

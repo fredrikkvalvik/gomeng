@@ -75,7 +75,6 @@ type model struct {
 	sceneInMiddle fluidui.Ref[bool]
 
 	questions questions
-	creating  newProject
 	browser   *fileBrowser
 	finder    *finder
 
@@ -112,7 +111,6 @@ func newModel() *model {
 		hasEntity:   fluidui.NewProperty(false),
 		middle:      fluidui.NewProperty(api.NoTable),
 		questions:   newQuestions(),
-		creating:    newNewProject(),
 		outside:     fluidui.NewProperty(false),
 		search:      fluidui.NewProperty(""),
 		panelTables: map[api.TableName]*dataTable{},

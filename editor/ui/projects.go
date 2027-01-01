@@ -124,7 +124,7 @@ func startPage(m *model) fluidui.Element {
 		fluidui.Text("Gomeng").FontSize(20).Weight(600),
 		fluidui.Text("Make a game, or open the folder of one to edit it.").Muted(),
 		fluidui.FlexRow(
-			fluidui.Button("New Project…").ID("start-new-project").OnClick(m.askForProject),
+			fluidui.Button("New Project…").ID("start-new-project").OnClick(func() { m.act(newProjectCommand, thing{}) }),
 			fluidui.Button("Open Project…").ID("open-project").Variant(fluidui.Outline).OnClick(m.pickProject),
 		).Gap(2*space),
 	).Gap(3 * space).Align(fluidui.AlignCenter).Justify(fluidui.JustifyCenter).Grow(1)
