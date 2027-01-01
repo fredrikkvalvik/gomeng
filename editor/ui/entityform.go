@@ -40,7 +40,7 @@ type entityForm struct {
 // showEntity updates the fields of the selected entity, and returns its rows. Call it with
 // mu held.
 func (m *model) showEntity() []row {
-	m.keepBrush()
+	m.panel.keepBrush()
 	state := m.state
 	if state == nil {
 		return nil

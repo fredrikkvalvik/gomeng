@@ -69,7 +69,6 @@ type model struct {
 	*workbench
 
 	selected  *fluidui.Property[api.EntityID]
-	brushText *fluidui.Property[string]
 	hasEntity *fluidui.Property[bool] // one is selected that can be edited
 	// The table that is in the middle in place of the scene, or nothing.
 	middle        *fluidui.Property[api.TableName]
@@ -99,12 +98,11 @@ type model struct {
 
 	panelTables map[api.TableName]*dataTable // those that a panel shows; for the UI thread only
 
-	// The mu of the workbench guards these.
+	// The mu of the workbench guards these, and what the scene view keeps about the same entity.
 	state    *protocol.EntityState // what the rows show while no table is open
 	name     string                // of that entity
 	readOnly bool                  // it is not in the scene being edited
 	link     *session.Link         // nil if it does not come from a placed template
-	brush    *brush                // nil if the user does not paint
 	beside   []*entryWorkbench     // the other windows
 }
 
@@ -113,7 +111,6 @@ func newModel() *model {
 		workbench:   newWorkbench(newShared(), session.Place{}),
 		selected:    fluidui.NewProperty(api.NoEntity),
 		hasEntity:   fluidui.NewProperty(false),
-		brushText:   fluidui.NewProperty(""),
 		middle:      fluidui.NewProperty(api.NoTable),
 		questions:   newQuestions(),
 		exporting:   newExporting(),

@@ -22,6 +22,17 @@ import (
 
 const paletteHeight = 180
 
+// painting is what the scene panel keeps for it. It is for the UI thread, except for the brush.
+type painting struct {
+	// The mu of the workbench guards it, not that of the pictures: it belongs to the state of the
+	// selected entity there.
+	brush     *brush                    // nil if the user does not paint
+	brushText *fluidui.Property[string] // what it does
+	stroke    *stroke                   // nil unless a button is down
+	pointed   api.Cell                  // the cell under the pointer
+	pointing  bool                      // there is one
+}
+
 // brush is what the user paints with in the scene panel.
 type brush struct {
 	entity    api.EntityID
@@ -39,45 +50,45 @@ func tilemapOf(c protocol.ComponentState) *scene.Tilemap {
 }
 
 // brushed returns the brush and the map it is for, or nil if the user does not
-// paint. Call it without mu.
-func (m *model) brushed() (*brush, *scene.Tilemap) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.brush == nil || m.state == nil {
+// paint. Call it without the workbench's mu.
+func (p *scenePanel) brushed() (*brush, *scene.Tilemap) {
+	p.m.mu.Lock()
+	defer p.m.mu.Unlock()
+	if p.brush == nil || p.m.state == nil {
 		return nil, nil
 	}
-	return m.brush, tilemapOf(m.state.Components[m.brush.component])
+	return p.brush, tilemapOf(p.m.state.Components[p.brush.component])
 }
 
 // keepBrush puts the brush away if its map is no longer selected. Call it with
-// mu held.
-func (m *model) keepBrush() {
-	b, state := m.brush, m.state
-	if b != nil && (state == nil || m.readOnly || state.ID != b.entity ||
+// the workbench's mu held.
+func (p *scenePanel) keepBrush() {
+	b, state := p.brush, p.m.state
+	if b != nil && (state == nil || p.m.readOnly || state.ID != b.entity ||
 		b.component >= len(state.Components) || state.Components[b.component].Type != api.TilemapComponent) {
-		m.brush = nil
+		p.brush = nil
 	}
 	switch {
-	case m.brush == nil:
-		m.brushText.Set("Click a tile to paint with it")
-	case m.brush.tile == 0:
-		m.brushText.Set("Erasing")
+	case p.brush == nil:
+		p.brushText.Set("Click a tile to paint with it")
+	case p.brush.tile == 0:
+		p.brushText.Set("Erasing")
 	default:
-		text := fmt.Sprintf("Painting tile %d", m.brush.tile)
-		sheet := m.sheetAt(tilemapOf(state.Components[b.component]).Sheet)
-		if sheet.IsMoving(m.brush.tile - 1) {
+		text := fmt.Sprintf("Painting tile %d", p.brush.tile)
+		sheet := p.m.sheetAt(tilemapOf(state.Components[b.component]).Sheet)
+		if sheet.IsMoving(p.brush.tile - 1) {
 			text += " (animated)"
 		}
-		m.brushText.Set(text)
+		p.brushText.Set(text)
 	}
 }
 
 // takeBrush begins or, with nil, ends painting.
-func (m *model) takeBrush(b *brush) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.brush = b
-	m.rows.Set(m.showRows())
+func (p *scenePanel) takeBrush(b *brush) {
+	p.m.mu.Lock()
+	defer p.m.mu.Unlock()
+	p.brush = b
+	p.m.rows.Set(p.m.showRows())
 }
 
 // tilemap adds the rows for a Tilemap.
@@ -91,8 +102,8 @@ func (f *entityForm) tilemap(i int, c protocol.ComponentState) {
 		}
 		f.add(i, m.components.Fields(c.Type), field.Name, field.Value)
 	}
-	if m.brush != nil && m.brush.component == i && m.brush.tile > 0 && tiles.Sheet.IsSet() {
-		f.form.add(m.groupsRow(key, tiles.Sheet, m.brush.tile))
+	if b := m.panel.brush; b != nil && b.component == i && b.tile > 0 && tiles.Sheet.IsSet() {
+		f.form.add(m.groupsRow(key, tiles.Sheet, b.tile))
 	}
 	if !f.form.folded && !m.readOnly && m.link == nil {
 		f.form.rows = append(f.form.rows, row{kind: paletteRow, key: key + "/palette", entity: entity, component: i})
@@ -230,9 +241,9 @@ func paletteElement(m *model, r row) fluidui.Element {
 		return p.now(r) != p.shown
 	}, nil)
 	tools := fluidui.FlexRow(
-		iconButton(r.key+"/select", lucide.MousePointer, "Stop painting", func() { m.takeBrush(nil) }),
-		iconButton(r.key+"/erase", lucide.Eraser, "Erase", func() { m.takeBrush(&brush{r.entity, r.component, 0}) }),
-		fluidui.Text("").ID(string(r.key+"/brush")).BindText(m.brushText).Muted().Grow(1),
+		iconButton(r.key+"/select", lucide.MousePointer, "Stop painting", func() { m.panel.takeBrush(nil) }),
+		iconButton(r.key+"/erase", lucide.Eraser, "Erase", func() { m.panel.takeBrush(&brush{r.entity, r.component, 0}) }),
+		fluidui.Text("").ID(string(r.key+"/brush")).BindText(m.panel.brushText).Muted().Grow(1),
 	).Gap(space).Align(fluidui.AlignCenter).NoShrink()
 	return fluidui.FlexColumn(tools, surface).Gap(space).Padding(space, 2*space).NoShrink()
 }
@@ -245,8 +256,8 @@ func (p *palette) now(r row) paintedPalette {
 		return p.shown // the row is about to go
 	}
 	now := paintedPalette{dir: p.m.dir.Get(), sheet: tilemapOf(state.Components[r.component]).Sheet, tables: p.m.tablesOf, tile: -1}
-	if p.m.brush != nil {
-		now.tile = p.m.brush.tile
+	if b := p.m.panel.brush; b != nil {
+		now.tile = b.tile
 	}
 	return now
 }
@@ -302,7 +313,7 @@ func (p *palette) pointer(event surfaceEvent, r row) {
 	}
 	sheet := p.sheet(r)
 	if frame, ok := p.frameAt(&sheet, event.X, event.Y); ok {
-		p.m.takeBrush(&brush{r.entity, r.component, frame + 1})
+		p.m.panel.takeBrush(&brush{r.entity, r.component, frame + 1})
 	}
 }
 

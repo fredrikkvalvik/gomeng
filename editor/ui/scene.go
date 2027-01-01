@@ -25,6 +25,7 @@ const (
 // in it. The game draws the scene, and the panel draws the selection on top.
 type scenePanel struct {
 	looking
+	painting
 
 	m *model
 
@@ -44,9 +45,6 @@ type scenePanel struct {
 	views    map[paths.InGame]*sceneView // what the user looks at in each scene
 	asked    *controls                   // who was asked for pictures of that size
 	press    *press                      // nil unless a button is down on the panel
-	stroke   *stroke                     // the same while painting
-	pointed  api.Cell                    // the cell under the pointer while painting
-	pointing bool                        // there is one
 
 	drawn *protocol.EntityState // what the grips were drawn for
 }
@@ -72,7 +70,7 @@ func newScenePanel(m *model) *scenePanel {
 	p := &scenePanel{
 		m: m, views: map[paths.InGame]*sceneView{},
 		snapping: newSnapping(), ownEye: fluidui.NewProperty(true), has3D: fluidui.Computed(m.entities, in3D),
-		handledHeader: fluidui.NewProperty(noElement),
+		handledHeader: fluidui.NewProperty(noElement), brushText: fluidui.NewProperty(""),
 	}
 	both := func(a, b bool) bool { return a && b }
 	p.ownView3D = fluidui.Computed2(fluidui.Computed2(p.has3D, p.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
@@ -261,7 +259,7 @@ func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
 	if selected == nil {
 		return
 	}
-	b, tiles := p.m.brushed()
+	b, tiles := p.brushed()
 	if b != nil && b.entity == selected.Entity {
 		p.paintPointed(tiles, line)
 	}
@@ -344,7 +342,7 @@ func (p *scenePanel) pointer(event surfaceEvent, shift bool) {
 		p.drawing.adds = shift
 	}
 	at := p.shown.toScreen(event.X, event.Y)
-	if b, tiles := p.m.brushed(); b != nil {
+	if b, tiles := p.brushed(); b != nil {
 		p.paintWith(b, tiles, event.phase, at)
 		return
 	}
@@ -503,8 +501,8 @@ func (p *scenePanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 		if p.cancel() {
 			return true
 		}
-		b, _ := p.m.brushed()
-		p.m.takeBrush(nil)
+		b, _ := p.brushed()
+		p.takeBrush(nil)
 		return b != nil || p.m.leaveSections() || p.closeDrawing() || p.handleTransform()
 	}
 	if p.deleteMarks(key, modifiers) || p.controls.key(key, modifiers) || p.nudge3D(key, modifiers) {

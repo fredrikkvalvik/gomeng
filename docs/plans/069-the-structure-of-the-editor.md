@@ -58,3 +58,7 @@ Of the last 100 commits in `editor/session`, 4 would have been in the settings o
 **Step 5, 2027-01-01.** `window.go` went from 742 to 259 lines and has only how the window connects to the computer. `model.go` went from 405 to 210. New files are `rows.go` for how the rows of a form look, `entityform.go` for the form of the selected entity, and `questions.go` for the dialogs that need an answer. The rest went to files that were there. `model` has 39 fields, before 50: the questions, the overlays, the filter of the log and the open sheet are with their subject. Nothing that the user sees has changed.
 
 Of the last 100 commits that changed one of the two files, about 67 would still do so. 29 of them changed `controls`, the list of what the window asks of the session, and 31 `newModel`. A feature with a new session method or a new part of the main window still has its line there.
+
+**Step 6, 2027-01-01.** The brush, the component with the handles, snapping and the user's own view in 3D are in `scenePanel`, with the methods that work on them. `model` has 32 fields, before 39. There is no new lock: the brush and that component must fit the state of the selected entity, so the lock of the workbench still guards all of it.
+
+Counted again, the scene view needs 17 names of the main window, before 22, and 168 of what all windows use, before 140. The second number went up because the gizmos of an entity and the handled component came along with what they need. So it does not become a package.
