@@ -58,6 +58,9 @@ type shared struct {
 	canPlay  fluidui.Ref[bool]
 	entities *fluidui.Property[[]session.Entity]
 
+	overlays     *fluidui.Property[session.Overlays]  // which of them the game draws
+	overlayTypes *fluidui.Property[[]api.OverlayType] // all there are
+
 	// The files of the project.
 	dir           *fluidui.Property[paths.OnDisk] // the whole path
 	projectName   fluidui.Ref[string]
@@ -90,6 +93,8 @@ func newShared() *shared {
 		stopped:       fluidui.NewProperty(false),
 		playing:       fluidui.NewProperty(false),
 		entities:      fluidui.NewProperty([]session.Entity(nil)),
+		overlays:      fluidui.NewProperty(session.Overlays{}),
+		overlayTypes:  fluidui.NewProperty([]api.OverlayType(nil)),
 		dir:           fluidui.NewProperty(paths.Nowhere),
 		project:       fluidui.NewProperty(contents{}),
 		scenes:        fluidui.NewProperty([]paths.InGame(nil)),
@@ -155,6 +160,8 @@ func (s *shared) show(v session.View) {
 	s.playing.Set(v.Playing)
 	s.hasScene.Set(v.SceneFile.IsSet()) // before what depends on it
 	s.entities.Set(v.Entities)
+	s.overlayTypes.Set(v.Types.Overlays)
+	s.overlays.Set(v.Overlays)
 	s.sceneFile.Set(v.SceneFile)
 	s.project.Set(contentsOf(v))
 	s.scenes.Set(v.Scenes)

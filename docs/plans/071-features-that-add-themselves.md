@@ -44,10 +44,14 @@ w.send(ProjectOpened{Settings: chosen})
 ## Features
 
 ```go
-var mainFeatures = []feature{addSnapping, addOverlays, addLog}
+var mainFeatures = []func(*model){addOverlays, addSnapping, addLog}
+
+var ownFeatures = []func(w *workbench, main *model){addLogPanel}
 ```
 
-A `feature` is a function that gets the window and adds what it has. The list is the one place that knows them all, and its order is that of the listeners and the panels. Nothing registers itself behind the scenes. The workbenches of a game have a list of their own, with some of the same features.
+A feature is a function that gets a window and adds what it has. `mainFeatures` has those of the main window, and its order is that of the listeners and the panels. Nothing registers itself behind the scenes. The workbenches of a game have a list of their own, `ownFeatures`, with some of the same features. Each list has its own type, so a feature cannot use what its window does not have, such as the status bar.
+
+The state of a feature is its own, and moves up only when several features need it. So the main window does not get a field for each of them. Decisions, such as what to filter or how to round, are plain functions that can be tested without a window.
 
 The selection, the scene and the inspector are what features build on. They stay in the window.
 
@@ -85,3 +89,11 @@ The long list of what the window asks the session to do, `controls`, can then be
 - There is no single type `feature`. One for the main window gets the `model`, and one for a workbench of a game gets the `workbench` and the main window. So what needs the status bar cannot end up in a window without one.
 - The log has no commands in the menus, as before.
 - What the windows show of the log is the same in all of them, so it is in `shared`, and `NewWindow` connects it to the session.
+
+**Step 4, the first two, 2027-01-01.** The steps and the overlays add themselves.
+
+- A test in `editortest` fails when a listener returns an error or panics, unless it says so with `ExpectFault`.
+- `addToBar` puts something in one of three places of the toolbar and the status bar. It took the place of `addStatus`.
+- Only the scene asks for the step, and no workbench does. So `addSnapping` makes the state and gives it to the `scenePanel`.
+- What the session says about the overlays is in `shared`, as the rest of a view is, because the headers in the inspector need it too. The feature watches it, so the main window no longer tells it about every view. The session declares the settings, because it needs them before there is a window.
+- The model of the main window has one field less than before this step: `overlays` and `statusItems` are gone, and `bars` is new.

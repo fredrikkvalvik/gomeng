@@ -37,7 +37,7 @@ func TestTheMenuBarOfTheMainWindow(t *testing.T) {
 	m := newModel()
 	m.system = "linux" // macOS has a menu of its own before these
 	m.recent.Set([]paths.OnDisk{"/games/bird"})
-	m.followOverlays(session.View{Types: api.Types{Overlays: []api.OverlayType{{Name: "Colliders"}, {Name: "Paths"}}}})
+	m.overlayTypes.Set([]api.OverlayType{{Name: "Colliders"}, {Name: "Paths"}})
 	assert.Equal(t, `File
 	New Project…
 	Open Project…  Cmd+O

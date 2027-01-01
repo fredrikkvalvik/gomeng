@@ -77,7 +77,6 @@ type model struct {
 	questions questions
 	exporting exporting
 	creating  newProject
-	overlays  overlays
 	browser   *fileBrowser
 	finder    *finder
 
@@ -115,7 +114,6 @@ func newModel() *model {
 		questions:   newQuestions(),
 		exporting:   newExporting(),
 		creating:    newNewProject(),
-		overlays:    newOverlays(),
 		outside:     fluidui.NewProperty(false),
 		search:      fluidui.NewProperty(""),
 		panelTables: map[api.TableName]*dataTable{},
@@ -179,7 +177,6 @@ func (m *model) pause() { m.session().SetPlaying(false) }
 func (m *model) show(v session.View) {
 	m.shared.show(v)
 	m.title.Set(titleOf(v))
-	m.followOverlays(v)
 	m.showState(v)
 	m.workbench.show(v)
 	if ui := m.ui.Load(); ui != nil && m.finder.open.Get() {

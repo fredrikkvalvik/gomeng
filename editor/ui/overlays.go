@@ -17,30 +17,34 @@ const (
 	overlayIcon = lucide.SquareDashed
 )
 
-// overlays are which of them the game draws.
-type overlays struct {
-	now  *fluidui.Property[session.Overlays]
-	some fluidui.Ref[bool] // at least one shows
-}
-
-func newOverlays() overlays {
-	now := fluidui.NewProperty(session.Overlays{})
-	return overlays{now: now, some: fluidui.Computed(now, func(o session.Overlays) bool { return o.On && o.Any() })}
-}
-
 var errNoOverlay = errors.New("choose an overlay in the menu View > Overlays first")
+
+// addOverlays adds the switches for the overlays to the main window: a menu, and a button in the
+// toolbar. The headers of components have some too, see overlayButtons.
+func addOverlays(m *model) {
+	m.addCommands(overlaySection, overlayCommands(m, m.overlayTypes.Get())...)
+	m.overlayTypes.Watch(func(types []api.OverlayType) {
+		m.commands.replace(overlaySection, overlayCommands(m, types))
+		m.showMenu()
+	})
+	m.overlays.Watch(func(session.Overlays) { m.showMenu() }) // which has check marks
+	m.addToBar(toolbarPlay, func() []fluidui.Element { return []fluidui.Element{overlaySwitch(m)} })
+}
+
+// someShow says if there is at least one overlay over the game.
+func someShow(o session.Overlays) bool { return o.On && o.Any() }
 
 // overlayCommands are for what the game draws over its pictures that players do not see: for all
 // together, and for each kind that the game has.
-func (m *model) overlayCommands(types []api.OverlayType) []command {
+func overlayCommands(m *model, types []api.OverlayType) []command {
 	change := func(change func(session.Overlays) session.Overlays) func(thing) {
-		return just(func() { m.session().ShowOverlays(change(m.overlays.now.Get())) })
+		return just(func() { m.session().ShowOverlays(change(m.overlays.Get())) })
 	}
 	all := []command{{
 		id: showOverlaysCommand, label: "Show Overlays",
-		is: func() bool { return m.overlays.some.Get() },
+		is: func() bool { return someShow(m.overlays.Get()) },
 		can: func(thing) error {
-			if !m.overlays.now.Get().Any() {
+			if !m.overlays.Get().Any() {
 				return errNoOverlay
 			}
 			return nil
@@ -49,14 +53,14 @@ func (m *model) overlayCommands(types []api.OverlayType) []command {
 	}}
 	for i, t := range types {
 		all = append(all, command{
-			id: overlayCommands + commandID(t.Name), label: t.Name, apart: i == 0,
-			is: func() bool { return m.overlays.now.Get().Chosen[t.Name] },
+			id: oneOverlayCommand + commandID(t.Name), label: t.Name, apart: i == 0,
+			is: func() bool { return m.overlays.Get().Chosen[t.Name] },
 			do: change(func(o session.Overlays) session.Overlays { return o.With(t.Name, !o.Chosen[t.Name]) }),
 		})
 	}
 	return append(all, command{
 		id: hidePicturesCommand, label: "Hide Pictures", apart: true,
-		is: func() bool { return m.overlays.now.Get().HidePictures },
+		is: func() bool { return m.overlays.Get().HidePictures },
 		do: change(func(o session.Overlays) session.Overlays {
 			o.HidePictures = !o.HidePictures
 			o.On = o.On || o.HidePictures
@@ -65,23 +69,9 @@ func (m *model) overlayCommands(types []api.OverlayType) []command {
 	})
 }
 
-// followOverlays takes over which overlays there are and which of them are chosen.
-func (m *model) followOverlays(v session.View) {
-	commands := m.overlayCommands(v.Types.Overlays)
-	same := slices.EqualFunc(m.menuItemsIn(overlayMenu), commands, func(c, d command) bool { return c.id == d.id })
-	if !same {
-		m.commands.replace(overlaySection, commands)
-	}
-	before := m.overlays.now.Get()
-	m.overlays.now.Set(v.Overlays)
-	if !same || !before.Equal(v.Overlays) {
-		m.showMenu()
-	}
-}
-
-// overlaysFor returns the names of the overlays for a component. Call it with mu held.
-func (m *model) overlaysFor(component api.ComponentName, script api.ScriptName) (names []string) {
-	for _, t := range m.types.Overlays {
+// overlaysFor returns the names of those that are for a component.
+func overlaysFor(types []api.OverlayType, component api.ComponentName, script api.ScriptName) (names []string) {
+	for _, t := range types {
 		if script.IsSet() && t.Script && t.Name == string(script) || slices.Contains(t.Components, component) {
 			names = append(names, t.Name)
 		}
@@ -91,15 +81,15 @@ func (m *model) overlaysFor(component api.ComponentName, script api.ScriptName) 
 
 // overlaySwitch is the main one, next to the buttons that play the game.
 func overlaySwitch(m *model) fluidui.Element {
-	return toggleButton(overlaySwitchID, overlayIcon, "Overlays", m.overlays.some, func() { m.act(showOverlaysCommand, thing{}) }).
-		BindEnabled(fluidui.Computed(m.overlays.now, session.Overlays.Any))
+	return toggleButton(overlaySwitchID, overlayIcon, "Overlays", fluidui.Computed(m.overlays, someShow), func() { m.act(showOverlaysCommand, thing{}) }).
+		BindEnabled(fluidui.Computed(m.overlays, session.Overlays.Any))
 }
 
 // overlayButtons are in the header of a component, for its overlays.
 func overlayButtons(m *model, r row) (buttons []fluidui.Element) {
 	for _, name := range r.overlays {
-		chosen := fluidui.Computed(m.overlays.now, func(o session.Overlays) bool { return o.Chosen[name] })
-		buttons = append(buttons, toggleButton(r.key+"/overlay/"+elementID(name), overlayIcon, "Show "+name, chosen, func() { m.act(overlayCommands+commandID(name), thing{}) }).
+		chosen := fluidui.Computed(m.overlays, func(o session.Overlays) bool { return o.Chosen[name] })
+		buttons = append(buttons, toggleButton(r.key+"/overlay/"+elementID(name), overlayIcon, "Show "+name, chosen, func() { m.act(oneOverlayCommand+commandID(name), thing{}) }).
 			WithTabStop(func() bool { return false }))
 	}
 	return buttons

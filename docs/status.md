@@ -104,7 +104,7 @@ The owner then asked for one way to choose everything that a field refers to: en
 
 [Plan 070](plans/070-settings-that-features-declare.md) lets each feature of the editor declare its own settings, with one list of them all. It is built and waits for the review of the owner.
 
-[Plan 071](plans/071-features-that-add-themselves.md) lets each feature of the editor add its own panels, commands and listeners to a window. Steps 1 to 3 are built: events, the sections of the menus, and the log, which adds itself. The owner decides with the log as the example if the other features follow.
+[Plan 071](plans/071-features-that-add-themselves.md) lets each feature of the editor add its own panels, commands and listeners to a window. Events and the sections of the menus are built, and the log, the steps of snapping and the overlays add themselves. Next is to decide which other features follow.
 
 [Plan 066](plans/066-a-light-editor.md) makes the editor use less of the computer, with a target for each situation. The tests that count and `mise run profile` are built, and the first leads are followed. With Wails 3.2.0, only `effect` is over its target: 45 % instead of 30 %. Next: go to Wails 3.3.0 when it is released, in `go.mod` and `mise.toml`, and run `mise run icons`. It brings the change that `effect` needs. Then run the profile and `mise run check:full`, and look at `idle`: on the nightly version of 2026-12-31, one of four runs drew 30 frames in a second. `mise run profile` has not measured the editor on Linux, and does not work on Windows.
 

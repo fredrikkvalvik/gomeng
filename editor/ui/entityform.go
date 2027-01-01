@@ -116,7 +116,7 @@ func (f *entityForm) component(i int, c protocol.ComponentState) {
 	if c.Script.IsSet() {
 		label += ": " + string(c.Script)
 	}
-	f.header(i, row{label: label, comment: componentComment(m.comments.Get(), m.components, m.types.Scripts, c.Type, c.Script), script: c.Script, overlays: m.overlaysFor(c.Type, c.Script)})
+	f.header(i, row{label: label, comment: componentComment(m.comments.Get(), m.components, m.types.Scripts, c.Type, c.Script), script: c.Script, overlays: overlaysFor(m.types.Overlays, c.Type, c.Script)})
 	if c.Type == api.TilemapComponent {
 		f.tilemap(i, c)
 		return

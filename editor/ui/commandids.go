@@ -54,6 +54,6 @@ const (
 	resetPanelsCommand commandID = "reset-panels"
 	sharePanelsCommand commandID = "share-panels"
 
-	overlayCommands commandID = "overlay/" // and the name of an overlay: the one that chooses it or not
-	ownCommands     commandID = "own/"     // and the name of a command of the game
+	oneOverlayCommand commandID = "overlay/" // and the name of an overlay: the one that chooses it or not
+	ownCommands       commandID = "own/"     // and the name of a command of the game
 )

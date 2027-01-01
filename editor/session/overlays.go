@@ -30,11 +30,6 @@ func overlaysIn(s settings.Settings) Overlays {
 // Any says if there is something to turn on.
 func (o Overlays) Any() bool { return o.HidePictures || len(o.Chosen) > 0 }
 
-// Equal says if they show the same.
-func (o Overlays) Equal(other Overlays) bool {
-	return o.On == other.On && o.HidePictures == other.HidePictures && maps.Equal(o.Chosen, other.Chosen)
-}
-
 // With returns them with one that is chosen or not. Choosing one turns them on.
 func (o Overlays) With(name string, chosen bool) Overlays {
 	o.Chosen = maps.Clone(o.Chosen)

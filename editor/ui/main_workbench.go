@@ -15,7 +15,7 @@ import (
 
 // mainFeatures add themselves to the main window. Their order is that of their panels and of what
 // they have in the same place of a bar.
-var mainFeatures = []func(*model){addSnapping, addLog}
+var mainFeatures = []func(*model){addOverlays, addSnapping, addLog}
 
 func (m *model) register() {
 	m.setSurface(surface{element: m.middleElement, view: m.middleView, list: treeID})
@@ -59,7 +59,6 @@ func (m *model) register() {
 		command{id: findCommand, label: "Search the List", keys: mainKey("f"), do: just(m.findEntity)},
 	)
 	m.addCommands(lookSection, viewCommands(m.workbench)...)
-	m.addCommands(overlaySection, m.overlayCommands(nil)...) // followOverlays adds those of the game
 	m.addCommands(panelSection, append(panelCommands(m.workbench),
 		command{id: sharePanelsCommand, label: "Use These Panels for the Project", do: just(func() { m.report(m.panels.share()) })})...)
 
@@ -143,8 +142,8 @@ func toolbar(m *model) fluidui.Element {
 			iconButton(pauseID, lucide.Pause, "Pause", m.pause).BindVisible(m.playing),
 			iconButton(stopID, lucide.Square, "Stop", m.stop).BindEnabled(m.running),
 			iconButton(runID, lucide.RotateCw, "Run the game again", m.run).BindVisible(m.stopped),
-			overlaySwitch(m),
 		},
+		m.inBar(toolbarPlay),
 		viewSwitch(m.panel),
 		[]fluidui.Element{fluidui.FlexRow().Grow(1)},
 		m.inBar(toolbarEnd),
@@ -156,7 +155,8 @@ func toolbar(m *model) fluidui.Element {
 type barPlace int
 
 const (
-	toolbarEnd   barPlace = iota // at the right of the toolbar
+	toolbarPlay  barPlace = iota // after the buttons that run the game
+	toolbarEnd                   // at the right of the toolbar
 	statusBarEnd                 // before the buttons for the panels
 )
 
