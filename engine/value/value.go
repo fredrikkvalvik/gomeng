@@ -167,14 +167,19 @@ type settable interface{ SetValue(v api.Value) error }
 
 // ofCurve leaves out what most points are not, so that files stay short.
 func ofCurve(c api.Curve) api.Value {
+	const (
+		at     api.FieldName = "At"
+		level  api.FieldName = "Value"
+		corner api.FieldName = "Corner"
+	)
 	var points []api.Value
 	for _, p := range c {
 		fields := []api.Field{
-			{Name: api.AtField, Value: api.Value{Kind: api.KindFloat, Float: p.At}},
-			{Name: api.ValueField, Value: api.Value{Kind: api.KindFloat, Float: p.Value}},
+			{Name: at, Value: api.Value{Kind: api.KindFloat, Float: p.At}},
+			{Name: level, Value: api.Value{Kind: api.KindFloat, Float: p.Value}},
 		}
 		if p.Corner {
-			fields = append(fields, api.Field{Name: api.CornerField, Value: api.Value{Kind: api.KindBool, Bool: true}})
+			fields = append(fields, api.Field{Name: corner, Value: api.Value{Kind: api.KindBool, Bool: true}})
 		}
 		points = append(points, api.Value{Kind: api.KindStruct, Fields: fields})
 	}

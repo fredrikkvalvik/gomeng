@@ -260,8 +260,9 @@ func (l *projectList) register() {
 	group := command{id: "group", label: "Put in a New Group", apart: true, stays: true, can: l.canGroup, do: l.newGroup}
 	remove := deleteVerb.with(m.isOpen, m.deleteScene)
 	remove.apart = true
-	start := command{id: "start-here", label: "Start with This Scene", apart: true, can: m.canHaveRole, do: m.giveRole(api.StartField)}
-	global := command{id: "make-global", label: "Make Global", can: m.canHaveRole, do: m.giveRole(api.GlobalField)}
+	const startField, globalField api.FieldName = "Start", "Global" // of the settings
+	start := command{id: "start-here", label: "Start with This Scene", apart: true, can: m.canHaveRole, do: m.giveRole(startField)}
+	global := command{id: "make-global", label: "Make Global", can: m.canHaveRole, do: m.giveRole(globalField)}
 	twin := duplicateVerb.with(m.isOpen, l.newCopy)
 	twin.labelOf, twin.stays = func(of thing) string { return "New Copy of " + plainTitle(of.at.Scene) }, true
 	scene, template := addVerb.as("New Scene").with(m.isOpen, l.newScene(false)), addVerb.as("New Template").with(m.isOpen, l.newTemplate)

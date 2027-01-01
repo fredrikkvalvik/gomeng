@@ -174,7 +174,7 @@ func (m *model) groupsRow(key string, sheet api.SheetRef, tile int) rowSpec {
 				}
 			}
 		}
-		return m.editDataAt(from, append(edits, data.SetField{Table: api.SheetTable, Key: sheet.String(), Field: api.GroupsField, Value: groups})...)
+		return m.editDataAt(from, append(edits, data.SetField{Table: api.SheetTable, Key: sheet.String(), Field: groupsField, Value: groups})...)
 	}
 	return spec
 }

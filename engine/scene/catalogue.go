@@ -60,41 +60,51 @@ const (
 // engineTypes is what EngineTypes returns.
 var engineTypes = func() *Catalogue {
 	c := &Catalogue{types: map[api.ComponentName]componentType{}}
-	add(c, in2D, icon.Image, api.SpriteComponent, Sprite{})
-	add(c, ofScripts, icon.Icon{}, api.ScriptComponent, Script{})
-	add(c, in2D, icon.Type, api.TextComponent, Text{Text: "Text", Align: api.TextCenter})
-	add(c, in2D, icon.Video, api.CameraComponent, Camera{Zoom: 1})
-	add(c, in2D, icon.Pin, api.FixedComponent, Fixed{})
-	add(c, general, icon.MousePointerClick, api.AreaComponent, Area{})
-	add(c, general, icon.Timer, api.RealtimeComponent, Realtime{})
-	add(c, in2D, icon.Layers, api.DepthSortComponent, DepthSort{})
-	add(c, in2D, icon.Diamond, api.ProjectionComponent, Projection{Right: api.Vec2{X: 1, Y: 0.5}, Down: api.Vec2{X: -1, Y: 0.5}}) // isometric
-	add(c, in3D, icon.Move3d, api.Transform3DComponent, Transform3D{Scale: api.Vec3{X: 1, Y: 1, Z: 1}})
-	add(c, in3D, icon.Rotate3d, api.FacingComponent, Facing{Turn: api.TurnUpright})
-	add(c, in3D, icon.Shapes, api.ShapeComponent, Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: "#c8c8c8"})
-	add(c, in3D, icon.Box, api.ModelComponent, Model{Rate: 1})
-	add(c, in3D, icon.Sun, api.LightComponent, Light{Color: "#ffffff", Strength: 0.8, Shadows: true, Reach: 40})
-	add(c, in3D, icon.Contrast, api.ShadingComponent, Shading{Lit: true, Shadow: true})
-	add(c, in3D, icon.CloudSun, api.SurroundingsComponent, Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})
-	add(c, in3D, icon.Camera, api.Camera3DComponent, Camera3D{Angle: 45, Height: 10, Far: 200, Screen: true})
-	add(c, in3D, icon.PictureInPicture, api.View3DComponent, View3D{Size: api.Vec2{X: 160, Y: 90}})
-	add(c, in2D, icon.Grid3x3, api.TilemapComponent, newTilemap())
-	add(c, ofInterface, icon.Square, api.PanelComponent, Panel{Size: api.Vec2{X: 100, Y: 60}})
-	add(c, ofInterface, icon.SquareMousePointer, api.ButtonComponent, Button{Size: api.Vec2{X: 80, Y: 20}})
-	add(c, ofInterface, icon.AppWindow, api.WindowComponent, Window{})
-	add(c, ofInterface, icon.Menu, api.MenuComponent, Menu{})
-	add(c, ofInterface, icon.Palette, api.ThemeComponent, Theme{})
-	add(c, ofInterface, icon.Rows3, api.StackComponent, Stack{Direction: api.DirectionColumn, Gap: 4, Padding: 8, Align: api.StackCenter})
-	add(c, ofInterface, icon.Anchor, api.AnchorComponent, Anchor{Side: api.SideCenter})
+	add(c, in2D, icon.Image, Sprite{})
+	add(c, ofScripts, icon.Icon{}, Script{})
+	add(c, in2D, icon.Type, Text{Text: "Text", Align: api.TextCenter})
+	add(c, in2D, icon.Video, Camera{Zoom: 1})
+	add(c, in2D, icon.Pin, Fixed{})
+	add(c, general, icon.MousePointerClick, Area{})
+	add(c, general, icon.Timer, Realtime{})
+	add(c, in2D, icon.Layers, DepthSort{})
+	add(c, in2D, icon.Diamond, Projection{Right: api.Vec2{X: 1, Y: 0.5}, Down: api.Vec2{X: -1, Y: 0.5}}) // isometric
+	add(c, in3D, icon.Move3d, Transform3D{Scale: api.Vec3{X: 1, Y: 1, Z: 1}})
+	add(c, in3D, icon.Rotate3d, Facing{Turn: api.TurnUpright})
+	add(c, in3D, icon.Shapes, Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: "#c8c8c8"})
+	add(c, in3D, icon.Box, Model{Rate: 1})
+	add(c, in3D, icon.Sun, Light{Color: "#ffffff", Strength: 0.8, Shadows: true, Reach: 40})
+	add(c, in3D, icon.Contrast, Shading{Lit: true, Shadow: true})
+	add(c, in3D, icon.CloudSun, Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})
+	add(c, in3D, icon.Camera, Camera3D{Angle: 45, Height: 10, Far: 200, Screen: true})
+	add(c, in3D, icon.PictureInPicture, View3D{Size: api.Vec2{X: 160, Y: 90}})
+	add(c, in2D, icon.Grid3x3, newTilemap())
+	add(c, ofInterface, icon.Square, Panel{Size: api.Vec2{X: 100, Y: 60}})
+	add(c, ofInterface, icon.SquareMousePointer, Button{Size: api.Vec2{X: 80, Y: 20}})
+	add(c, ofInterface, icon.AppWindow, Window{})
+	add(c, ofInterface, icon.Menu, Menu{})
+	add(c, ofInterface, icon.Palette, Theme{})
+	add(c, ofInterface, icon.Rows3, Stack{Direction: api.DirectionColumn, Gap: 4, Padding: 8, Align: api.StackCenter})
+	add(c, ofInterface, icon.Anchor, Anchor{Side: api.SideCenter})
 	return c
 }()
+
+// nameIn returns the name that files have for a component of the engine: that of its struct.
+func nameIn(t reflect.Type) api.ComponentName {
+	const shape api.ComponentName = "Shape"
+	if t == reflect.TypeFor[Shape]() {
+		return shape // the struct is a Shape3D, because Shape is something else in that package
+	}
+	return api.MustComponentName(t.Name())
+}
 
 // EngineTypes returns a catalogue with the components of the engine only.
 func EngineTypes() *Catalogue { return engineTypes }
 
 // add makes a struct of the engine available, in a group and with an icon. New components begin
 // as a copy of start, and so do fields that a file does not have.
-func add[T any](c *Catalogue, group string, i icon.Icon, name api.ComponentName, start T) {
+func add[T any](c *Catalogue, group string, i icon.Icon, start T) {
+	name := nameIn(reflect.TypeFor[T]())
 	fields, err := value.EngineFields(reflect.TypeFor[T]())
 	if err != nil {
 		panic(fmt.Sprintf("scene: component %s: %v", name, err))
@@ -225,9 +235,10 @@ func (c *Catalogue) Check(of *Component) error {
 	if of.Data == nil {
 		return nil
 	}
+	const height api.FieldName = "Height"
 	data := reflect.ValueOf(of.Data).Elem()
 	for _, f := range c.types[of.Type].strict {
-		if camera, ok := of.Data.(*Camera3D); ok && f.Name == api.HeightField && camera.Angle != 0 {
+		if camera, ok := of.Data.(*Camera3D); ok && f.Name == height && camera.Angle != 0 {
 			continue // it only counts without perspective
 		}
 		v := data.Field(f.index)

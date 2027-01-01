@@ -81,7 +81,7 @@ func rememberTexts(pass *analysis.Pass, file *ast.File) {
 type check struct {
 	pass *analysis.Pass
 	// inConst means that this part declares constants, and makes is the type that it is a
-	// constructor of, or nil. There, text becomes a value of a type of the package.
+	// constructor of, or nil. There, text becomes a value of a type.
 	inConst bool
 	makes   *types.TypeName
 	// given has the types of the function literals that another module gets, which decides their
@@ -297,7 +297,7 @@ func (c check) conversion(call *ast.CallExpr) bool {
 		return false
 	}
 	t := c.typed(call)
-	if t == nil || t.Pkg() == c.pass.Pkg {
+	if t == nil || c.inConst || t.Pkg() == c.pass.Pkg {
 		return false
 	}
 	c.pass.Reportf(call.Pos(), "conversion to %s: use a constant or a constructor of that type", c.nameOf(t))
@@ -321,10 +321,9 @@ func (c check) typed(e ast.Expr) *types.TypeName {
 	return named.Obj()
 }
 
-// mayMake says if text can become a value of a type here.
-func (c check) mayMake(t *types.TypeName) bool {
-	return t.Pkg() == c.pass.Pkg && (c.inConst || c.makes == t)
-}
+// mayMake says if text can become a value of a type here. Constants are with the code that knows
+// them, which can be in any package.
+func (c check) mayMake(t *types.TypeName) bool { return c.inConst || c.makes == t }
 
 // nameOf returns the name of a type as the package that is checked writes it.
 func (c check) nameOf(t *types.TypeName) string {

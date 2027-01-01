@@ -1,7 +1,6 @@
 package scene
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,14 +10,16 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
-// The compiler cannot see that these constants are the names that Go has.
-func TestNamesAreThoseInGo(t *testing.T) {
-	for _, name := range EngineTypes().Names() {
-		if name != api.ShapeComponent { // in Go, that is a Shape3D
-			assert.True(t, strings.HasSuffix(EngineTypes().In(name), "."+string(name)), "%s is a %s", name, EngineTypes().In(name))
-		}
-	}
+// The names come from Go, so a struct that gets another name would break the files of every game.
+func TestTheNamesInFilesStay(t *testing.T) {
+	assert.Equal(t, []api.ComponentName{
+		"Anchor", "Area", "Button", "Camera", "Camera3D", "DepthSort", "Facing", "Fixed", "Light", "Menu", "Model", "Panel", "Projection",
+		"Realtime", "Script", "Shading", "Shape", "Sprite", "Stack", "Surroundings", "Text", "Theme", "Tilemap", "Transform3D", "View3D", "Window",
+	}, EngineTypes().Names())
+}
 
+// The compiler cannot see that these constants are the names that Go has.
+func TestFieldNamesAreThoseInGo(t *testing.T) {
 	for _, of := range []any{&Transform{}, &Transform3D{}} {
 		fields, err := value.Fields(of)
 		require.NoError(t, err)

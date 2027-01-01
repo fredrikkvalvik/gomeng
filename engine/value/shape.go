@@ -167,7 +167,8 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 		}
 		fields = append(fields, s.described(t, in, f, inner))
 	}
-	if len(fields) == 1 && fields[0].Name == api.EntityField && fields[0].Shape.Kind == api.KindString {
+	const entity api.FieldName = "Entity"
+	if len(fields) == 1 && fields[0].Name == entity && fields[0].Shape.Kind == api.KindString {
 		return shape, badReference{"files have an EntityRef as { entity = … }, so a struct cannot have a text called Entity as its only field"}
 	}
 	s.Structs[at] = api.StructShape{Fields: fields}

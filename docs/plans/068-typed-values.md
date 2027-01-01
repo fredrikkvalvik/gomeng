@@ -8,7 +8,7 @@ Most values in the code are a plain `string`: about 880 parameters and 420 field
 
 ## The rules
 
-1. **No literals for typed values.** Not as an argument, in a field, in a comparison, in an assignment or as a result. An empty text is a literal too: ask `IsSet`. A conversion such as `TextAlign("centre")` counts too, outside the package of the type.
+1. **No literals for typed values.** Not as an argument, in a field, in a comparison, in an assignment or as a result. An empty text is a literal too: ask `IsSet`. A conversion such as `TextAlign("centre")` counts too, outside the package of the type. A constant with a type can be declared in any package: it belongs with the code that knows it.
 2. **No plain `string` in our own parameters and fields.** Each kind of value has its own type.
 3. **Only a constructor turns text into a type.** `NewX` returns an error, and is for files, messages and what the user types. `MustX` panics, and is for values in the code.
 4. **A type with a fixed set of values is an enum:** a type with a constant for each value. Its constructor refuses everything else.
@@ -50,10 +50,10 @@ Exceptions:
 - The protocol has version 53: gob describes a list of IDs in another way. Both versions can read each other's messages.
 - Found on the way: the window kept the ID of an entity and the key of an entry in one text; the arrow keys selected a group in the list of entities as if it were an entity; the stand-in for a game in the tests gave scripts their own name as the ID of their entity.
 
-**The name of a component, 2027-01-01.** It is an `api.ComponentName` everywhere, with a constant for each component of the engine. Packages have more of them, so its constructor can only refuse an empty text; the catalogue says if there is such a type. What people see, such as the names in the list of entities, can also be the name of a script, so that is text.
+**The name of a component, 2027-01-01.** It is an `api.ComponentName` everywhere. Those of the engine come from the names of their structs. Packages have more of them, so its constructor can only refuse an empty text; the catalogue says if there is such a type. What people see, such as the names in the list of entities, can also be the name of a script, so that is text.
 
 **The name of a field, 2027-01-01.** It is an `api.FieldName` everywhere. An `api.Field` also has the keys of maps, the controls of a tool and what a tool remembers, so its constructor takes any text, and only a struct knows if it has such a field. `Game.Field` and `Game.SetField` in `gametest` take one. What is left are conversions to and from paths, the columns of a table in FluidUI, Go's `reflect`, and files. Paths come next.
 
-The fields and components that the code itself knows are constants in `engine/api/names.go`. Only the names of four columns in the editor's tables are still literals.
+The fields and components that the code itself knows are constants: in `engine/api/names.go` if several packages use them, and otherwise next to the code that does.
 
 **The list of the checker, 2027-01-01.** It has eight whole packages: those that have little text. The others wait for the kinds that are still plain text, mostly names of files, tables, keys and scripts.

@@ -9,6 +9,16 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/toml"
 )
 
+// What a placed template can have for itself, next to its name and its scale.
+const (
+	layerField  api.FieldName = "Layer"
+	hiddenField api.FieldName = "Hidden"
+	tintField   api.FieldName = "Tint"
+)
+
+// ownValue is the key of a value that is not that of the template.
+const ownValue api.FieldName = "value"
+
 // encodeTOML writes a document in a fixed order, so that saving an unchanged
 // scene changes nothing.
 func encodeTOML(doc Document) []byte {
@@ -89,7 +99,7 @@ func writeLink(w *toml.Writer, e EntityData) {
 			w.Field("nth", toml.Int(int64(k.Nth)))
 		}
 		w.Field("field", toml.String(string(field)))
-		w.Fields([]api.Field{{Name: toml.LowerFirst(api.ValueField), Value: k.Value}})
+		w.Fields([]api.Field{{Name: ownValue, Value: k.Value}})
 	}
 }
 
@@ -101,7 +111,7 @@ func decodeLink(e EntityData, t *toml.Table) (EntityData, error) {
 		t.Err = errors.New("it is a placed template, so it cannot have components of its own")
 	}
 	for _, f := range t.Rest() {
-		if name := toml.UpperFirst(f.Name); slices.Contains([]api.FieldName{api.NameField, api.ScaleField, api.LayerField, api.HiddenField, api.TintField}, name) {
+		if name := toml.UpperFirst(f.Name); slices.Contains([]api.FieldName{api.NameField, api.ScaleField, layerField, hiddenField, tintField}, name) {
 			e.Placed.Kept = append(e.Placed.Kept, KeptValue{Field: name, Value: f.Value})
 		} else {
 			e.Unknown = append(e.Unknown, f)
@@ -118,7 +128,7 @@ func decodeLink(e EntityData, t *toml.Table) (EntityData, error) {
 		if k.Script == "" {
 			k.Field = toml.UpperFirst(k.Field)
 		}
-		k.Value = find(ot.Rest(), toml.LowerFirst(api.ValueField))
+		k.Value = find(ot.Rest(), ownValue)
 		if ot.Err == nil && (!k.Field.IsSet() || k.Value.Kind == 0) {
 			ot.Err = errors.New("it needs a field and a value")
 		}

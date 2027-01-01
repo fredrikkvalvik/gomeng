@@ -14,6 +14,12 @@ import (
 	"game/zoo"
 )
 
+// Constants are with the code that knows them.
+const (
+	otter zoo.Animal = "otter"
+	seal             = zoo.Animal("seal")
+)
+
 type visit struct {
 	animal zoo.Animal
 	sign   zoo.Sign

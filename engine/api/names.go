@@ -42,34 +42,16 @@ type ComponentName string
 // NoComponent is for what belongs to an entity itself, such as its Position.
 const NoComponent ComponentName = ""
 
-// The components of the engine.
+// The components of the engine that several packages treat in their own way. The catalogue in
+// engine/scene has all of them.
 const (
-	AnchorComponent       ComponentName = "Anchor"
-	AreaComponent         ComponentName = "Area"
-	ButtonComponent       ComponentName = "Button"
-	CameraComponent       ComponentName = "Camera"
-	Camera3DComponent     ComponentName = "Camera3D"
-	DepthSortComponent    ComponentName = "DepthSort"
-	FacingComponent       ComponentName = "Facing"
-	FixedComponent        ComponentName = "Fixed"
-	LightComponent        ComponentName = "Light"
-	MenuComponent         ComponentName = "Menu"
-	ModelComponent        ComponentName = "Model"
-	PanelComponent        ComponentName = "Panel"
-	ProjectionComponent   ComponentName = "Projection"
-	RealtimeComponent     ComponentName = "Realtime"
-	ScriptComponent       ComponentName = "Script"
-	ShadingComponent      ComponentName = "Shading"
-	ShapeComponent        ComponentName = "Shape"
-	SpriteComponent       ComponentName = "Sprite"
-	StackComponent        ComponentName = "Stack"
-	SurroundingsComponent ComponentName = "Surroundings"
-	TextComponent         ComponentName = "Text"
-	ThemeComponent        ComponentName = "Theme"
-	TilemapComponent      ComponentName = "Tilemap"
-	Transform3DComponent  ComponentName = "Transform3D"
-	View3DComponent       ComponentName = "View3D"
-	WindowComponent       ComponentName = "Window"
+	AreaComponent        ComponentName = "Area"
+	ButtonComponent      ComponentName = "Button"
+	ModelComponent       ComponentName = "Model"
+	ScriptComponent      ComponentName = "Script"
+	SpriteComponent      ComponentName = "Sprite"
+	TilemapComponent     ComponentName = "Tilemap"
+	Transform3DComponent ComponentName = "Transform3D"
 )
 
 // NewComponentName returns the name in a text from elsewhere. Only a catalogue of components
@@ -100,53 +82,16 @@ type FieldName string
 // NoField is for when no field is meant.
 const NoField FieldName = ""
 
-// The fields that the engine and the editor treat in their own way.
+// The fields that several packages treat in their own way.
 const (
 	PositionField FieldName = "Position" // of a Transform and a Transform3D, like the next two
 	RotationField FieldName = "Rotation"
 	ScaleField    FieldName = "Scale"
 	NameField     FieldName = "Name"   // of a Script; it also stands for the name of an entity
 	FieldsField   FieldName = "Fields" // of a Script, with those of its struct
-	LayerField    FieldName = "Layer"
-	HiddenField   FieldName = "Hidden"
-	TintField     FieldName = "Tint"
 	SizeField     FieldName = "Size"
-	RowsField     FieldName = "Rows"   // of a Tilemap
-	HeightField   FieldName = "Height" // of a Camera3D
-	FileField     FieldName = "File"   // of a Model
-
-	// Of a Sprite.
-	ImageField     FieldName = "Image"
-	SheetField     FieldName = "Sheet"
-	AnimationField FieldName = "Animation"
-	FrameField     FieldName = "Frame"
-
-	// Of a sheet, and of its animations.
-	AnimationsField FieldName = "Animations"
-	GroupsField     FieldName = "Groups"
-	FirstField      FieldName = "First"
-	FramesField     FieldName = "Frames"
-
-	// Of the settings of a game.
-	StartField        FieldName = "Start"
-	GlobalField       FieldName = "Global"
-	PlayerFolderField FieldName = "PlayerFolder"
-
-	// EntityField is the only field of an EntityRef in files.
-	EntityField FieldName = "Entity"
-
-	// Of a CurvePoint. A value of a placed template is a value in files too.
-	AtField     FieldName = "At"
-	ValueField  FieldName = "Value"
-	CornerField FieldName = "Corner"
-
-	// Of the PreviewScript, which the engine tells what the editor asks for.
-	TableField      FieldName = "Table"
-	KeyField        FieldName = "Key"
-	MovedField      FieldName = "Moved"
-	RememberedField FieldName = "Remembered"
-	SelectionField  FieldName = "Selection"
-	ChangedField    FieldName = "Changed"
+	RowsField     FieldName = "Rows" // of a Tilemap
+	FileField     FieldName = "File" // of a Model
 )
 
 // NewFieldName returns the name in a text. Any text can be the key of a map, so only a struct

@@ -63,6 +63,7 @@ func (c *checker) fail(path []string, problem string, args ...any) {
 }
 
 func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Field) {
+	const playerFolder api.FieldName = "PlayerFolder" // of the settings
 	for _, f := range fields {
 		at := slices.IndexFunc(known, func(s api.FieldShape) bool { return s.Name == f.Name })
 		if at < 0 {
@@ -83,7 +84,7 @@ func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Fie
 				}
 			}
 		}
-		if c.table == api.SettingsTable && f.Name == api.PlayerFolderField && f.Value.String != "" {
+		if c.table == api.SettingsTable && f.Name == playerFolder && f.Value.String != "" {
 			if err := CheckName(f.Value.String); err != nil {
 				c.fail(path, "%v", err)
 			}

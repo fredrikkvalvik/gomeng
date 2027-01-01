@@ -79,6 +79,16 @@ func (all *previews) draw(real *game) {
 	}
 }
 
+// The fields of api.PreviewScript that say what the editor asks for.
+const (
+	tableField      api.FieldName = "Table"
+	keyField        api.FieldName = "Key"
+	movedField      api.FieldName = "Moved"
+	rememberedField api.FieldName = "Remembered"
+	selectionField  api.FieldName = "Selection"
+	changedField    api.FieldName = "Changed"
+)
+
 // previewer shows an entry of data by itself, for the editor. It runs a second, small
 // game with its own copy of the scripts, so nothing that happens there gets to the real
 // game.
@@ -203,17 +213,17 @@ func (p *previewer) changed(real *game, was editorlink.Preview, stored bool) boo
 	}
 	drags := !slices.Equal(was.Handles, p.wanted.Handles)
 	if drags {
-		p.tell(api.MovedField, p.wanted.Handles)
+		p.tell(movedField, p.wanted.Handles)
 	}
 	if remembers {
-		p.tell(api.RememberedField, p.wanted.Remembered)
+		p.tell(rememberedField, p.wanted.Remembered)
 	}
 	if !slices.Equal(was.Selected, p.wanted.Selected) {
-		p.tell(api.SelectionField, p.wanted.Selected) // a later step can ask for it
+		p.tell(selectionField, p.wanted.Selected) // a later step can ask for it
 	}
 	some := tries || stored || drags || remembers || selects
 	if some && p.script.Repeats {
-		p.tell(api.ChangedField, true)
+		p.tell(changedField, true)
 	}
 	return some
 }
@@ -351,8 +361,8 @@ func (p *previewer) document() (scene.Document, error) {
 		Components: []scene.ComponentData{{Type: api.ScriptComponent, Fields: []api.Field{
 			text(api.NameField, api.PreviewScript),
 			{Name: api.FieldsField, Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
-				text(api.TableField, p.wanted.Table), text(api.KeyField, p.wanted.Key),
-				{Name: api.MovedField, Value: moved}, {Name: api.RememberedField, Value: remembered}, {Name: api.SelectionField, Value: selection},
+				text(tableField, p.wanted.Table), text(keyField, p.wanted.Key),
+				{Name: movedField, Value: moved}, {Name: rememberedField, Value: remembered}, {Name: selectionField, Value: selection},
 			}}},
 		}}},
 	}}}, err

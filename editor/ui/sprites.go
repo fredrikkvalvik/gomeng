@@ -88,6 +88,14 @@ func nameOfSprite(s api.Sprite) string {
 	return ""
 }
 
+// What a Sprite can show.
+const (
+	imageField     api.FieldName = "Image"
+	sheetField     api.FieldName = "Sheet"
+	animationField api.FieldName = "Animation"
+	frameField     api.FieldName = "Frame"
+)
+
 // spriteFields are the fields of a Sprite that a choice decides about. The others stay as
 // they are.
 func spriteFields(s api.Sprite) []api.Field {
@@ -95,8 +103,8 @@ func spriteFields(s api.Sprite) []api.Field {
 		return api.Field{Name: name, Value: api.Value{Kind: api.KindString, String: s}}
 	}
 	return []api.Field{
-		text(api.ImageField, s.Image.String()), text(api.SheetField, s.Sheet.String()),
-		text(api.AnimationField, s.Animation.String()), whole(api.FrameField, s.Frame),
+		text(imageField, s.Image.String()), text(sheetField, s.Sheet.String()),
+		text(animationField, s.Animation.String()), whole(frameField, s.Frame),
 	}
 }
 

@@ -26,6 +26,14 @@ const (
 	playingSide = 120 // of the square where the animation plays
 )
 
+// The fields of a sheet and of its animations that are shown in their own way.
+const (
+	groupsField     api.FieldName = "Groups"
+	animationsField api.FieldName = "Animations"
+	firstField      api.FieldName = "First"
+	framesField     api.FieldName = "Frames"
+)
+
 var (
 	animationShapes   = value.NewShapes().FieldsOf(reflect.TypeFor[api.Animation]())
 	freshAnimation, _ = value.Fields(&api.Animation{}) // an Animation always converts
@@ -48,7 +56,7 @@ func sheetIn(t session.Table, key string) openSheet {
 	fields := t.Entries[at].Fields
 	_ = value.Fill(&open.sheet, fields) // what does not fit is marked in the table
 	open.sheet.Animations = nil
-	for i, item := range valueIn(fields, api.AnimationsField).List {
+	for i, item := range valueIn(fields, animationsField).List {
 		var a api.Animation
 		_ = value.Fill(&a, item.Fields)
 		open.sheet.Animations = append(open.sheet.Animations, a)
@@ -385,7 +393,7 @@ func (s *sheetEditor) pointer(event fluidui.SurfacePointer) {
 		first, count := s.drag.frames()
 		s.drag = nil
 		s.restart()
-		_ = s.set(s.entry.Get(), whole(api.FirstField, first), whole(api.FramesField, count)) // it shows the error
+		_ = s.set(s.entry.Get(), whole(firstField, first), whole(framesField, count)) // it shows the error
 	}
 }
 
@@ -415,12 +423,12 @@ func (s *sheetEditor) edit(change func([]api.Value) []api.Value) error {
 	if at < 0 {
 		return nil
 	}
-	list := change(slices.Clone(valueIn(t.Entries[at].Fields, api.AnimationsField).List))
+	list := change(slices.Clone(valueIn(t.Entries[at].Fields, animationsField).List))
 	var v api.Value // without any, the file does not say so
 	if len(list) > 0 {
 		v = api.Value{Kind: api.KindList, List: list}
 	}
-	return s.m.editData(data.SetField{Table: t.Name, Key: key, Field: api.AnimationsField, Value: v})
+	return s.m.editData(data.SetField{Table: t.Name, Key: key, Field: animationsField, Value: v})
 }
 
 // set changes fields of an animation. One without a value goes back to what it
@@ -462,7 +470,7 @@ func (s *sheetEditor) whyReadOnly() string {
 
 func (s *sheetEditor) add() {
 	name := api.Field{Name: api.NameField, Value: api.Value{Kind: api.KindString, String: "new"}}
-	s.insert(len(s.m.sheet.Get().animations.Entries), api.Value{Kind: api.KindStruct, Fields: []api.Field{name, whole(api.FramesField, 1)}})
+	s.insert(len(s.m.sheet.Get().animations.Entries), api.Value{Kind: api.KindStruct, Fields: []api.Field{name, whole(framesField, 1)}})
 }
 
 func (s *sheetEditor) duplicate(key string) {

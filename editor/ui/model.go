@@ -181,7 +181,7 @@ func newModel() *model {
 	m.sheet = fluidui.Computed2(m.data.opened, m.data.entry, sheetIn)
 	m.sheets = newSheetEditor(m)
 	m.elsewhere = func(table string, field api.FieldName) bool {
-		return table == api.SheetTable && field == api.AnimationsField
+		return table == api.SheetTable && field == animationsField
 	}
 	m.selected.Watch(func(id api.EntityID) {
 		m.session().Select(id)

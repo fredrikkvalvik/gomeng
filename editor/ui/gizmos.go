@@ -162,7 +162,8 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 				all = append(all, g)
 			}
 		}
-		fixed = fixed || c.Type == api.TilemapComponent || c.Type == api.CameraComponent
+		const camera api.ComponentName = "Camera"
+		fixed = fixed || c.Type == api.TilemapComponent || c.Type == camera
 	}
 	if playing || handled != scene.TransformIndex {
 		return all
