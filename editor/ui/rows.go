@@ -167,22 +167,42 @@ func lineOf(r row, parts ...fluidui.Element) fluidui.Element {
 		Height(fluidui.Px(rowHeight)).NoShrink()
 }
 
-// headerElement folds what is below it. more goes to the right of its name.
+// headerElement is the header of a part: see clickHeader, and foldButton. more goes to the right of
+// its name.
 func headerElement(m *workbench, r row, more ...fluidui.Element) fluidui.Element {
-	icon := lucide.ChevronDown
-	if r.folded {
-		icon = lucide.ChevronRight
-	}
 	button := describedAs(wideButton(r.key, r.label, func() { m.clickHeader(r) }), r.comment).
 		WithTooltip(r.comment).WithTooltipOptions(commentTips).
 		WithTabStop(func() bool { return false }) // Tab goes from value to value
 	parts := append([]fluidui.Element{
 		button,
-		fluidui.NewIcon(icon, fluidui.IconOptions{}).Size(14, 14),
+		foldButton(m, r),
 		fluidui.Text(r.label).Weight(600).Truncate().Grow(1),
 	}, more...)
-	return fluidui.FlexRow(parts...).Gap(space).Padding(0, space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink().
+	return fluidui.FlexRow(parts...).Gap(space).Padding(0, space, 0, 0).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink().
 		Background(paint(fluidui.ColorSecondary))
+}
+
+// foldButton is the arrow of a header. It only folds or unfolds, and never chooses the component or
+// the section, so its ID is not one of those below the header.
+func foldButton(m *workbench, r row) fluidui.Element {
+	icon, name := lucide.ChevronDown, "Fold "
+	if r.folded {
+		icon, name = lucide.ChevronRight, "Unfold "
+	}
+	button := iconButton("fold/"+r.key, icon, name+r.label, func() { m.toggle(r.foldName()) }).Size(space+markSize, rowHeight).NoShrink().
+		WithTooltip("").WithTabStop(func() bool { return false })
+	// Without the box of other buttons, which would cover a part of the header.
+	button.Widget.PaintControl = func(r *fluidui.Renderer, w *fluidui.Widget, s fluidui.ControlState) bool {
+		ink := r.Theme.Foreground
+		if s.Hovered {
+			ink = r.Theme.AccentForeground
+		}
+		b := w.Bounds
+		// It fails only for an icon that does not exist.
+		_ = r.DrawIcon(fluidui.Rect{X: b.X + space, Y: b.Y + (b.H-markSize)/2, W: markSize, H: markSize}, icon, fluidui.IconOptions{Color: ink})
+		return true
+	}
+	return button
 }
 
 // valuePart is the part of a row that shows a value that cannot be changed.

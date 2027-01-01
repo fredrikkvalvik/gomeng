@@ -409,6 +409,21 @@ func sizes(banner *editortest.Entity) (are bool) {
 	return are
 }
 
+func TestTheArrowOfAComponentOnlyFolds(t *testing.T) {
+	editortest.Run(t, guarded, func(t *testing.T, e *editortest.Editor) {
+		zoomTo(e, 2, editortest.At(300, 200))
+		e.Entity("Banner", func(banner *editortest.Entity) {
+			assert.False(t, sizes(banner), "the transform has the handles at first")
+			e.Click("Fold Interface.Panel")
+			assert.False(t, e.Sees("Fold Interface.Panel"), "the first click folds it")
+			assert.False(t, sizes(banner), "the transform still has the handles")
+			e.Click("Unfold Interface.Panel")
+			assert.True(t, e.Sees("Fold Interface.Panel"))
+			assert.False(t, sizes(banner))
+		})
+	})
+}
+
 func TestWhoGetsTheHandles(t *testing.T) {
 	editortest.Run(t, guarded, func(t *testing.T, e *editortest.Editor) {
 		zoomTo(e, 2, editortest.At(300, 200))

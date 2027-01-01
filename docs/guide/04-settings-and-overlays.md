@@ -26,7 +26,7 @@ Door script.Vec2
 Hole script.Vec2 `gizmo:"size" around:"Door"`
 ```
 
-You see the gizmos of everything on the entity, and those of one component have handles to drag. A click on the header of a component, or on one of its fields, chooses it, and its header is then a little bluer. Until you choose one, it is the first, with the place and size of the entity itself.
+You see the gizmos of everything on the entity, and those of one component have handles to drag. A click on the header of a component, or on one of its fields, chooses it, and its header is then a little bluer. The arrow on a header only folds or unfolds what is below it. Until you choose one, it is the first, with the place and size of the entity itself.
 
 A setting can also refer to something else in the game, such as a sound: `Hit script.SoundRef`. Such a setting is a **reference**, and its type says to what:
 

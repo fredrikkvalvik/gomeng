@@ -272,9 +272,7 @@ func paintEnter(r *fluidui.Renderer, w *fluidui.Widget, s fluidui.ControlState) 
 	behind := fluidui.Rect{X: left, Y: math.Ceil(b.Y + 3), W: right - left, H: b.H - 6}
 	r.Fill(behind, 0, r.Theme.Background)
 	r.Fill(behind, 0, r.Theme.Selected())
-	// It fails only for an icon that does not exist.
-	_ = r.DrawIcon(fluidui.Rect{X: b.X + (b.W-markSize)/2, Y: b.Y + (b.H-markSize)/2, W: markSize, H: markSize}, lucide.ArrowRight,
-		fluidui.IconOptions{Color: ink, StrokeWidth: 1.75, AbsoluteStrokeWidth: true})
+	mark{lucide.ArrowRight, ink}.paint(r, fluidui.Rect{X: b.X + (b.W-markSize)/2, Y: b.Y + (b.H-markSize)/2, W: markSize, H: markSize})
 	return true
 }
 

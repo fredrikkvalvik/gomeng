@@ -161,6 +161,17 @@ func TestFoldASection(t *testing.T) {
 	})
 }
 
+func TestTheArrowOfASectionOnlyFolds(t *testing.T) {
+	atLamp(t, func(t *testing.T, e *editortest.Editor, torch *editortest.Entry, light *editortest.Scope) {
+		light.Click("Fold Beam")
+		assert.False(t, light.Sees("Beam Width"), "the first click folds it")
+		light.Click("Unfold Beam")
+		assert.True(t, light.Sees("Beam Width"))
+		assert.True(t, lengthen(e, torch), "all sections still have the gizmos")
+		assert.True(t, refill(e, torch))
+	})
+}
+
 func TestSectionsWithTheKeyboard(t *testing.T) {
 	atLamp(t, func(t *testing.T, e *editortest.Editor, torch *editortest.Entry, light *editortest.Scope) {
 		light.Click("Name")
