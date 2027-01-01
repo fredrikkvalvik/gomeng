@@ -24,13 +24,12 @@ func part(t testing.TB, id, parent api.EntityID, components ...any) scene.Entity
 	data := scene.EntityData{ID: id, Name: string(id), Parent: parent, Transform: scene.NewTransform()}
 	for _, component := range components {
 		c := &scene.Component{Data: component}
-		c.Type = reflect.TypeOf(component).Elem().Name()
-		if _, ok := component.(*scene.Shape); ok {
-			c.Type = "Shape" // api.Shape is something else
-		}
+		var ok bool
+		c.Type, ok = scene.EngineTypes().NameOf(reflect.TypeOf(component).Elem())
+		require.True(t, ok, "%T is no component of the engine", component)
 		fields, err := c.Fields()
 		require.NoError(t, err)
-		data.Components = append(data.Components, scene.ComponentData{Type: scene.ComponentName(c.Type), Fields: fields})
+		data.Components = append(data.Components, scene.ComponentData{Type: c.Type, Fields: fields})
 	}
 	return data
 }

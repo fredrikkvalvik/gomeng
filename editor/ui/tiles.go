@@ -51,7 +51,7 @@ func (m *model) brushed() (*brush, *scene.Tilemap) {
 func (m *model) keepBrush() {
 	b, state := m.brush, m.state
 	if b != nil && (state == nil || m.readOnly || state.ID != b.entity ||
-		b.component >= len(state.Components) || state.Components[b.component].Type != "Tilemap") {
+		b.component >= len(state.Components) || state.Components[b.component].Type != api.TilemapComponent) {
 		m.brush = nil
 	}
 	switch {

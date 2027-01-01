@@ -174,7 +174,7 @@ func decodeEntity(keys map[string]any) (EntityData, error) {
 		for _, f := range ct.Rest() {
 			c.Fields = append(c.Fields, api.Field{Name: toml.UpperFirst(f.Name), Value: f.Value})
 		}
-		if ct.Err == nil && c.Type == "" {
+		if ct.Err == nil && !c.Type.IsSet() {
 			ct.Err = errors.New("it has no type")
 		}
 		if ct.Err != nil {

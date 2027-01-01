@@ -173,10 +173,10 @@ func (s *Scene) Swap(entity api.EntityID, t *Template, from api.TemplateRef) ([]
 	top.Parent, top.Placed.Template = before.Parent, from.String()
 	top.Transform.Position, top.Transform.Rotation = before.Transform.Position, before.Transform.Rotation
 	for i, c := range top.Components {
-		if c.Type != Transform3DComponent {
+		if c.Type != api.Transform3DComponent {
 			continue
 		}
-		was := before.Components[slices.IndexFunc(before.Components, func(c ComponentData) bool { return c.Type == Transform3DComponent })]
+		was := before.Components[slices.IndexFunc(before.Components, func(c ComponentData) bool { return c.Type == api.Transform3DComponent })]
 		fields := slices.Clone(c.Fields)
 		for j, f := range fields {
 			name := FieldName(f.Name)

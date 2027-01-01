@@ -15,6 +15,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/lacks"
 	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
@@ -693,7 +694,7 @@ func mainOf(e *scene.Entity) string {
 	if len(e.Components) == 0 {
 		return ""
 	}
-	return e.Components[0].Type
+	return lacks.NameOf(e.Components[0])
 }
 
 // view returns what all workbenches show; each completes it. Call it with mu held.

@@ -39,7 +39,7 @@ var (
 )
 
 // componentMark returns the mark of a type of component. The color says if a package brings it.
-func componentMark(types *scene.Catalogue, component string) mark {
+func componentMark(types *scene.Catalogue, component api.ComponentName) mark {
 	ink := sceneInk
 	if types.FromPackage(component) {
 		ink = templateInk

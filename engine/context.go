@@ -126,7 +126,7 @@ func (e scriptEntity) SetComponent(to any) {
 		err = errors.Join(err, lack)
 	}
 	if err != nil {
-		e.game.warnOnce(strings.ToLower(c.Type)+" not changed: "+err.Error(), e.entity)
+		e.game.warnOnce(strings.ToLower(string(c.Type))+" not changed: "+err.Error(), e.entity)
 		return
 	}
 	now.Set(wanted.Elem())

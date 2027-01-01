@@ -40,7 +40,7 @@ func (g *Game) Entities() (names []string) {
 
 // valueOf returns a field of a component, if it has that.
 func (r *run) valueOf(c *scene.Component, field string) (any, bool) {
-	if c.Type == "Script" {
+	if c.Type == api.ScriptComponent {
 		fields, _ := r.fields(c) // a script that is not there has none
 		return plain(valueIn(fields, field)), hasField(fields, field)
 	}

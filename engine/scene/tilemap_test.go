@@ -125,5 +125,5 @@ file = "tune.wav"
 	require.Len(t, warnings, 2)
 	assert.Contains(t, warnings[0], "there is no field ButtonSound any more: add a sound.Buttons beside the Theme, from packages/sound")
 	assert.Contains(t, warnings[1], "there is no component Music any more: add a sound.Music, from packages/sound")
-	assert.Equal(t, "Music", s.Entities()[0].Components[1].Type)
+	assert.Equal(t, api.ComponentName("Music"), s.Entities()[0].Components[1].Type)
 }

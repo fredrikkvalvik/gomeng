@@ -13,9 +13,9 @@ import (
 
 func TestEveryComponentOfTheEngineHasAnIcon(t *testing.T) {
 	types := scene.EngineTypes()
-	seen := map[mark]string{}
+	seen := map[mark]api.ComponentName{}
 	for _, name := range types.Names() {
-		if name == scriptType {
+		if name == api.ScriptComponent {
 			continue // each script is shown instead
 		}
 		m := componentMark(types, name)

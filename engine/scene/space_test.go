@@ -111,7 +111,7 @@ func TestWhatFitsIn3D(t *testing.T) {
 	}
 	refused("only have one Transform3D", AddComponent{Entity: hero.id, Component: ComponentData{Type: "Transform3D"}})
 	refused("is in the 3D world", RemoveComponent{Entity: room.id})
-	for _, name := range []ComponentName{"Fixed", "Window", "Menu", "Camera"} {
+	for _, name := range []api.ComponentName{"Fixed", "Window", "Menu", "Camera"} {
 		refused("not in the 3D world", AddComponent{Entity: hat.id, Component: ComponentData{Type: name}})
 	}
 	refused("not for a 3D entity", AddComponent{Entity: room.id, Component: ComponentData{Type: "Anchor"}})

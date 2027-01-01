@@ -5,16 +5,6 @@ package scene
 //gomeng:text
 type EntityName string
 
-// ComponentName is the name of a type in the Catalogue. Packages of games have more of them, so
-// only those are here that the engine or the editor treats in its own way.
-type ComponentName string
-
-// The components that something else depends on.
-const (
-	ScriptComponent      ComponentName = "Script"
-	Transform3DComponent ComponentName = "Transform3D"
-)
-
 // FieldName is the name of a field of a component, a script or a Transform, as it is in Go.
 type FieldName string
 

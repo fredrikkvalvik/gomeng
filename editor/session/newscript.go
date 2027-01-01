@@ -84,5 +84,5 @@ func (s *Session) give(script *awaitedScript) {
 
 // ScriptComponent returns the component with a script, by its name.
 func ScriptComponent(name string) scene.ComponentData {
-	return scene.ComponentData{Type: scene.ScriptComponent, Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: name}}}}
+	return scene.ComponentData{Type: api.ScriptComponent, Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: name}}}}
 }

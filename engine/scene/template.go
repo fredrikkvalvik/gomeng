@@ -84,7 +84,7 @@ func (t *Template) Copy(parent api.EntityID, position api.Vec2, newID func() api
 
 // Is3D says if the entity of the template has a place in the 3D world.
 func (t *Template) Is3D() bool {
-	return slices.ContainsFunc(t.entities[t.root].Components, func(c ComponentData) bool { return c.Type == Transform3DComponent })
+	return slices.ContainsFunc(t.entities[t.root].Components, func(c ComponentData) bool { return c.Type == api.Transform3DComponent })
 }
 
 // Copy3D is Copy for a template that is 3D.
@@ -99,7 +99,7 @@ func (t *Template) Copy3D(parent api.EntityID, place api.Vec3, newID func() api.
 func (e *EntityData) SetPosition3D(place api.Vec3) {
 	e.Components = slices.Clone(e.Components)
 	for i, c := range e.Components {
-		if c.Type != Transform3DComponent {
+		if c.Type != api.Transform3DComponent {
 			continue
 		}
 		at := api.Value{Kind: api.KindList}

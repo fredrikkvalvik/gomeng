@@ -196,7 +196,7 @@ func shadingOf(e *scene.Entity) (lit, shadow bool) {
 // surround adds the light and the sky.
 func (g *game) surround(w *space.World) {
 	around := scene.Surroundings{}
-	start, err := scene.EngineTypes().New("Surroundings")
+	start, err := scene.EngineTypes().New(api.SurroundingsComponent)
 	if err == nil {
 		around = *start.Data.(*scene.Surroundings)
 	}

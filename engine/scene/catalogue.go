@@ -15,7 +15,9 @@ import (
 
 // Catalogue has the types of components that a scene can have: those of the engine, and
 // those that the packages of a game bring. It never changes, so that scenes can share it.
-type Catalogue struct{ types map[string]componentType }
+type Catalogue struct {
+	types map[api.ComponentName]componentType
+}
 
 type componentType struct {
 	// make returns a pointer to a new struct. It is nil for a type that is only described:
@@ -57,43 +59,42 @@ const (
 
 // engineTypes is what EngineTypes returns.
 var engineTypes = func() *Catalogue {
-	c := &Catalogue{types: map[string]componentType{}}
-	add(c, in2D, icon.Image, "Sprite", Sprite{})
-	add(c, ofScripts, icon.Icon{}, "Script", Script{})
-	add(c, in2D, icon.Type, "Text", Text{Text: "Text", Align: api.TextCenter})
-	add(c, in2D, icon.Video, "Camera", Camera{Zoom: 1})
-	add(c, in2D, icon.Pin, "Fixed", Fixed{})
-	add(c, general, icon.MousePointerClick, "Area", Area{})
-	add(c, general, icon.Timer, "Realtime", Realtime{})
-	add(c, in2D, icon.Layers, "DepthSort", DepthSort{})
-	add(c, in2D, icon.Diamond, "Projection", Projection{Right: api.Vec2{X: 1, Y: 0.5}, Down: api.Vec2{X: -1, Y: 0.5}}) // isometric
-	add(c, in3D, icon.Move3d, "Transform3D", Transform3D{Scale: api.Vec3{X: 1, Y: 1, Z: 1}})
-	add(c, in3D, icon.Rotate3d, "Facing", Facing{Turn: api.TurnUpright})
-	add(c, in3D, icon.Shapes, "Shape", Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: "#c8c8c8"})
-	add(c, in3D, icon.Box, "Model", Model{Rate: 1})
-	add(c, in3D, icon.Sun, "Light", Light{Color: "#ffffff", Strength: 0.8, Shadows: true, Reach: 40})
-	add(c, in3D, icon.Contrast, "Shading", Shading{Lit: true, Shadow: true})
-	add(c, in3D, icon.CloudSun, "Surroundings", Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})
-	add(c, in3D, icon.Camera, "Camera3D", Camera3D{Angle: 45, Height: 10, Far: 200, Screen: true})
-	add(c, in3D, icon.PictureInPicture, "View3D", View3D{Size: api.Vec2{X: 160, Y: 90}})
-	add(c, in2D, icon.Grid3x3, "Tilemap", newTilemap())
-	add(c, ofInterface, icon.Square, "Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})
-	add(c, ofInterface, icon.SquareMousePointer, "Button", Button{Size: api.Vec2{X: 80, Y: 20}})
-	add(c, ofInterface, icon.AppWindow, "Window", Window{})
-	add(c, ofInterface, icon.Menu, "Menu", Menu{})
-	add(c, ofInterface, icon.Palette, "Theme", Theme{})
-	add(c, ofInterface, icon.Rows3, "Stack", Stack{Direction: api.DirectionColumn, Gap: 4, Padding: 8, Align: api.StackCenter})
-	add(c, ofInterface, icon.Anchor, "Anchor", Anchor{Side: api.SideCenter})
+	c := &Catalogue{types: map[api.ComponentName]componentType{}}
+	add(c, in2D, icon.Image, api.SpriteComponent, Sprite{})
+	add(c, ofScripts, icon.Icon{}, api.ScriptComponent, Script{})
+	add(c, in2D, icon.Type, api.TextComponent, Text{Text: "Text", Align: api.TextCenter})
+	add(c, in2D, icon.Video, api.CameraComponent, Camera{Zoom: 1})
+	add(c, in2D, icon.Pin, api.FixedComponent, Fixed{})
+	add(c, general, icon.MousePointerClick, api.AreaComponent, Area{})
+	add(c, general, icon.Timer, api.RealtimeComponent, Realtime{})
+	add(c, in2D, icon.Layers, api.DepthSortComponent, DepthSort{})
+	add(c, in2D, icon.Diamond, api.ProjectionComponent, Projection{Right: api.Vec2{X: 1, Y: 0.5}, Down: api.Vec2{X: -1, Y: 0.5}}) // isometric
+	add(c, in3D, icon.Move3d, api.Transform3DComponent, Transform3D{Scale: api.Vec3{X: 1, Y: 1, Z: 1}})
+	add(c, in3D, icon.Rotate3d, api.FacingComponent, Facing{Turn: api.TurnUpright})
+	add(c, in3D, icon.Shapes, api.ShapeComponent, Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: "#c8c8c8"})
+	add(c, in3D, icon.Box, api.ModelComponent, Model{Rate: 1})
+	add(c, in3D, icon.Sun, api.LightComponent, Light{Color: "#ffffff", Strength: 0.8, Shadows: true, Reach: 40})
+	add(c, in3D, icon.Contrast, api.ShadingComponent, Shading{Lit: true, Shadow: true})
+	add(c, in3D, icon.CloudSun, api.SurroundingsComponent, Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})
+	add(c, in3D, icon.Camera, api.Camera3DComponent, Camera3D{Angle: 45, Height: 10, Far: 200, Screen: true})
+	add(c, in3D, icon.PictureInPicture, api.View3DComponent, View3D{Size: api.Vec2{X: 160, Y: 90}})
+	add(c, in2D, icon.Grid3x3, api.TilemapComponent, newTilemap())
+	add(c, ofInterface, icon.Square, api.PanelComponent, Panel{Size: api.Vec2{X: 100, Y: 60}})
+	add(c, ofInterface, icon.SquareMousePointer, api.ButtonComponent, Button{Size: api.Vec2{X: 80, Y: 20}})
+	add(c, ofInterface, icon.AppWindow, api.WindowComponent, Window{})
+	add(c, ofInterface, icon.Menu, api.MenuComponent, Menu{})
+	add(c, ofInterface, icon.Palette, api.ThemeComponent, Theme{})
+	add(c, ofInterface, icon.Rows3, api.StackComponent, Stack{Direction: api.DirectionColumn, Gap: 4, Padding: 8, Align: api.StackCenter})
+	add(c, ofInterface, icon.Anchor, api.AnchorComponent, Anchor{Side: api.SideCenter})
 	return c
 }()
 
 // EngineTypes returns a catalogue with the components of the engine only.
 func EngineTypes() *Catalogue { return engineTypes }
 
-// add makes a struct of the engine available, in a group and with an icon. The name is what scene files use;
-// changing it breaks them. New components begin as a copy of start, and so do fields that a
-// file does not have.
-func add[T any](c *Catalogue, group string, i icon.Icon, name string, start T) {
+// add makes a struct of the engine available, in a group and with an icon. New components begin
+// as a copy of start, and so do fields that a file does not have.
+func add[T any](c *Catalogue, group string, i icon.Icon, name api.ComponentName, start T) {
 	fields, err := value.EngineFields(reflect.TypeFor[T]())
 	if err != nil {
 		panic(fmt.Sprintf("scene: component %s: %v", name, err))
@@ -110,7 +111,7 @@ func add[T any](c *Catalogue, group string, i icon.Icon, name string, start T) {
 			fields[i].Gizmo = api.GizmoSize
 		}
 	}
-	if name == "Script" {
+	if name == api.ScriptComponent {
 		fields = nil // they are those of the script
 	}
 	c.types[name] = componentType{group: group, icon: i.Name(), in: value.NameOf(reflect.TypeFor[T]()), fields: fields, fresh: fresh, strict: strictIn(reflect.TypeFor[T](), fields), make: func() any {
@@ -139,22 +140,22 @@ func (c *Catalogue) Described(types []api.ComponentType) *Catalogue {
 }
 
 // Names returns the names of all types, sorted.
-func (c *Catalogue) Names() []string { return slices.Sorted(maps.Keys(c.types)) }
+func (c *Catalogue) Names() []api.ComponentName { return slices.Sorted(maps.Keys(c.types)) }
 
 // Group is types of components that belong together, for who chooses one.
 type Group struct {
 	Name  string
-	Types []string // sorted
+	Types []api.ComponentName // sorted
 }
 
 // Groups returns all types in their groups: those of the engine, one for each package with the
 // name of that, and at last the one with Script.
 func (c *Catalogue) Groups() []Group {
-	types := map[string][]string{}
+	types := map[string][]api.ComponentName{}
 	for _, name := range c.Names() {
 		group := c.types[name].group
 		if c.FromPackage(name) {
-			group, _, _ = strings.Cut(name, ".")
+			group, _, _ = strings.Cut(string(name), ".")
 		}
 		types[group] = append(types[group], name)
 	}
@@ -170,42 +171,44 @@ func (c *Catalogue) Groups() []Group {
 }
 
 // Has says if there is a type with that name.
-func (c *Catalogue) Has(name string) bool { _, ok := c.types[name]; return ok }
+func (c *Catalogue) Has(name api.ComponentName) bool { _, ok := c.types[name]; return ok }
 
 // NameOf returns the name of the type that has a struct for its data. It is false if none has.
-func (c *Catalogue) NameOf(data reflect.Type) (string, bool) {
+func (c *Catalogue) NameOf(data reflect.Type) (api.ComponentName, bool) {
 	for name, t := range c.types {
 		if t.make != nil && reflect.TypeOf(t.make()).Elem() == data {
 			return name, true
 		}
 	}
-	return "", false
+	return api.NoComponent, false
 }
 
 // Fields describes the fields of a type. There are none for a Script, whose fields depend
 // on the script, and for a type that is not there.
-func (c *Catalogue) Fields(name string) []api.FieldShape { return slices.Clone(c.types[name].fields) }
+func (c *Catalogue) Fields(name api.ComponentName) []api.FieldShape {
+	return slices.Clone(c.types[name].fields)
+}
 
 // In returns the Go struct of a type, as in an api.ComponentType.
-func (c *Catalogue) In(name string) string { return c.types[name].in }
+func (c *Catalogue) In(name api.ComponentName) string { return c.types[name].in }
 
 // Title returns the name of a type with where it belongs in front, for people: 2D.Sprite for
 // Sprite. The name of a type of a package is like that already.
-func (c *Catalogue) Title(name string) string {
-	if c.FromPackage(name) || name == "Script" {
-		return name
+func (c *Catalogue) Title(name api.ComponentName) string {
+	if c.FromPackage(name) || name == api.ScriptComponent {
+		return string(name)
 	}
-	return c.types[name].group + "." + name
+	return c.types[name].group + "." + string(name)
 }
 
 // Icon returns the name of the icon of a type, as in an api.ComponentType.
-func (c *Catalogue) Icon(name string) string { return c.types[name].icon }
+func (c *Catalogue) Icon(name api.ComponentName) string { return c.types[name].icon }
 
 // FromPackage says if a type is not one of the engine.
-func (c *Catalogue) FromPackage(name string) bool { return c.types[name].group == "" }
+func (c *Catalogue) FromPackage(name api.ComponentName) bool { return c.types[name].group == "" }
 
 // New returns a new component.
-func (c *Catalogue) New(name string) (*Component, error) {
+func (c *Catalogue) New(name api.ComponentName) (*Component, error) {
 	t, ok := c.types[name]
 	if !ok {
 		return nil, fmt.Errorf("no component is named %q", name)
@@ -283,7 +286,7 @@ func (c *Catalogue) References(of *Component) iter.Seq[api.Reference] {
 
 // complete returns the fields of a component of a type that is only described, with those
 // that are missing as in a new one, and in the order of the type.
-func (c *Catalogue) complete(name string, stored []api.Field) []api.Field {
+func (c *Catalogue) complete(name api.ComponentName, stored []api.Field) []api.Field {
 	t := c.types[name]
 	all := slices.Clone(t.fresh)
 	for _, f := range stored {

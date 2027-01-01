@@ -35,10 +35,10 @@ type OwnField struct {
 // KeptValue is a value for something that the template does not have. It stays in the
 // file, because the template may get it back.
 type KeptValue struct {
-	Part      api.EntityID  // the one in the template, or empty for the one at the top
-	Component ComponentName // or empty for the entity itself and for a script
-	Script    string        // its name, for the field of a script
-	Nth       int           // which one it is if the entity has several, from 1; 0 is the first too
+	Part      api.EntityID      // the one in the template, or empty for the one at the top
+	Component api.ComponentName // or empty for the entity itself and for a script
+	Script    string            // its name, for the field of a script
+	Nth       int               // which one it is if the entity has several, from 1; 0 is the first too
 	Field     FieldName
 	Value     api.Value
 	Why       string // what is wrong with it
@@ -82,8 +82,8 @@ func (e EntityData) isTop() bool { return e.Placed != nil && e.Placed.Top == e.I
 
 // IsPlace says if a field is part of where an entity is, which never comes from the
 // template for the one at the top.
-func IsPlace(component ComponentName, field FieldName) bool {
-	return (component == "" || component == Transform3DComponent) && (field == PositionField || field == RotationField)
+func IsPlace(component api.ComponentName, field FieldName) bool {
+	return (!component.IsSet() || component == api.Transform3DComponent) && (field == PositionField || field == RotationField)
 }
 
 // Placed returns what links the entity to a template, or nil. Do not change it.
@@ -99,11 +99,11 @@ func (e *Entity) IsOwn(component int, field FieldName) bool {
 }
 
 // typeOf returns the type of a component, or nothing for the transform.
-func (e *Entity) typeOf(component int) ComponentName {
+func (e *Entity) typeOf(component int) api.ComponentName {
 	if component < 0 || component >= len(e.Components) {
-		return ""
+		return api.NoComponent
 	}
-	return ComponentName(e.Components[component].Type)
+	return e.Components[component].Type
 }
 
 // OwnFields returns those of the fields of a component that IsOwn is true for.
@@ -280,7 +280,7 @@ func (e *EntityData) setKept(k KeptValue, types *Catalogue) (component int, err 
 		if left--; left > 0 {
 			continue
 		}
-		if k.Script == "" && types.Has(string(c.Type)) && find(c.Fields, k.Field).Kind == 0 {
+		if k.Script == "" && types.Has(c.Type) && find(c.Fields, k.Field).Kind == 0 {
 			return 0, errors.New("the component has no such field")
 		}
 		e.Components[i] = c.with(k.Field, k.Value)
@@ -290,9 +290,9 @@ func (e *EntityData) setKept(k KeptValue, types *Catalogue) (component int, err 
 }
 
 // names returns the type of a component or, for a script, its name instead.
-func (c ComponentData) names() (component ComponentName, script string) {
-	if c.Type == ScriptComponent {
-		return "", find(c.Fields, "Name").String
+func (c ComponentData) names() (component api.ComponentName, script string) {
+	if c.Type == api.ScriptComponent {
+		return api.NoComponent, find(c.Fields, "Name").String
 	}
 	return c.Type, ""
 }
@@ -307,7 +307,7 @@ func link(parts []EntityData) (link EntityData) {
 		if e.isTop() {
 			link, k.Part = e, ""
 			for i, c := range e.Components {
-				if c.Type == Transform3DComponent {
+				if c.Type == api.Transform3DComponent {
 					own = append(own, OwnField{i, PositionField}, OwnField{i, RotationField})
 				}
 			}

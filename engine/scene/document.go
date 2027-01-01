@@ -33,7 +33,7 @@ type EntityData struct {
 
 // ComponentData is a Component as plain data.
 type ComponentData struct {
-	Type   ComponentName
+	Type   api.ComponentName
 	Fields []api.Field
 }
 
@@ -70,7 +70,7 @@ func (e *Entity) data() (EntityData, error) {
 
 func (c *Component) data() (ComponentData, error) {
 	fields, err := c.Fields()
-	return ComponentData{Type: ComponentName(c.Type), Fields: fields}, err
+	return ComponentData{Type: c.Type, Fields: fields}, err
 }
 
 // FromDocument builds a scene. Components and fields it cannot use are kept
@@ -138,24 +138,23 @@ var gone = map[string]string{
 }
 
 func (c *Catalogue) component(data ComponentData) (made *Component, warnings []string) {
-	name := string(data.Type)
-	made, err := c.New(name)
+	made, err := c.New(data.Type)
 	if err != nil {
-		if advice, ok := gone[name]; ok {
-			err = fmt.Errorf("there is no component %s any more: %s", name, advice)
+		if advice, ok := gone[string(data.Type)]; ok {
+			err = fmt.Errorf("there is no component %s any more: %s", data.Type, advice)
 		}
-		return &Component{Type: name, unknown: data.Fields}, []string{err.Error()}
+		return &Component{Type: data.Type, unknown: data.Fields}, []string{err.Error()}
 	}
 	if made.Data == nil {
-		made.unknown = c.complete(name, data.Fields)
+		made.unknown = c.complete(data.Type, data.Fields)
 		return made, nil
 	}
 	for _, f := range data.Fields {
 		if err := value.SetField(made.Data, f.Name, f.Value); err != nil {
-			if advice, ok := gone[name+"."+f.Name]; ok {
+			if advice, ok := gone[string(data.Type)+"."+f.Name]; ok {
 				err = fmt.Errorf("there is no field %s any more: %s", f.Name, advice)
 			}
-			warnings = append(warnings, fmt.Sprintf("component %s: %v", name, err))
+			warnings = append(warnings, fmt.Sprintf("component %s: %v", data.Type, err))
 			made.unknown = append(made.unknown, f)
 		}
 	}

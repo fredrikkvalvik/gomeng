@@ -294,7 +294,7 @@ func (m *model) showEntity() []row {
 	})
 	form.rows = append(form.rows, m.templateRows(state.ID)...)
 	header(scene.TransformIndex, "Transform", m.comments.Get().OfType(scene.TransformFields()[0].In), "", nil)
-	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })
+	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == api.Transform3DComponent })
 	for _, f := range transformFields(state.Transform) {
 		if in3D && slices.Contains([]string{"Position", "Rotation", "Scale"}, f.Name) {
 			continue // its Transform3D has those that count
@@ -307,7 +307,7 @@ func (m *model) showEntity() []row {
 			label += ": " + c.Script
 		}
 		header(i, label, componentComment(m.comments.Get(), m.components, m.types.Scripts, c.Type, c.Script), c.Script, m.overlaysFor(c.Type, c.Script))
-		if c.Type == "Tilemap" {
+		if c.Type == api.TilemapComponent {
 			tiles, key := tilemapOf(c), fmt.Sprintf("%s/%d", state.ID, i)
 			for _, f := range c.Fields {
 				switch {
@@ -326,7 +326,7 @@ func (m *model) showEntity() []row {
 			continue
 		}
 		if m.told && !m.components.Has(c.Type) && !form.folded {
-			form.rows = append(form.rows, row{kind: problemRow, key: fmt.Sprintf("%s/%d/problem", state.ID, i), label: "The game has no " + c.Type})
+			form.rows = append(form.rows, row{kind: problemRow, key: fmt.Sprintf("%s/%d/problem", state.ID, i), label: "The game has no " + string(c.Type)})
 		}
 		known := m.components.Fields(c.Type)
 		if c.Script != "" {
@@ -334,7 +334,7 @@ func (m *model) showEntity() []row {
 		}
 		on := m.scriptTarget(i, known, in3D)
 		form.addTools(m.toolsOfScript(c.Script), on)
-		if c.Type == "Sprite" {
+		if c.Type == api.SpriteComponent {
 			form.add(rowSpec{
 				key: fmt.Sprintf("%s/%d/picture", state.ID, i), name: "Picture", kind: spriteRow, value: api.Value{Kind: api.KindStruct, Fields: c.Fields},
 				change: func(v api.Value) error { return m.edit(spriteEdits(state.ID, i, c.Fields, v.Fields)) },

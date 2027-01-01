@@ -59,7 +59,7 @@ func TestTheSwitchOfAComponent(t *testing.T) {
 			boat.Select()
 			assert.False(t, e.Sees("Show Ropes"))
 			e.Game.ChangeTypes(func(types *api.Types) {
-				types.Overlays = append(types.Overlays, api.OverlayType{Name: "Ropes", Components: []string{"ui_test.Buoy"}})
+				types.Overlays = append(types.Overlays, api.OverlayType{Name: "Ropes", Components: []api.ComponentName{"ui_test.Buoy"}})
 			})
 			assert.Equal(t, "off", e.Value("Show Ropes"))
 			e.Click("Show Ropes")

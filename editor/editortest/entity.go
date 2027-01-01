@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/lacks"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
@@ -142,11 +143,7 @@ func (x *Entity) Components() (types []string) {
 	x.e.t.Helper()
 	x.ask(func(_ *run, in *scene.Entity) {
 		for _, c := range in.Components {
-			if s, ok := c.Data.(*scene.Script); ok {
-				types = append(types, s.Name)
-			} else {
-				types = append(types, c.Type)
-			}
+			types = append(types, lacks.NameOf(c))
 		}
 	})
 	return types

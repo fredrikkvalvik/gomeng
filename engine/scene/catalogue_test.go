@@ -46,7 +46,7 @@ func TestSizesHaveAGizmo(t *testing.T) {
 	for _, name := range EngineTypes().Names() {
 		for _, f := range EngineTypes().Fields(name) {
 			if f.Gizmo != "" {
-				gizmos[name+"."+f.Name] = f.Gizmo
+				gizmos[string(name)+"."+f.Name] = f.Gizmo
 			}
 		}
 	}
@@ -69,7 +69,7 @@ func TestComponentsForScriptsCanBeCopied(t *testing.T) {
 }
 
 func TestCheckOfComponents(t *testing.T) {
-	check := func(typ string, data any) string {
+	check := func(typ api.ComponentName, data any) string {
 		if err := EngineTypes().Check(&Component{Type: typ, Data: data}); err != nil {
 			return err.Error()
 		}
@@ -120,15 +120,15 @@ flag = "red"
 func TestGroups(t *testing.T) {
 	types := EngineTypes().Described([]api.ComponentType{{Name: "wind.Sail"}, {Name: "tides.Moon"}, {Name: "wind.Kite"}})
 	assert.Equal(t, []Group{
-		{"2D", []string{"Camera", "DepthSort", "Fixed", "Projection", "Sprite", "Text", "Tilemap"}},
-		{"3D", []string{"Camera3D", "Facing", "Light", "Model", "Shading", "Shape", "Surroundings", "Transform3D", "View3D"}},
-		{"Interface", []string{"Anchor", "Button", "Menu", "Panel", "Stack", "Theme", "Window"}},
-		{"General", []string{"Area", "Realtime"}},
-		{"tides", []string{"tides.Moon"}},
-		{"wind", []string{"wind.Kite", "wind.Sail"}},
-		{"Scripts", []string{"Script"}},
+		{"2D", []api.ComponentName{"Camera", "DepthSort", "Fixed", "Projection", "Sprite", "Text", "Tilemap"}},
+		{"3D", []api.ComponentName{"Camera3D", "Facing", "Light", "Model", "Shading", "Shape", "Surroundings", "Transform3D", "View3D"}},
+		{"Interface", []api.ComponentName{"Anchor", "Button", "Menu", "Panel", "Stack", "Theme", "Window"}},
+		{"General", []api.ComponentName{"Area", "Realtime"}},
+		{"tides", []api.ComponentName{"tides.Moon"}},
+		{"wind", []api.ComponentName{"wind.Kite", "wind.Sail"}},
+		{"Scripts", []api.ComponentName{"Script"}},
 	}, types.Groups())
-	for name, title := range map[string]string{"DepthSort": "2D.DepthSort", "wind.Sail": "wind.Sail", "Script": "Script", "gone.Moon": "gone.Moon"} {
+	for name, title := range map[api.ComponentName]string{"DepthSort": "2D.DepthSort", "wind.Sail": "wind.Sail", "Script": "Script", "gone.Moon": "gone.Moon"} {
 		assert.Equal(t, title, types.Title(name))
 	}
 }

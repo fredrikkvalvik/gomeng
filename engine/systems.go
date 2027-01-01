@@ -275,7 +275,7 @@ func (s systemGame) Add(script string, position api.Vec2) api.EntityRef {
 	s.game.changes()
 	id := s.game.newID()
 	e := scene.EntityData{ID: id, Name: script, Transform: scene.NewTransform(), Components: []scene.ComponentData{{
-		Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: script}}},
+		Type: api.ScriptComponent, Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: script}}},
 	}}}
 	e.Transform.Position = position
 	s.game.wishes.spawn = append(s.game.wishes.spawn, newborn{entities: []scene.EntityData{e}})

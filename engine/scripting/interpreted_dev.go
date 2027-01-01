@@ -34,6 +34,8 @@ func init() {
 			"ParseColor":        reflect.ValueOf(api.ParseColor),
 			"NewEntityID":       reflect.ValueOf(api.NewEntityID),
 			"MustEntityID":      reflect.ValueOf(api.MustEntityID),
+			"NewComponentName":  reflect.ValueOf(api.NewComponentName),
+			"MustComponentName": reflect.ValueOf(api.MustComponentName),
 		},
 		Vars: map[string]reflect.Value{
 			"ActionLeft":    reflect.ValueOf(&api.ActionLeft),
@@ -73,6 +75,7 @@ func init() {
 
 			"Component":     reflect.TypeFor[api.Component](),
 			"ComponentType": reflect.TypeFor[api.ComponentType](),
+			"ComponentName": reflect.TypeFor[api.ComponentName](),
 			"Limits":        reflect.TypeFor[api.Limits](),
 
 			"Vec2":       reflect.TypeFor[api.Vec2](),

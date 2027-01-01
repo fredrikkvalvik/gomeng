@@ -10,8 +10,8 @@ import (
 
 // Component is one component on an entity.
 type Component struct {
-	Type string // its name in the Catalogue
-	Data any    // a pointer to the struct; nil for a type that is not there or only described
+	Type api.ComponentName
+	Data any // a pointer to the struct; nil for a type that is not there or only described
 
 	// unknown has what is in the file but cannot be used, for saving. Without Data, those
 	// are all fields.

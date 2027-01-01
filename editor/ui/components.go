@@ -21,25 +21,22 @@ import (
 // addable is something that an entity can get: a component, a script, or a script that is to be
 // made.
 type addable struct {
-	component string // its type, which is scriptType for the last two
-	script    string // the name of the script, if there is one
-	group     string // see scene.Catalogue.Groups
-	comment   string // what the code says about it
+	component api.ComponentName // api.ScriptComponent for the last two
+	script    string            // the name of the script, if there is one
+	group     string            // see scene.Catalogue.Groups
+	comment   string            // what the code says about it
 	mark      mark
 }
-
-// scriptType is the type of a component with a script.
-const scriptType = "Script"
 
 // title is what the user calls it.
 func (a addable) title() string {
 	switch {
 	case a.script != "":
 		return a.script
-	case a.component == scriptType:
+	case a.component == api.ScriptComponent:
 		return "New Script…"
 	}
-	return a.component
+	return string(a.component)
 }
 
 // purpose returns the first sentence of its comment, which says what it is for.
@@ -55,7 +52,7 @@ func (a addable) purpose() string {
 func addablesOf(v session.View) (all []addable) {
 	for _, group := range v.Components.Groups() {
 		for _, name := range group.Types {
-			if name != scriptType {
+			if name != api.ScriptComponent {
 				all = append(all, addable{component: name, group: group.Name, comment: componentComment(v.Comments, v.Components, nil, name, ""), mark: componentMark(v.Components, name)})
 				continue
 			}
@@ -94,7 +91,9 @@ type addableCard struct {
 	found bool
 }
 
-func (c addableCard) id() string { return componentPickerID + "/" + c.component + "/" + c.script }
+func (c addableCard) id() string {
+	return componentPickerID + "/" + string(c.component) + "/" + c.script
+}
 
 // addableCards returns what has all words of a search in its name, its group or its comment. A
 // name with all of them comes first, and then what says so in its first sentence, because that is
@@ -205,7 +204,7 @@ func (p *componentPicker) key(key fluidui.Key, modifiers fluidui.Modifiers) bool
 	}
 	switch key {
 	case fluidui.KeyEnter:
-		if now := p.current.Get(); now.component != "" {
+		if now := p.current.Get(); now.component.IsSet() {
 			p.take(now)
 		}
 	case fluidui.KeyLeft, fluidui.KeyRight, fluidui.KeyUp, fluidui.KeyDown:
@@ -342,8 +341,8 @@ func (m *model) addComponent(a addable) {
 	if state == nil {
 		return
 	}
-	entity, component := state.ID, scene.ComponentData{Type: scene.ComponentName(a.component)}
-	if a.component == scriptType {
+	entity, component := state.ID, scene.ComponentData{Type: a.component}
+	if a.component == api.ScriptComponent {
 		if a.script == "" {
 			m.newScript.begin(state.ID)
 			return
@@ -351,9 +350,9 @@ func (m *model) addComponent(a addable) {
 		component = session.ScriptComponent(a.script)
 	}
 	at := len(state.Components)
-	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })
+	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == api.Transform3DComponent })
 	if scene.NeedsSpace(a.component) && !in3D {
-		if m.edit(scene.AddComponent{Entity: entity, Index: at, Component: scene.ComponentData{Type: scene.Transform3DComponent}}) != nil {
+		if m.edit(scene.AddComponent{Entity: entity, Index: at, Component: scene.ComponentData{Type: api.Transform3DComponent}}) != nil {
 			return
 		}
 		at++

@@ -49,7 +49,7 @@ func (r *run) types() (api.Types, error) {
 		return types, err
 	}
 	types.Components = api.ComponentTypes()
-	types.Overlays = []api.OverlayType{{Name: "Areas", Components: []string{"Area", "Button"}}, {Name: "Hidden"}}
+	types.Overlays = []api.OverlayType{{Name: "Areas", Components: []api.ComponentName{api.AreaComponent, api.ButtonComponent}}, {Name: "Hidden"}}
 	for _, s := range types.Scripts {
 		if s.Overlay {
 			types.Overlays = append(types.Overlays, api.OverlayType{Name: s.Name, Script: true})

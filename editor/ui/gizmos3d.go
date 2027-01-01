@@ -40,7 +40,7 @@ func inkOf(axis api.Vec3) color.Color {
 
 // transform3DOf returns where the Transform3D is in the components, or -1.
 func transform3DOf(state *protocol.EntityState) int {
-	return slices.IndexFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })
+	return slices.IndexFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == api.Transform3DComponent })
 }
 
 // grips3D returns the parts that move or turn something in the 3D world, or along a line.

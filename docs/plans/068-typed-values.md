@@ -49,3 +49,5 @@ Exceptions:
 
 - The protocol has version 53: gob describes a list of IDs in another way. Both versions can read each other's messages.
 - Found on the way: the window kept the ID of an entity and the key of an entry in one text; the arrow keys selected a group in the list of entities as if it were an entity; the stand-in for a game in the tests gave scripts their own name as the ID of their entity.
+
+**The name of a component, 2027-01-01.** It is an `api.ComponentName` everywhere, with a constant for each component of the engine. Packages have more of them, so its constructor can only refuse an empty text; the catalogue says if there is such a type. What people see, such as the names in the list of entities, can also be the name of a script, so that is text.

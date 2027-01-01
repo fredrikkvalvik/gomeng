@@ -128,7 +128,7 @@ func (s *Session) place(what New) (scene.Edit, api.EntityID, error) {
 // put gives a new entity its place, relative to its parent if it has one. It returns the
 // components that it needs for that.
 func put(e *scene.EntityData, parent *scene.Entity, at Spot) ([]scene.ComponentData, error) {
-	in3D := scene.ComponentData{Type: scene.Transform3DComponent}
+	in3D := scene.ComponentData{Type: api.Transform3DComponent}
 	switch at := at.(type) {
 	case OnScreen:
 		onScreen(e, at, parent)

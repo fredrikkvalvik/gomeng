@@ -294,7 +294,7 @@ A **tool** is a function in the scripts that the editor shows as a panel, and as
 
 - A `Scene` holds entities in order, and a map to find one by its ID. An entity has a fixed random ID, a name, a `Transform` relative to its parent, and components. The `Layer` in the transform adds up along the parents, and `Hidden` counts for everything below. The `Tint`s of an entity and its parents are multiplied. None of these is part of its matrix. The name is for people: the editor and tests show and search it, and scripts never see it.
 - A component is a plain struct. `scene.ComponentsOf[T]` finds them on an entity.
-- Which types there are is in a `scene.Catalogue`, which is passed in and never changes. `EngineTypes` has those of the engine, and what a new one begins with. `With` adds those that packages have registered with `script.RegisterComponent`, for the game. `Described` adds those of which only an `api.ComponentType` is known, for the editor: their components have no `Data`, only fields. A test keeps files the same both ways.
+- Which types there are is in a `scene.Catalogue`, which is passed in and never changes. `EngineTypes` has those of the engine, and what a new one begins with. Their names are constants in `engine/api/names.go`, such as `api.SpriteComponent`. `With` adds those that packages have registered with `script.RegisterComponent`, for the game. `Described` adds those of which only an `api.ComponentType` is known, for the editor: their components have no `Data`, only fields. A test keeps files the same both ways.
 - `Catalogue.Groups` is the only place that says which group a component is in, for who chooses one. `EngineTypes` says it for each of the engine, where it is added. A component of a package is in the group with the name of its package.
 - `Catalogue.Title` is what the inspector calls a type: `2D.Sprite`. Files and errors have only `Sprite`, so an engine component can go to another group without a change to any file.
 - What is optional about a component is a `script.ComponentOption` of `RegisterComponent`, which fills in its `api.ComponentType`. `WithIcon` is the first.
@@ -640,7 +640,7 @@ A `scene.Edit` is one change to a scene, as plain data: `SetField`, `Rename`, `A
 
 An entity has two types. An `api.EntityID` says which one is meant in the engine, the editor, files and messages, where it is plain text. An `api.EntityRef` is what a script or a field points to one with, and no text fits in it. `EntityID.Ref` and `EntityRef.ID` in `engine/api/names.go` turn one into the other.
 
-Other values in edits and documents have types in `names.go`: `EntityName`, `ComponentName` and `FieldName`. `Component.Type` and `api.Field` have plain text until they follow the same rules, so code converts it where it makes an edit. A template is an `api.TemplateRef` for the functions that place one.
+A type of component has an `api.ComponentName`. Other values in edits and documents have types in `engine/scene/names.go`: `EntityName` and `FieldName`. `api.Field` has plain text until it follows the same rules, so code converts it where it makes an edit. A template is an `api.TemplateRef` for the functions that place one.
 
 - Removing or moving an entity includes its family: everything that moves with it. Edits store the index of each member, so an undo puts all of them back in their old places.
 - An entity that gets another parent keeps its place on the screen. Its `Transform` is worked out by whoever applies the edit, because in the game the parent may have moved.

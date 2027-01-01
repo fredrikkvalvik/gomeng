@@ -130,7 +130,7 @@ func (l Limits) String() string {
 
 // ComponentType is a type of component that a package has registered.
 type ComponentType struct {
-	Name   string // of its Go type with that of its package, such as physics2d.Body
+	Name   ComponentName
 	Fields []FieldShape
 	Fresh  []Field // what a new one has, in the order of Fields
 	In     string  // its Go struct, as in a FieldShape, for the editor to find its comment

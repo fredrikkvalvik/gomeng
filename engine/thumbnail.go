@@ -114,8 +114,8 @@ func drawnOn(pixels []byte, size image.Point) (seen image.Rectangle) {
 func (g *game) withoutScripts(file string) ([]scene.EntityData, error) {
 	if path.Dir(file) != scene.TemplateDir {
 		return []scene.EntityData{{ID: scene.NewID(), Name: "Model", Transform: scene.NewTransform(), Components: []scene.ComponentData{
-			{Type: "Transform3D"},
-			{Type: "Model", Fields: []api.Field{{Name: "File", Value: api.Value{Kind: api.KindString, String: file}}}},
+			{Type: api.Transform3DComponent},
+			{Type: api.ModelComponent, Fields: []api.Field{{Name: "File", Value: api.Value{Kind: api.KindString, String: file}}}},
 		}}}, nil
 	}
 	t, _, err := g.components.LoadTemplate(g.source, file)
@@ -129,7 +129,7 @@ func (g *game) withoutScripts(file string) ([]scene.EntityData, error) {
 		entities, _ = t.Copy("", api.Vec2{}, scene.NewID)
 	}
 	for i := range entities {
-		entities[i].Components = slices.DeleteFunc(slices.Clone(entities[i].Components), func(c scene.ComponentData) bool { return c.Type == "Script" })
+		entities[i].Components = slices.DeleteFunc(slices.Clone(entities[i].Components), func(c scene.ComponentData) bool { return c.Type == api.ScriptComponent })
 	}
 	return entities, nil
 }

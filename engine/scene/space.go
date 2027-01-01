@@ -79,7 +79,7 @@ type Outline struct {
 
 // NeedsSpace says if a component is only for entities with a Transform3D. Those are all of
 // the engine.
-func NeedsSpace(component string) bool {
+func NeedsSpace(component api.ComponentName) bool {
 	c, err := EngineTypes().New(component)
 	return err == nil && c.checkSpace(false, false) != nil
 }

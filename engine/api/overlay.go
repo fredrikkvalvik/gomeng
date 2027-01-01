@@ -39,8 +39,8 @@ type Lines interface {
 // OverlayType is an Overlay for the editor.
 type OverlayType struct {
 	Name       string
-	Components []string // the types of components that it is for
-	Script     bool     // it is for the script with its name
+	Components []ComponentName // that it is for
+	Script     bool            // it is for the script with its name
 }
 
 // OnlyDraws is what stops an overlay that wants to change the game.

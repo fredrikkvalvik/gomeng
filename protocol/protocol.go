@@ -294,7 +294,7 @@ type EntityName struct {
 
 // ComponentState is one component in an EntityState.
 type ComponentState struct {
-	Type   string
+	Type   api.ComponentName
 	Script string      // for a Script component, the script's name
 	Fields []api.Field // for a Script component, the fields of the script itself
 }

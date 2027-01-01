@@ -78,7 +78,7 @@ func (g *game) listOverlays() {
 		return
 	}
 	all := []overlay{
-		{Name: "Areas", Components: []string{"Area", "Button"}, draw: g.drawAreas},
+		{Name: "Areas", Components: []api.ComponentName{api.AreaComponent, api.ButtonComponent}, draw: g.drawAreas},
 		{Name: "Hidden", draw: g.drawHidden},
 	}
 	for _, s := range g.systems {

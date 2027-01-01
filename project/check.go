@@ -175,7 +175,7 @@ func (c *checker) checkScene(file string) error {
 			if script, ok := component.Data.(*scene.Script); ok && e.Placed() != nil {
 				fields = script.Fields.Fields
 			}
-			c.checkFields(Problem{File: file, In: e.Name + ", " + component.Type}, e.OwnFields(i, fields))
+			c.checkFields(Problem{File: file, In: e.Name + ", " + string(component.Type)}, e.OwnFields(i, fields))
 		}
 	}
 	return nil

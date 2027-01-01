@@ -233,7 +233,7 @@ func TestAllForSystems(t *testing.T) {
 }
 
 func TestRegisterComponent(t *testing.T) {
-	icons := map[string]string{}
+	icons := map[api.ComponentName]string{}
 	for _, c := range api.ComponentTypes() {
 		icons[c.Name] = c.Icon
 	}

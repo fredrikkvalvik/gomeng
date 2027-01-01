@@ -54,7 +54,7 @@ func NameOf(c *scene.Component) string {
 	if script, ok := c.Data.(*scene.Script); ok {
 		return script.Name
 	}
-	return c.Type
+	return string(c.Type)
 }
 
 // FieldsOf returns the fields of a component and what they are. A script that the game does

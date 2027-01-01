@@ -20,15 +20,20 @@ import (
 type handled struct {
 	entity    api.EntityID
 	component int // its index, or scene.TransformIndex
-	kind      string
+	kind      componentKind
 }
 
-// kindOf names what a component is, so that it is found again after others came or went.
-func (h handled) kindOf(c protocol.ComponentState) string { return c.Type + "/" + c.Script }
+// componentKind is what a component is, so that it is found again after others came or went.
+type componentKind struct {
+	component api.ComponentName
+	script    string
+}
+
+func componentKindOf(c protocol.ComponentState) componentKind { return componentKind{c.Type, c.Script} }
 
 // in returns the same component in a newer state of the entity, or the transform if it is gone.
 func (h handled) in(state *protocol.EntityState) handled {
-	is := func(c protocol.ComponentState) bool { return h.kindOf(c) == h.kind }
+	is := func(c protocol.ComponentState) bool { return componentKindOf(c) == h.kind }
 	switch {
 	case h.entity != state.ID || h.component == scene.TransformIndex:
 	case h.component < len(state.Components) && is(state.Components[h.component]):
@@ -70,7 +75,7 @@ func (m *model) handle(component int) bool {
 	now := handled{entity: m.state.ID, component: scene.TransformIndex}
 	if component != scene.TransformIndex && component != transform3DOf(m.state) {
 		now.component = component
-		now.kind = now.kindOf(m.state.Components[component])
+		now.kind = componentKindOf(m.state.Components[component])
 	}
 	if now == m.handled {
 		return false

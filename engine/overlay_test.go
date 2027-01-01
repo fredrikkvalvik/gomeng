@@ -148,7 +148,7 @@ func TestOverlayTypes(t *testing.T) {
 	h.chart(func(script.Game, script.Lines) {}, script.Area{}, script.Text{})
 	types := h.g.Types()
 	assert.Equal(t, []api.OverlayType{
-		{Name: "Areas", Components: []string{"Area", "Button"}}, {Name: "Chart", Components: []string{"Area", "Text"}},
+		{Name: "Areas", Components: []api.ComponentName{"Area", "Button"}}, {Name: "Chart", Components: []api.ComponentName{"Area", "Text"}},
 		{Name: "Hidden"}, {Name: "Ranger", Script: true},
 	}, types.Overlays)
 	assert.Same(t, types, h.g.Types())

@@ -25,11 +25,11 @@ func (m *model) linkRow(state *protocol.EntityState, of scene.OwnField) fieldLin
 	if m.link == nil {
 		return fieldLink{}
 	}
-	var typ scene.ComponentName
+	var typ api.ComponentName
 	if of.Component != scene.TransformIndex {
-		typ = scene.ComponentName(state.Components[of.Component].Type)
+		typ = state.Components[of.Component].Type
 	}
-	if m.link.Top == state.ID && scene.IsPlace(typ, of.Field) || typ == "Tilemap" && of.Field == "Size" {
+	if m.link.Top == state.ID && scene.IsPlace(typ, of.Field) || typ == api.TilemapComponent && of.Field == "Size" {
 		return fieldLink{}
 	}
 	entity := state.ID

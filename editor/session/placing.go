@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/lacks"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -121,15 +122,10 @@ func (s *Session) refresh(doc *sceneDocument) {
 // sameComponents says if the entities that two versions of a scene share have the same
 // components in the same order, so that an edit means the same in both.
 func sameComponents(a, b *scene.Scene) bool {
-	name := func(c *scene.Component) string {
-		if script, ok := c.Data.(*scene.Script); ok {
-			return c.Type + " " + script.Name
-		}
-		return c.Type
-	}
+	same := func(x, y *scene.Component) bool { return x.Type == y.Type && lacks.NameOf(x) == lacks.NameOf(y) }
 	for _, e := range a.Entities() {
 		other := b.Entity(e.ID())
-		if other != nil && !slices.EqualFunc(e.Components, other.Components, func(x, y *scene.Component) bool { return name(x) == name(y) }) {
+		if other != nil && !slices.EqualFunc(e.Components, other.Components, same) {
 			return false
 		}
 	}
