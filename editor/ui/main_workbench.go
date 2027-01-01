@@ -149,7 +149,7 @@ func (m *model) middleView() *viewControls {
 	switch {
 	case m.sceneInMiddle.Get():
 		return m.panel.controls
-	case m.sheet.Get().key.IsSet():
+	case m.sheets.open.Get().key.IsSet():
 		return m.sheets.controls
 	}
 	return nil

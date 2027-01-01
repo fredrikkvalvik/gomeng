@@ -94,7 +94,8 @@ func problemInItem(p data.Problem, list api.FieldPath) []data.Problem {
 type sheetEditor struct {
 	*entryGrid
 	sheetPicture
-	m *model
+	m    *model
+	open fluidui.Ref[openSheet] // the selected one, or nothing
 
 	stale  bool
 	time   float64 // of the last update, in seconds
@@ -114,7 +115,7 @@ type sheetEditor struct {
 type frameDrag struct{ from, to int }
 
 func newSheetEditor(m *model) *sheetEditor {
-	s := &sheetEditor{m: m, entryGrid: &entryGrid{
+	s := &sheetEditor{m: m, open: fluidui.Computed2(m.data.opened, m.data.entry, sheetIn), entryGrid: &entryGrid{
 		m: m.workbench, id: animationsID, entry: fluidui.NewProperty(placeKey(0)), keyTitle: "#", keyWidth: 40,
 		widths: map[api.TableName][]fluidui.DataGridColumnLayout{},
 	}}
@@ -132,16 +133,16 @@ func (s *sheetEditor) element() fluidui.Element {
 	m := s.m
 	head := fluidui.FlexRow(
 		fluidui.Text("Animations").Weight(600).NoShrink(),
-		gridButtons(s.entryGrid, animationsID, m.sheet),
+		gridButtons(s.entryGrid, animationsID, s.open),
 	).Gap(space).Padding(space, 2*space).Align(fluidui.AlignCenter).NoShrink()
 	animations := fluidui.FlexColumn(line(), head, line()).ID("animations-pane").AccessibleName("Animations").Grow(2).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))
-	animations = s.in(animations, fluidui.Computed(m.sheet, func(open openSheet) session.Table { return open.animations }))
+	animations = s.in(animations, fluidui.Computed(s.open, func(open openSheet) session.Table { return open.animations }))
 
 	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{Paint: s.paint, Pointer: onSurface(s.pointer), Key: s.key, Text: s.controls.text}).
 		ID(string(sheetID)).AccessibleName("Sheet")
 	// An open sheet plays its animation, and looks from time to time if its image has changed.
-	picture = inFrames(picture, func(ui *fluidui.UI) bool { return s.update(ui.AnimationTime) }, func() bool { return m.sheet.Get().key.IsSet() })
-	picture = bind(picture, m.sheet, fluidui.Target[openSheet]{
+	picture = inFrames(picture, func(ui *fluidui.UI) bool { return s.update(ui.AnimationTime) }, func() bool { return s.open.Get().key.IsSet() })
+	picture = bind(picture, s.open, fluidui.Target[openSheet]{
 		Name: "sheet", OneWay: true,
 		Apply: func(*fluidui.UI, *fluidui.Widget, openSheet) error { s.stale = true; return nil },
 	})
@@ -149,7 +150,7 @@ func (s *sheetEditor) element() fluidui.Element {
 		Name: "animation", OneWay: true,
 		Apply: func(*fluidui.UI, *fluidui.Widget, api.EntryKey) error { s.restart(); return nil },
 	})
-	looks := s.controls.around(picture, nil, fluidui.NewProperty(false), fluidui.Computed(m.sheet, func(open openSheet) bool { return open.sheet.Image.IsSet() })).
+	looks := s.controls.around(picture, nil, fluidui.NewProperty(false), fluidui.Computed(s.open, func(open openSheet) bool { return open.sheet.Image.IsSet() })).
 		Grow(3).Basis(fluidui.Px(0))
 	return fluidui.FlexColumn(animations, line(), looks).ID("sheet-pane").Grow(3).Basis(fluidui.Px(0)).Width(fluidui.Percent(100)).
 		BindVisible(fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name == api.SheetTable }))
@@ -157,7 +158,7 @@ func (s *sheetEditor) element() fluidui.Element {
 
 // here returns the view of the open sheet.
 func (s *sheetEditor) here() *flatView {
-	key := s.m.sheet.Get().key
+	key := s.open.Get().key
 	if s.views[key] == nil {
 		s.views[key] = &flatView{density: 1}
 	}
@@ -173,7 +174,7 @@ func (s *sheetEditor) showAll()                          { s.goBack(); s.repaint
 
 // showSelected looks at the frames of the selected animation.
 func (s *sheetEditor) showSelected() {
-	open := s.m.sheet.Get()
+	open := s.open.Get()
 	a, ok := s.chosen(open)
 	columns, _ := open.sheet.Grid(s.size)
 	var corners []api.Vec2
@@ -232,7 +233,7 @@ func (s *sheetEditor) update(seconds float64) bool {
 	}
 	passed := seconds - s.time
 	s.time = seconds
-	open := s.m.sheet.Get()
+	open := s.open.Get()
 	if !open.key.IsSet() {
 		return false
 	}
@@ -262,7 +263,7 @@ func (s *sheetEditor) play(a api.Animation, passed float64) {
 // arrange works out where the picture is on the surface, if there is one.
 func (s *sheetEditor) arrange(size fluidui.Rect) error {
 	s.scale = 0
-	open := s.m.sheet.Get()
+	open := s.open.Get()
 	if !open.key.IsSet() {
 		return nil
 	}
@@ -282,7 +283,7 @@ func (s *sheetEditor) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	s.stale, s.m.density = false, r.Scale()
 	err := s.arrange(bounds)
 	r.Fill(bounds, 0, r.Theme.Muted)
-	open := s.m.sheet.Get()
+	open := s.open.Get()
 	if !open.key.IsSet() {
 		return
 	}
@@ -383,7 +384,7 @@ func (s *sheetEditor) pointer(event surfaceEvent) {
 	if s.controls.drag(event) {
 		return
 	}
-	open := s.m.sheet.Get()
+	open := s.open.Get()
 	frame, ok := s.frameAt(&open.sheet, event.X, event.Y)
 	switch {
 	case event.phase == pointerDown && ok:
@@ -450,7 +451,7 @@ func (s *sheetEditor) edit(change func([]api.Value) []api.Value) error {
 // set changes fields of an animation. One without a value goes back to what it
 // starts with.
 func (s *sheetEditor) set(key api.EntryKey, sets ...api.Field) error {
-	at := data.EntryIndex(s.m.sheet.Get().animations.Entries, key)
+	at := data.EntryIndex(s.open.Get().animations.Entries, key)
 	if at < 0 {
 		return nil
 	}
@@ -470,14 +471,14 @@ func (s *sheetEditor) set(key api.EntryKey, sets ...api.Field) error {
 // row returns the thing for an animation of the selected sheet.
 func (s *sheetEditor) row(key api.EntryKey) thing {
 	of := thing{kind: aRow, list: s}
-	if data.EntryIndex(s.m.sheet.Get().animations.Entries, key) >= 0 {
+	if data.EntryIndex(s.open.Get().animations.Entries, key) >= 0 {
 		of.row = key
 	}
 	return of
 }
 
 func (s *sheetEditor) whyReadOnly() string {
-	open := s.m.sheet.Get()
+	open := s.open.Get()
 	if !open.key.IsSet() {
 		return "no sheet is selected"
 	}
@@ -486,11 +487,11 @@ func (s *sheetEditor) whyReadOnly() string {
 
 func (s *sheetEditor) add() {
 	name := api.Field{Name: api.NameField, Value: api.Value{Kind: api.KindString, String: "new"}}
-	s.insert(len(s.m.sheet.Get().animations.Entries), api.Value{Kind: api.KindStruct, Fields: []api.Field{name, whole(framesField, 1)}})
+	s.insert(len(s.open.Get().animations.Entries), api.Value{Kind: api.KindStruct, Fields: []api.Field{name, whole(framesField, 1)}})
 }
 
 func (s *sheetEditor) duplicate(key api.EntryKey) {
-	open := s.m.sheet.Get().animations
+	open := s.open.Get().animations
 	if at := data.EntryIndex(open.Entries, key); at >= 0 {
 		s.insert(at+1, api.Value{Kind: api.KindStruct, Fields: open.Entries[at].Fields})
 	}
@@ -503,7 +504,7 @@ func (s *sheetEditor) insert(at int, animation api.Value) {
 }
 
 func (s *sheetEditor) remove(key api.EntryKey) {
-	open := s.m.sheet.Get().animations
+	open := s.open.Get().animations
 	at := data.EntryIndex(open.Entries, key)
 	if at < 0 {
 		return
@@ -514,7 +515,7 @@ func (s *sheetEditor) remove(key api.EntryKey) {
 }
 
 func (s *sheetEditor) move(key api.EntryKey, by int) {
-	open := s.m.sheet.Get().animations
+	open := s.open.Get().animations
 	at := data.EntryIndex(open.Entries, key)
 	to := at + by
 	if at < 0 || to < 0 || to >= len(open.Entries) || !s.mayMove() {

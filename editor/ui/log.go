@@ -16,6 +16,17 @@ const (
 	clearLogID elementID = "log-clear"
 )
 
+// logFilter decides which lines of the log show.
+type logFilter struct {
+	onlyProblems *fluidui.Property[bool]
+	shown        fluidui.Ref[[]session.LogLine]
+}
+
+func newLogFilter(all fluidui.Ref[[]session.LogLine]) logFilter {
+	onlyProblems := fluidui.NewProperty(false)
+	return logFilter{onlyProblems: onlyProblems, shown: fluidui.Computed2(all, onlyProblems, filterLog)}
+}
+
 // showLog takes over the lines of the log.
 func (m *model) showLog(lines []session.LogLine) { m.logged.Set(lines) }
 
@@ -59,7 +70,7 @@ func (m *model) clearLog() { m.emptyLog() }
 func logControls(m *model) []fluidui.Element {
 	return []fluidui.Element{
 		fluidui.Text("Only problems").Muted().Truncate(),
-		fluidui.Switch().ID("log-problems").AccessibleName("Only problems").BindChecked(m.onlyProblems),
+		fluidui.Switch().ID("log-problems").AccessibleName("Only problems").BindChecked(m.logFilter.onlyProblems),
 		iconButton(clearLogID, lucide.Trash, "Clear the log", m.clearLog),
 	}
 }
@@ -78,7 +89,7 @@ func logList(m *model) fluidui.Element {
 			m.openNamed(line.Text)
 			return nil
 		}).ID(string(logID)).Grow(1)
-	return followEnd(list, m.shownLog, rows)
+	return followEnd(list, m.logFilter.shown, rows)
 }
 
 // followEnd gives a list the lines, in rows. If it shows the end, it keeps

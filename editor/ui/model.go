@@ -79,26 +79,21 @@ type model struct {
 	middle        *fluidui.Property[api.TableName]
 	tableInMiddle fluidui.Ref[bool]
 	sceneInMiddle fluidui.Ref[bool]
-	sheet         fluidui.Ref[openSheet]
 
 	questions questions
 	exporting exporting
 	creating  newProject
+	overlays  overlays
+	logFilter logFilter
 	browser   *fileBrowser
 	finder    *finder
 	snapping  *snapping
-
-	overlays   *fluidui.Property[settings.Overlays]
-	overlaysOn fluidui.Ref[bool] // some show
 
 	handledHeader *fluidui.Property[elementID] // the key of the header of the component that is handled
 
 	outside *fluidui.Property[bool]   // the user has left the inside of the scene
 	inside  fluidui.Ref[bool]         // the project view shows that
 	search  *fluidui.Property[string] // what the names in the entity list must have
-
-	shownLog     fluidui.Ref[[]session.LogLine]
-	onlyProblems *fluidui.Property[bool]
 
 	panel     *scenePanel
 	tree      *entityTree
@@ -123,24 +118,23 @@ type model struct {
 
 func newModel() *model {
 	m := &model{
-		workbench:    newWorkbench(newShared(), session.Place{}),
-		selected:     fluidui.NewProperty(api.NoEntity),
-		hasEntity:    fluidui.NewProperty(false),
-		brushText:    fluidui.NewProperty(""),
-		middle:       fluidui.NewProperty(api.NoTable),
-		questions:    newQuestions(),
-		exporting:    newExporting(),
-		creating:     newNewProject(),
-		outside:      fluidui.NewProperty(false),
-		search:       fluidui.NewProperty(""),
-		ownEye:       fluidui.NewProperty(true),
-		onlyProblems: fluidui.NewProperty(false),
-		panelTables:  map[api.TableName]*dataTable{},
-		overlays:     fluidui.NewProperty(settings.Overlays{}),
+		workbench:   newWorkbench(newShared(), session.Place{}),
+		selected:    fluidui.NewProperty(api.NoEntity),
+		hasEntity:   fluidui.NewProperty(false),
+		brushText:   fluidui.NewProperty(""),
+		middle:      fluidui.NewProperty(api.NoTable),
+		questions:   newQuestions(),
+		exporting:   newExporting(),
+		creating:    newNewProject(),
+		overlays:    newOverlays(),
+		outside:     fluidui.NewProperty(false),
+		search:      fluidui.NewProperty(""),
+		ownEye:      fluidui.NewProperty(true),
+		panelTables: map[api.TableName]*dataTable{},
 
 		handledHeader: fluidui.NewProperty(noElement),
 	}
-	m.overlaysOn = fluidui.Computed(m.overlays, func(o settings.Overlays) bool { return o.On && o.Any() })
+	m.logFilter = newLogFilter(m.logged)
 	m.thumbnails = newThumbnails(func() {
 		for _, w := range m.workbenches() {
 			w.wake()
@@ -162,7 +156,6 @@ func newModel() *model {
 	m.sceneInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return !t.Name.IsSet() })
 	m.inside = fluidui.Computed2(fluidui.Computed2(m.sceneInMiddle, m.outside, func(scene, outside bool) bool { return scene && !outside }), m.hasScene, func(in, open bool) bool { return in && open })
 	m.inside.Watch(func(bool) { m.clearSearch() }) // it was about the other list
-	m.sheet = fluidui.Computed2(m.data.opened, m.data.entry, sheetIn)
 	m.sheets = newSheetEditor(m)
 	m.elsewhere = func(table api.TableName, field api.FieldName) bool {
 		return table == api.SheetTable && field == animationsField
@@ -178,7 +171,6 @@ func newModel() *model {
 	m.has3D = fluidui.Computed(m.entities, in3D)
 	both := func(a, b bool) bool { return a && b }
 	m.ownView3D = fluidui.Computed2(fluidui.Computed2(m.has3D, m.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
-	m.shownLog = fluidui.Computed2(m.logged, m.onlyProblems, filterLog)
 	m.register()
 	return m
 }
