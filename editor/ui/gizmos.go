@@ -107,10 +107,11 @@ type gripDrag struct {
 	click    func() // what else a click on it does, or nil
 }
 
-// gizmos returns what can be changed in the scene: that of the component that is handled. The
+// entityGizmos returns what can be changed in the scene: that of the component that is handled. The
 // others show theirs faintly. While the game plays, the transform and what is of the engine have
 // none, because scripts decide that. In the 3D world, only what is measured there has some.
-func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
+func (p *scenePanel) entityGizmos(at *protocol.Placement) (all []gizmo) {
+	m := p.m
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.state == nil || m.readOnly || at == nil || at.Entity != m.state.ID || !m.running.Get() {
@@ -133,7 +134,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	if at.Outline != nil && (!at.Outline.Seen || in3D && (playing || at.Outline.Frame == nil)) {
 		return nil
 	}
-	handled := m.handled.in(m.state).component
+	handled := p.handled.in(m.state).component
 	fixed := at.Placed || len(at.Areas) == 0
 	for i, c := range m.state.Components {
 		shapes := m.components.Fields(c.Type)
@@ -173,14 +174,14 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 			field api.FieldName
 		}{{gizmoMove3D, api.PositionField}, {gizmoTurn3D, api.RotationField}, {gizmoStretch3D, api.ScaleField}} {
 			g := gizmoOf(transform3D, of.field, of.kind, data.ValueIn(m.state.Components[transform3D].Fields, of.field))
-			g.step = m.panel.snapping.of(at)
+			g.step = p.snapping.of(at)
 			all = append(all, g)
 		}
 		return all
 	}
 	if at.Outline != nil && !at.Placed {
 		g := gizmoOf(scene.TransformIndex, api.PositionField, gizmoMove, valueOf(m.state.Transform.Position))
-		g.step = m.panel.snapping.of(at)
+		g.step = p.snapping.of(at)
 		all = append(all, g)
 	}
 	if !fixed {

@@ -84,8 +84,6 @@ type model struct {
 	browser   *fileBrowser
 	finder    *finder
 
-	handledHeader *fluidui.Property[elementID] // the key of the header of the component that is handled
-
 	outside *fluidui.Property[bool]   // the user has left the inside of the scene
 	inside  fluidui.Ref[bool]         // the project view shows that
 	search  *fluidui.Property[string] // what the names in the entity list must have
@@ -103,7 +101,6 @@ type model struct {
 
 	// The mu of the workbench guards these.
 	state    *protocol.EntityState // what the rows show while no table is open
-	handled  handled               // the component of that with the gizmos
 	name     string                // of that entity
 	readOnly bool                  // it is not in the scene being edited
 	link     *session.Link         // nil if it does not come from a placed template
@@ -125,8 +122,6 @@ func newModel() *model {
 		outside:     fluidui.NewProperty(false),
 		search:      fluidui.NewProperty(""),
 		panelTables: map[api.TableName]*dataTable{},
-
-		handledHeader: fluidui.NewProperty(noElement),
 	}
 	m.logFilter = newLogFilter(m.logged)
 	m.thumbnails = newThumbnails(func() {

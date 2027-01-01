@@ -34,6 +34,12 @@ type scenePanel struct {
 	ownView3D fluidui.Ref[bool]       // that is so now: never while the game plays
 	lentFocus bool                    // the panel has the focus of the list while F is held
 
+	handledHeader *fluidui.Property[elementID] // the key of the header of the component that is handled
+
+	// The mu of the workbench guards this, not that of the pictures: it belongs to the state of
+	// the selected entity there.
+	handled handled // the component of that with the gizmos
+
 	askedFor protocol.Show
 	views    map[paths.InGame]*sceneView // what the user looks at in each scene
 	asked    *controls                   // who was asked for pictures of that size
@@ -66,11 +72,12 @@ func newScenePanel(m *model) *scenePanel {
 	p := &scenePanel{
 		m: m, views: map[paths.InGame]*sceneView{},
 		snapping: newSnapping(), ownEye: fluidui.NewProperty(true), has3D: fluidui.Computed(m.entities, in3D),
+		handledHeader: fluidui.NewProperty(noElement),
 	}
 	both := func(a, b bool) bool { return a && b }
 	p.ownView3D = fluidui.Computed2(fluidui.Computed2(p.has3D, p.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
 	p.looking = looking{
-		m: m.workbench, gizmos: m.gizmos,
+		m: m.workbench, gizmos: p.entityGizmos,
 		here: p.view, free: func() bool { return p.ownView3D.Get() }, click: p.clicked,
 	}
 	p.tools, p.surface = p.toolsNow, p.surfaceOf
@@ -498,7 +505,7 @@ func (p *scenePanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 		}
 		b, _ := p.m.brushed()
 		p.m.takeBrush(nil)
-		return b != nil || p.m.leaveSections() || p.closeDrawing() || p.m.handleTransform()
+		return b != nil || p.m.leaveSections() || p.closeDrawing() || p.handleTransform()
 	}
 	if p.deleteMarks(key, modifiers) || p.controls.key(key, modifiers) || p.nudge3D(key, modifiers) {
 		return true

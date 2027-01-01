@@ -26,7 +26,7 @@ func (m *model) showState(v session.View) {
 		}
 	}
 	m.hasEntity.Set(v.Selected != nil && !m.readOnly)
-	m.followHandled()
+	m.panel.followHandled()
 }
 
 // entityForm is the form of the selected entity. Use it with the model's mu held.
@@ -217,5 +217,5 @@ func componentHeader(m *model, r row) fluidui.Element {
 	if !r.entity.IsSet() {
 		return header
 	}
-	return tinted(header, m.handledHeader, r.key)
+	return tinted(header, m.panel.handledHeader, r.key)
 }

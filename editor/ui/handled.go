@@ -46,17 +46,18 @@ func (h handled) in(state *protocol.EntityState) handled {
 	return handled{entity: state.ID, component: scene.TransformIndex}
 }
 
-// followHandled finds the component again in a new state. Call it with mu held.
-func (m *model) followHandled() {
-	if m.state == nil {
+// followHandled finds the component again in a new state. Call it with the workbench's mu held.
+func (p *scenePanel) followHandled() {
+	state := p.m.state
+	if state == nil {
 		return // it can come back, as after a change to the scripts
 	}
-	m.handled = m.handled.in(m.state)
-	header := m.handled.component
-	if at := transform3DOf(m.state); at >= 0 && header == scene.TransformIndex {
+	p.handled = p.handled.in(state)
+	header := p.handled.component
+	if at := transform3DOf(state); at >= 0 && header == scene.TransformIndex {
 		header = at
 	}
-	m.handledHeader.Set(headerKey(m.state.ID, header))
+	p.handledHeader.Set(headerKey(state.ID, header))
 }
 
 // headerKey is the key of the row that a component begins with, and what those of its fields
@@ -67,38 +68,39 @@ func headerKey(entity api.EntityID, component int) elementID {
 
 // handle gives the gizmos to a component of the selected entity. It returns false if that had
 // them already.
-func (m *model) handle(component int) bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.state == nil || component >= len(m.state.Components) {
+func (p *scenePanel) handle(component int) bool {
+	p.m.mu.Lock()
+	defer p.m.mu.Unlock()
+	state := p.m.state
+	if state == nil || component >= len(state.Components) {
 		return false
 	}
-	now := handled{entity: m.state.ID, component: scene.TransformIndex}
-	if component != scene.TransformIndex && component != transform3DOf(m.state) {
+	now := handled{entity: state.ID, component: scene.TransformIndex}
+	if component != scene.TransformIndex && component != transform3DOf(state) {
 		now.component = component
-		now.kind = componentKindOf(m.state.Components[component])
+		now.kind = componentKindOf(state.Components[component])
 	}
-	if now == m.handled {
+	if now == p.handled {
 		return false
 	}
-	m.handled = now
-	m.followHandled()
-	m.panel.stale = true
+	p.handled = now
+	p.followHandled()
+	p.stale = true
 	return true
 }
 
 // handleTransform gives the gizmos back to the transform. It returns false if that has them.
-func (m *model) handleTransform() bool { return m.handle(scene.TransformIndex) }
+func (p *scenePanel) handleTransform() bool { return p.handle(scene.TransformIndex) }
 
 // handleFocused gives the gizmos to the component with the field that the user has gone to.
-func (m *model) handleFocused(id elementID) {
+func (p *scenePanel) handleFocused(id elementID) {
 	header := row{}
-	for _, r := range m.rows.Get() {
+	for _, r := range p.m.rows.Get() {
 		switch {
 		case r.kind == headerRow:
 			header = r
 		case header.entity.IsSet() && (id == r.key || id.isIn(r.key+"/")):
-			m.handle(header.component)
+			p.handle(header.component)
 			return
 		}
 	}
