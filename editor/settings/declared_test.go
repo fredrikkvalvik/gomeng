@@ -18,7 +18,7 @@ var (
 	way    = New("words.way", HSLA, "How to write", AnyFile, OneOf(RGBA, HSLA))
 	marks  = NewFamily[bool]("marks.chosen.*", "If a mark is chosen", LocalOnly)
 
-	all = slices.Concat(OldFirst, List{on, step, step3D, way, marks}, OldLast)
+	all = slices.Concat(OldFirst, List{on, step, step3D, way, marks}, OldMiddle, OldLast)
 )
 
 // settingsWith writes the three files, and returns the settings of a game with them.

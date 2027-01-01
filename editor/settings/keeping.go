@@ -96,7 +96,8 @@ func (s Settings) namesOf(family setting) (names []string) {
 // oldNames are what settings were called before, and what they are called now. Files can have
 // both, and a file gets the new ones when the editor writes it.
 var oldNames = map[Name]Name{
-	"snapping.step-3d": "snapping.step_3d",
+	"snapping.step-3d":       "snapping.step_3d",
+	"overlays.hide-pictures": "overlays.hide_pictures",
 }
 
 // rename gives the settings of a file the names that they have now. One that has its new name

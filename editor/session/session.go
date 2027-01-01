@@ -67,9 +67,9 @@ type View struct {
 	// as there was none.
 	Components *scene.Catalogue
 	Told       bool
-	Comments   project.Comments  // what the code says about all these and their fields, a moment later
-	Overlays   settings.Overlays // that the user has chosen
-	Unsaved    bool              // the scene or some data differs from its file
+	Comments   project.Comments // what the code says about all these and their fields, a moment later
+	Overlays   Overlays         // that the user has chosen
+	Unsaved    bool             // the scene or some data differs from its file
 	// UnsavedScenes are the scenes and templates among them.
 	UnsavedScenes []paths.InGame
 	CanUndo       bool
@@ -149,7 +149,7 @@ type Session struct {
 	lastID      int
 	show        protocol.Show // the pictures that the window wants
 	standsStill bool          // what the windows show
-	overlays    settings.Overlays
+	overlays    Overlays
 	thumbnail   protocol.DrawThumbnail // has a File until the game has drawn it
 	pick        question[*protocol.Placement]
 	measure     question[scene.Extent]
@@ -187,7 +187,7 @@ func Start(from Launcher, dir paths.OnDisk, out Output) *Session {
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1), typesCame: make(chan struct{}, 1), components: scene.EngineTypes(),
 	}
 	s.Workbench = &Workbench{s: s, out: out}
-	s.overlays = s.settings.Overlays()
+	s.overlays = overlaysIn(s.settings)
 	go func() {
 		defer close(s.done)
 		defer from.Clean()

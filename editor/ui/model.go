@@ -4,7 +4,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
@@ -21,7 +20,7 @@ type controls interface {
 	SetPlaying(playing bool)
 	ShowPictures(show protocol.Show)
 	StandStill(on bool)
-	ShowOverlays(overlays settings.Overlays)
+	ShowOverlays(overlays session.Overlays)
 	ShowPreview(show protocol.ShowPreview)
 	DrawThumbnail(file paths.InGame, side int)
 	Pick(at api.Vec2, picked func(*protocol.Placement))

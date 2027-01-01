@@ -8,7 +8,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/editor/settings"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
@@ -20,13 +19,13 @@ const (
 
 // overlays are which of them the game draws.
 type overlays struct {
-	now  *fluidui.Property[settings.Overlays]
+	now  *fluidui.Property[session.Overlays]
 	some fluidui.Ref[bool] // at least one shows
 }
 
 func newOverlays() overlays {
-	now := fluidui.NewProperty(settings.Overlays{})
-	return overlays{now: now, some: fluidui.Computed(now, func(o settings.Overlays) bool { return o.On && o.Any() })}
+	now := fluidui.NewProperty(session.Overlays{})
+	return overlays{now: now, some: fluidui.Computed(now, func(o session.Overlays) bool { return o.On && o.Any() })}
 }
 
 var errNoOverlay = errors.New("choose an overlay in the menu View > Overlays first")
@@ -34,7 +33,7 @@ var errNoOverlay = errors.New("choose an overlay in the menu View > Overlays fir
 // overlayCommands are for what the game draws over its pictures that players do not see: for all
 // together, and for each kind that the game has.
 func (m *model) overlayCommands(types []api.OverlayType) []command {
-	change := func(change func(settings.Overlays) settings.Overlays) func(thing) {
+	change := func(change func(session.Overlays) session.Overlays) func(thing) {
 		return just(func() { m.session().ShowOverlays(change(m.overlays.now.Get())) })
 	}
 	all := []command{{
@@ -46,19 +45,19 @@ func (m *model) overlayCommands(types []api.OverlayType) []command {
 			}
 			return nil
 		},
-		do: change(func(o settings.Overlays) settings.Overlays { o.On = !o.On; return o }),
+		do: change(func(o session.Overlays) session.Overlays { o.On = !o.On; return o }),
 	}}
 	for i, t := range types {
 		all = append(all, command{
 			id: overlayCommands + commandID(t.Name), label: t.Name, apart: i == 0,
 			is: func() bool { return m.overlays.now.Get().Chosen[t.Name] },
-			do: change(func(o settings.Overlays) settings.Overlays { return o.With(t.Name, !o.Chosen[t.Name]) }),
+			do: change(func(o session.Overlays) session.Overlays { return o.With(t.Name, !o.Chosen[t.Name]) }),
 		})
 	}
 	return append(all, command{
 		id: hidePicturesCommand, label: "Hide Pictures", apart: true,
 		is: func() bool { return m.overlays.now.Get().HidePictures },
-		do: change(func(o settings.Overlays) settings.Overlays {
+		do: change(func(o session.Overlays) session.Overlays {
 			o.HidePictures = !o.HidePictures
 			o.On = o.On || o.HidePictures
 			return o
@@ -93,13 +92,13 @@ func (m *model) overlaysFor(component api.ComponentName, script api.ScriptName) 
 // overlaySwitch is the main one, next to the buttons that play the game.
 func overlaySwitch(m *model) fluidui.Element {
 	return toggleButton(overlaySwitchID, overlayIcon, "Overlays", m.overlays.some, func() { m.act(showOverlaysCommand, thing{}) }).
-		BindEnabled(fluidui.Computed(m.overlays.now, settings.Overlays.Any))
+		BindEnabled(fluidui.Computed(m.overlays.now, session.Overlays.Any))
 }
 
 // overlayButtons are in the header of a component, for its overlays.
 func overlayButtons(m *model, r row) (buttons []fluidui.Element) {
 	for _, name := range r.overlays {
-		chosen := fluidui.Computed(m.overlays.now, func(o settings.Overlays) bool { return o.Chosen[name] })
+		chosen := fluidui.Computed(m.overlays.now, func(o session.Overlays) bool { return o.Chosen[name] })
 		buttons = append(buttons, toggleButton(r.key+"/overlay/"+elementID(name), overlayIcon, "Show "+name, chosen, func() { m.act(overlayCommands+commandID(name), thing{}) }).
 			WithTabStop(func() bool { return false }))
 	}

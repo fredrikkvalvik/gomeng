@@ -47,3 +47,13 @@ Each is a commit, and what the user has chosen stays.
 6. The old code goes, and the guide and the architecture follow.
 
 If it does not get simpler after step 2, the work stops.
+
+## Outcome
+
+**Steps 1 and 2, 2027-01-01.** Snapping and the overlays declare their settings. What the two need for that went from about 115 lines to about 80, and is in one file each. The shared code is 400 lines, more than the sketch had, for the rules, the options and the old names. So `editor/settings` has 1,330 lines now, before 1,010, and some 250 of them go with the old code.
+
+- Old names are in one table, `oldNames`, and a file is read as if it had the new ones. When the editor writes a file, all settings in it get their new names, not only the one that has changed.
+- A step of snapping below 0.01 or above 1024 does not count any more, and cannot be typed in.
+- What nobody knows inside of `[snapping]` and `[overlays]` stays when the editor writes the file. Before, it was lost.
+- `Keep` writes only the local file, and refuses a setting that may not be there. Steps 3 and 5 need the other two files.
+- The test that finds forgotten declarations reads the code, so each name must be written out in its declaration.

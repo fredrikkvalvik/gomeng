@@ -66,7 +66,6 @@ const (
 	colorsSetting    = "colors"
 	scenesSetting    = "scenes"
 	templatesSetting = "templates"
-	overlaysSetting  = "overlays"
 	openSetting      = "open"
 )
 
@@ -78,14 +77,14 @@ var StartLayout = Layout{
 	Preview: 30,
 }
 
-// The settings that no feature declares yet, before and after those of snapping. They go away
-// with plan 070.
+// The settings that no feature declares yet, in the parts that AllSettings of the window has others
+// between. They go away with plan 070.
 var (
-	OldFirst, OldLast = declare()
-	declared          = slices.Concat(OldFirst, OldLast).settings()
+	OldFirst, OldMiddle, OldLast = declare()
+	declared                     = slices.Concat(OldFirst, OldMiddle, OldLast).settings()
 )
 
-func declare() (first, last List) {
+func declare() (first, middle, last List) {
 	to := &first
 	add := func(name string, start any, about string, in Files) {
 		*to = append(*to, setting{name, start, about, in, strings.Split(name, "."), ruleFor(start)})
@@ -106,15 +105,13 @@ func declare() (first, last List) {
 	}
 	layout(layoutSetting, "", StartLayout)
 	layout(layoutOfSetting+anyName, " of a workbench", Layout{})
-	to = &last
+	to = &middle
 	add(colorsSetting+".numbers", string(RGBA), fmt.Sprintf("How a color is written in numbers: %s or %s", RGBA, HSLA), AnyFile)
 	add(scenesSetting+"."+anyName, "", "What a scene is listed under", ProjectOnly)
 	add(templatesSetting+"."+anyName, "", "What a template is listed under", ProjectOnly)
-	add(overlaysSetting+".on", false, "If the chosen overlays show over the game", LocalOnly)
-	add(overlaysSetting+".hide-pictures", false, "If nothing but those shows then", LocalOnly)
-	add(overlaysSetting+".chosen."+anyName, false, "If an overlay is chosen", LocalOnly)
+	to = &last
 	add(openSetting, "", "The scene that was open last", LocalOnly)
-	return first, last
+	return first, middle, last
 }
 
 // isFamily says if there is one of these for each name.

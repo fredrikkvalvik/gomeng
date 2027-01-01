@@ -28,8 +28,13 @@ func TestTheUsersOwnSettingsCountInEveryGame(t *testing.T) {
 func TestSettingsWithTheirOldNamesCount(t *testing.T) {
 	dir := paths.OnDisk(t.TempDir())
 	require.NoError(t, os.Mkdir(string(dir.Join(".gomeng")), 0o755))
-	require.NoError(t, os.WriteFile(string(dir.Join(".gomeng/editor.local.toml")), []byte("[snapping]\nstep-3d = 2\n"), 0o644))
+	require.NoError(t, os.WriteFile(string(dir.Join(".gomeng/editor.local.toml")), []byte("[snapping]\nstep-3d = 2\n[overlays]\nhide-pictures = true\n"), 0o644))
 	s := settings.Of(paths.Nowhere, dir)
 	assert.Empty(t, s.Problems(AllSettings))
-	assert.Equal(t, 2., snapStep3D.Get(s))
+	values := map[string]string{}
+	for _, shown := range s.All(AllSettings) {
+		values[shown.Name] = shown.Value
+	}
+	assert.Equal(t, "2", values["snapping.step_3d"])
+	assert.Equal(t, "true", values["overlays.hide_pictures"])
 }

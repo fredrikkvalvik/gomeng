@@ -3,6 +3,7 @@ package ui
 import (
 	"slices"
 
+	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/editor/settings"
 )
 
@@ -10,5 +11,7 @@ import (
 var AllSettings = slices.Concat(
 	settings.OldFirst,
 	settings.List{snapOn, snapStep, snapStep3D},
+	settings.OldMiddle,
+	session.Settings,
 	settings.OldLast,
 )

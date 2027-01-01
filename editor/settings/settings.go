@@ -4,7 +4,6 @@ package settings
 
 import (
 	"log/slog"
-	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -177,22 +176,6 @@ func (s Settings) colorsUpTo(last place) (colors Colors) {
 	fill(&colors, s.table(colorsSetting, last))
 	colors.Numbers = NewColorWay(string(colors.Numbers)) // the file can have any text
 	return colors
-}
-
-// Overlays returns which overlays the user has chosen.
-func (s Settings) Overlays() (chosen Overlays) {
-	settingsFiles.Lock()
-	defer settingsFiles.Unlock()
-	fill(&chosen, s.table(overlaysSetting, yoursInGame))
-	maps.DeleteFunc(chosen.Chosen, func(_ string, on bool) bool { return !on })
-	return chosen
-}
-
-// KeepOverlays remembers what the user has chosen.
-func (s Settings) KeepOverlays(chosen Overlays) {
-	settingsFiles.Lock()
-	defer settingsFiles.Unlock()
-	s.keep(overlaysSetting, differing(asMap(chosen), asMap(Overlays{})))
 }
 
 // LastScene returns the scene or template that was open last, or nothing. The setting has a
