@@ -147,10 +147,10 @@ func (p *scenePanel) element() fluidui.Element {
 	return column
 }
 
-// clear is for another project.
-func (p *scenePanel) clear() {
-	p.pictures.clear()
+func (p *scenePanel) projectOpened(ProjectOpened) error {
+	p.clear()
 	p.hasPicture.Set(false)
+	return nil
 }
 
 func (p *scenePanel) changed() bool {

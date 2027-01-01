@@ -56,6 +56,11 @@ func searchField(m *model) fluidui.Element {
 	).Gap(space).Padding(0, space, space, space).Align(fluidui.AlignCenter).NoShrink()
 }
 
+func (t *entityTree) projectOpened(ProjectOpened) error {
+	t.model.clearSearch()
+	return nil
+}
+
 func (m *model) clearSearch() {
 	if ui := m.ui.Load(); ui != nil && focusedIn(ui) == searchID {
 		ui.Blur() // a text that has the focus only changes by typing

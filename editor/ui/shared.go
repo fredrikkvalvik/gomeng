@@ -30,6 +30,7 @@ type shared struct {
 	emptyLog       func()
 	settingsOf     func(dir paths.OnDisk) settings.Settings
 	note           func(text string) // puts a line in the log
+	fault          func(text string) // the same for what is wrong in the editor itself
 	cache          session.Cache
 	playSound      func(file paths.OnDisk) error // see Outside
 

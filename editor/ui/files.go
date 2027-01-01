@@ -252,7 +252,7 @@ func (b *fileBrowser) card(c fileCard) fluidui.Element {
 	case c.folder.IsSet():
 		picture = fluidui.NewIcon(lucide.Folder, fluidui.IconOptions{Color: fileInk}).Size(cardPicture/2, cardPicture/2)
 	case c.asset.kind.What == api.RefSound:
-		picture = iconButton(b.cardID(c)+"/play", lucide.Play, "Play or stop "+c.name(), func() { b.m.listen(c.asset) })
+		picture = iconButton(b.cardID(c)+"/play", lucide.Play, "Play or stop "+c.name(), func() { b.m.playOrStop(c.asset) })
 	default:
 		picture = fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) {
 			if !b.paint(r, bounds, c.asset) {
@@ -371,7 +371,7 @@ func (m *model) cardThing(a asset) thing {
 func (m *model) openCard(a asset) {
 	switch {
 	case a.kind.What == api.RefSound:
-		m.listen(a)
+		m.playOrStop(a)
 	case a.kind == sheetKind:
 		m.follow(session.Place{DataID: a.kind.Entry(a.name)})
 	case a.kind == templateKind:
@@ -379,7 +379,7 @@ func (m *model) openCard(a asset) {
 	}
 }
 
-// listen plays a sound, or stops it if it plays.
-func (m *workbench) listen(sound asset) {
+// playOrStop plays a sound, or stops it if it plays.
+func (m *workbench) playOrStop(sound asset) {
 	m.report(m.playSound(filekind.Path(sound.kind.What, sound.name).OnDisk(m.dir.Get())))
 }

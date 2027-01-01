@@ -62,6 +62,13 @@ func (l *Log) Note(text string) { l.add(LogLine{Time: time.Now(), Level: slog.Le
 // warn is Note for something that does not work.
 func (l *Log) warn(text string) { l.add(LogLine{Time: time.Now(), Level: slog.LevelWarn, Text: text}) }
 
+// Fault adds a line about something that is wrong in the editor itself, and passes it on to the
+// terminal.
+func (l *Log) Fault(text string) {
+	l.add(LogLine{Time: time.Now(), Level: slog.LevelError, Text: text})
+	slog.Error(text)
+}
+
 // add puts a line at the end, or several if its text has more than one.
 func (l *Log) add(line LogLine) {
 	l.mu.Lock()

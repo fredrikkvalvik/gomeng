@@ -105,22 +105,17 @@ func (m *model) switchTo(dir paths.OnDisk) {
 	}
 	m.closeWindows() // they are about the old one
 	m.connect(opened)
-	m.panel.clear()
-	m.shownEntry.clear()
-	m.selected.Set(api.NoEntity)
-	m.clearSearch()
-	m.closeTable()
-	m.trail.clear()
-	m.outside.Set(false)
 	m.recent.Set(m.recentProjects())
+	happened := ProjectOpened{Settings: m.settingsOf(dir)}
+	m.onThread(func() { m.send(happened) })
 }
 
-// loadSettings takes over those of the game in a directory.
-func (m *model) loadSettings(dir paths.OnDisk) {
-	settings := m.settingsOf(dir)
-	m.panel.snapping.load(settings)
-	m.colorWay.load(settings)
-	m.panels.follow(settings, "")
+// projectOpened shows the scene of the new project, with nothing selected.
+func (m *model) projectOpened(ProjectOpened) error {
+	m.selected.Set(api.NoEntity)
+	m.closeTable()
+	m.outside.Set(false)
+	return nil
 }
 
 // startPage is what there is to see while no project is open.

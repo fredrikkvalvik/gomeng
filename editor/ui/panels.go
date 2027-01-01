@@ -77,6 +77,12 @@ func newPanels(m *workbench) *panels {
 	return p
 }
 
+// projectOpened is for the main window. Others open later, and follow by themselves.
+func (p *panels) projectOpened(e ProjectOpened) error {
+	p.follow(e.Settings, "")
+	return nil
+}
+
 // follow shows the layout that a game has for a workbench, or for the main window without one,
 // and keeps it up to date.
 func (p *panels) follow(game settings.Settings, workbench string) {

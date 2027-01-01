@@ -62,6 +62,11 @@ func newPreviewPanel(m *workbench) *previewPanel {
 	return p
 }
 
+func (p *previewPanel) projectOpened(ProjectOpened) error {
+	p.clear()
+	return nil
+}
+
 // previewed returns the place of an entry that the game can show by itself, or none.
 func previewed(t session.Table, key api.EntryKey) session.Place {
 	if !t.Preview || data.EntryIndex(t.Entries, key) < 0 {

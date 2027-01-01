@@ -44,6 +44,7 @@ type workbench struct {
 	surface    surface
 	panels     *panels
 	commands   commands
+	listeners  []listener          // see listen
 	thingMenus []thingMenu         // of the menu bar
 	refused    []string            // what the log says about shortcuts of the game's own workbench
 	dialogs    []fluidui.Ref[bool] // which of them are open

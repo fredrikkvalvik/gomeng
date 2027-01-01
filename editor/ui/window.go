@@ -68,9 +68,8 @@ func NewWindow(out Outside) *Window {
 	log := session.NewLog(m.showLog)
 	projects := session.NewWorkspace(out.Folders, out.Games, AllSettings, session.Output{Log: log, Changed: m.show, Pictured: m.panel.pictured, PreviewPictured: m.shownEntry.takePreview, ThumbnailDrawn: m.thumbnails.take})
 	m.quit, m.pickFolder, m.pickPlace, m.showFolder, m.playSound, m.openWindow = out.Quit, out.PickFolder, out.PickPlace, out.ShowFolder, out.PlaySound, out.OpenWindow
-	m.emptyLog, m.note, m.cache = log.Clear, log.Note, out.Cache
+	m.emptyLog, m.note, m.fault, m.cache = log.Clear, log.Note, log.Fault, out.Cache
 	m.settingsOf = projects.SettingsOf
-	m.dir.Watch(m.loadSettings)
 	m.recentProjects = projects.Recent
 	m.newGamesIn = projects.NewGamesIn
 	m.makeGame = func(parent paths.OnDisk, name string) (dir paths.OnDisk, note string, err error) {

@@ -13,7 +13,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
-	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
@@ -124,9 +123,13 @@ func newSheetEditor(m *model) *sheetEditor {
 	}
 	s.about = s.row
 	s.views, s.controls = map[api.EntryKey]*flatView{}, newViewControls(m.workbench, sheetID, s)
-	m.dir.Watch(func(paths.OnDisk) { s.views = map[api.EntryKey]*flatView{} })
 	m.data.entry.Watch(func(api.EntryKey) { s.entry.Set(placeKey(0)) })
 	return s
+}
+
+func (s *sheetEditor) projectOpened(ProjectOpened) error {
+	clear(s.views)
+	return nil
 }
 
 func (s *sheetEditor) element() fluidui.Element {

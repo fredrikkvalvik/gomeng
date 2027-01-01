@@ -49,18 +49,20 @@ func (m *workbench) openCode(find func() (session.CodeLine, error)) {
 }
 
 // runEditor does not wait for the editor. failed gets what is wrong, or nil at first.
-func (m *shared) runEditor(command string, find func() (session.CodeLine, error), failed func(error)) {
+func (m *workbench) runEditor(command string, find func() (session.CodeLine, error), failed func(error)) {
 	failed(nil)
-	s := m.session()
-	go func() {
+	s := m.shared.session()
+	m.inBackground(func() error {
 		at, err := find()
-		if err == nil {
-			err = s.OpenCode(command, at)
+		if err != nil {
+			return err
 		}
+		return s.OpenCode(command, at)
+	}, func(err error) {
 		if err != nil {
 			failed(err)
 		}
-	}()
+	})
 }
 
 func (m *model) showSettings() { m.askForEditor(nil) }

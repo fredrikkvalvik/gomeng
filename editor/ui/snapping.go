@@ -61,6 +61,11 @@ func (s *typedStep) typed() {
 	s.set(size)
 }
 
+func (s *snapping) projectOpened(e ProjectOpened) error {
+	s.load(e.Settings)
+	return nil
+}
+
 // load takes over what the user has chosen for a game before. Without a choice, the step in 2D
 // is the unit of the game, see measure, or if it counts in pixels, the start value.
 func (s *snapping) load(from settings.Settings) {

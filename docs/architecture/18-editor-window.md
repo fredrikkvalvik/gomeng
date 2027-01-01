@@ -12,6 +12,14 @@
 - `questions.go` has the dialogs that the user must answer before something goes on. `ask` opens one and keeps what comes after the answer. `afterSaving` does something that would lose unsaved edits, such as opening another project, after asking about them. `mayLeave` does the same for closing the main window, and closes the others with it.
 - `shared.session()` is the open project's session, or `noProject`, which does nothing. `switchTo` replaces it. `workbench.session()` has only what every window may do, the interface `work`; `model.session()` has all of it.
 
+## Events
+
+- An event in `events.go` says what has happened in a window, and never what to do. `ProjectOpened` is the only one so far. What is a certain way is a property instead, and what somebody wants is a command.
+- `workbench.listen` takes a function and lets it hear of the type of event that it has as its parameter, or of all events that have an interface. Each part of the window has its `projectOpened` in its own file, and `model.register` adds them. `workbench.send` calls them one after another on the thread of the window. Whoever sends first makes sure that what the event says is true: `switchTo` has closed the other windows by then, and `shared.session()` is the new one.
+- A listener that returns an error or panics does not keep the others from hearing of it. `Log.Fault` shows what was wrong, with a line for each error of `errors.Join`. That a listener took more than 16 ms only goes to the terminal, so no test can fail because of it.
+- `workbench.inBackground` does slow work in a goroutine, and then something with the result on the thread of the window, unless that has closed or another project has opened. `runEditor` uses it. What must happen in any case, such as the end of an export, has a goroutine of its own.
+- `TestEveryEventHasAListener` reads the code to find events that nobody listens to.
+
 ## Elements, panels and frames
 
 - Every element that code finds again has an `elementID`, from `elements.go`. It is a constant next to the code that makes the element, or that of a row or another element with a part added. A gizmo has that of the row of its field. FluidUI takes text, so an ID becomes `string(id)` where it goes there. The nodes of a tree have IDs of their own, such as the ID of an entity, and are text.

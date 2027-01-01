@@ -27,7 +27,7 @@ const (
 func (w *entryWorkbench) registerOwn(m *model, name string) {
 	files := newFileBrowser(w.workbench, filesID, w.assets, func(a asset) {
 		if a.kind.What == api.RefSound {
-			w.listen(a)
+			w.playOrStop(a)
 			return
 		}
 		m.toFront()

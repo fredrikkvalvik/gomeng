@@ -509,10 +509,11 @@ func (c *chosenColorWay) asText() fluidui.Ref[string] {
 	return fluidui.Mapped(c.now, func(way colorWay) string { return string(way) }, func(text string) colorWay { return colorWay(text) })
 }
 
-// load takes over what the user has chosen for a game before.
-func (c *chosenColorWay) load(from settings.Settings) {
-	c.settings = from
-	c.now.Set(colorWaySetting.Get(from))
+// projectOpened takes over what the user has chosen for the game before.
+func (c *chosenColorWay) projectOpened(e ProjectOpened) error {
+	c.settings = e.Settings
+	c.now.Set(colorWaySetting.Get(e.Settings))
+	return nil
 }
 
 func (c *chosenColorWay) choose(way colorWay) {

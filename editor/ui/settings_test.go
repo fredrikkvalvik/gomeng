@@ -16,11 +16,11 @@ func TestTheUsersOwnSettingsCountInEveryGame(t *testing.T) {
 	folders := settings.Folders{Settings: temp(), State: temp()}
 	m := NewWindow(Outside{Folders: folders}).m
 	assert.Equal(t, startLayout, m.panels.kept.first, "gomeng config shows these")
-	m.loadSettings(temp())
+	m.send(ProjectOpened{Settings: m.settingsOf(temp())})
 	assert.Equal(t, startLayout, m.panels.layout.Get())
 
 	require.NoError(t, os.WriteFile(string(folders.ConfigFile()), []byte("[panels.left]\nsize = 25\n[snapping]\nstep = 8\n"), 0o644))
-	m.loadSettings(temp())
+	m.send(ProjectOpened{Settings: m.settingsOf(temp())})
 	assert.Equal(t, 25., m.panels.layout.Get().left.size)
 	assert.Equal(t, 8., m.panel.snapping.step.size.Get())
 }

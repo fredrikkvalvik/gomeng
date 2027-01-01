@@ -36,10 +36,11 @@ func (t *trail) update() {
 	t.canGoForward.Set(len(t.future) > 0)
 }
 
-func (t *trail) clear() {
+func (t *trail) projectOpened(ProjectOpened) error {
 	t.past, t.future = nil, nil
 	clear(t.chosen)
 	t.update()
+	return nil
 }
 
 // documentOf returns the scene, template or table that a place is in.

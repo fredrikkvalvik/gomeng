@@ -77,6 +77,17 @@ func (m *model) register() {
 	m.focusedThing, m.selectedThing = m.thingWithFocus, m.lookedAt
 	m.performOver = func(is func(command) bool) bool { return m.finder.open.Get() && m.finder.perform(is) }
 
+	// Another project. Each of these is about its own things only, so their order does not matter.
+	m.listen(m.projectOpened)
+	m.listen(m.panel.projectOpened)
+	m.listen(m.panel.snapping.projectOpened)
+	m.listen(m.shownEntry.projectOpened)
+	m.listen(m.tree.projectOpened)
+	m.listen(m.trail.projectOpened)
+	m.listen(m.sheets.projectOpened)
+	m.listen(m.panels.projectOpened)
+	m.listen(m.colorWay.projectOpened)
+
 	m.dialogs = append(m.dialogs, m.questions.open()...)
 	m.dialogs = append(m.dialogs, m.exporting.open, m.creating.open, m.code.open, m.finder.open, m.adding.open)
 	m.keyDown, m.keyUp = m.keyInScene, m.panel.takeBackFocus
