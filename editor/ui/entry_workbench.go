@@ -94,14 +94,14 @@ func (w *entryWorkbench) register(m *model) {
 		w.panels.kept.first = w.panels.layout.Get()
 	}
 	if own != nil || hasPreview {
-		w.addCommands(panelMenu, panelCommands(w.workbench)...)
+		w.addCommands(panelSection, panelCommands(w.workbench)...)
 	}
-	w.addCommands(fileMenu,
+	w.addCommands(saveSection,
 		command{id: saveCommand, label: "Save", keys: mainKey(fluidui.KeyS), do: just(func() { m.save() })},
 		command{id: closeCommand, label: "Close Window", keys: mainKey("w"), do: just(func() { w.leave(m) })},
 	)
-	w.addCommands(editMenu, editCommands(w.workbench)...)
-	w.addCommands(viewMenu, viewCommands(w.workbench)...)
+	w.addCommands(undoSection, editCommands(w.workbench)...)
+	w.addCommands(lookSection, viewCommands(w.workbench)...)
 	w.rowCommands()
 	w.thingMenus = []thingMenu{{entryMenu, aRow}}
 	w.followCommands()

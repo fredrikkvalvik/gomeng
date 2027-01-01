@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"sync"
@@ -22,7 +23,7 @@ type command struct {
 	id      commandID
 	label   string
 	labelOf func(of thing) string // in place of the label, if it depends on the thing
-	menu    menuName              // of the menu bar, for one that is about the whole window
+	section menuSection           // of the menu bar, for one that is about the whole window
 	keys    shortcut
 	do      func(of thing)
 	named   func(of thing, name string) error // see takes
@@ -67,7 +68,7 @@ type commands struct {
 	by map[kind][]command
 }
 
-// on registers commands for a kind of thing. Their order is that of all menus.
+// on registers commands for a kind of thing. Their order is that of all menus, inside of a section.
 func (c *commands) on(k kind, all ...command) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -81,20 +82,65 @@ func (c *commands) about(k kind) []command {
 	return slices.Clone(c.by[k])
 }
 
-// replace puts others in place of the window's commands in a menu.
-func (c *commands) replace(menu menuName, all []command) {
+// replace puts others in place of the window's commands in a section.
+func (c *commands) replace(s menuSection, all []command) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	kept := slices.DeleteFunc(slices.Clone(c.by[wholeWindow]), func(c command) bool { return c.menu == menu })
-	c.by[wholeWindow] = append(kept, in(menu, all)...)
+	kept := slices.DeleteFunc(slices.Clone(c.by[wholeWindow]), func(c command) bool { return c.section == s })
+	c.by[wholeWindow] = append(kept, in(s, all)...)
 }
 
-// in puts commands in a menu of the menu bar.
-func in(menu menuName, all []command) []command {
+// in puts commands in a section of the menu bar.
+func in(s menuSection, all []command) []command {
 	for i := range all {
-		all[i].menu = menu
+		all[i].section = s
 	}
 	return all
+}
+
+// menuSection is a part of a menu of the menu bar. The commands of a window say in which they
+// belong, so it does not matter who adds them first.
+type menuSection int
+
+// The sections, in the order in which the user sees them.
+const (
+	// The menu File.
+	projectSection menuSection = iota
+	sceneSection
+	saveSection
+	exportSection
+	settingsSection
+
+	// The menu Edit, before what the system does with text.
+	undoSection
+
+	// The menu View. The overlays have a menu in it, and the panels are at the end.
+	historySection
+	searchSection
+	lookSection
+	overlaySection
+	panelSection
+
+	// The menu of the game's own workbench.
+	ownSection
+)
+
+func (s menuSection) menu() menuName {
+	switch s {
+	case projectSection, sceneSection, saveSection, exportSection, settingsSection:
+		return fileMenu
+	case undoSection:
+		return editMenu
+	case historySection, searchSection, lookSection:
+		return viewMenu
+	case overlaySection:
+		return overlayMenu
+	case panelSection:
+		return panelMenu
+	case ownSection:
+		return ownMenu
+	}
+	panic("a section without a menu")
 }
 
 // menuName is a menu of the menu bar, by what the user reads there.
@@ -159,10 +205,17 @@ func (m *workbench) rowCommands() {
 	m.commands.on(aField, command{id: clearCommand, label: "Clear", can: hasValue, do: func(of thing) { of.field.clear() }})
 }
 
+// ofWindow returns the commands that are about the whole window, section by section.
+func (m *workbench) ofWindow() []command {
+	all := m.commands.about(wholeWindow)
+	slices.SortStableFunc(all, func(c, d command) int { return cmp.Compare(c.section, d.section) })
+	return all
+}
+
 // menuItemsIn returns what a menu of the menu bar has.
 func (m *workbench) menuItemsIn(name menuName) (items []command) {
-	for _, c := range m.commands.about(wholeWindow) {
-		if c.menu == name {
+	for _, c := range m.ofWindow() {
+		if c.section.menu() == name {
 			items = append(items, c)
 		}
 	}
@@ -179,9 +232,10 @@ func (m *workbench) menuItemsIn(name menuName) (items []command) {
 }
 
 // menuItems returns what all menus of the menu bar have.
-func (m *workbench) menuItems() (items []command) {
-	for _, name := range []menuName{fileMenu, editMenu, viewMenu, overlayMenu, panelMenu, ownMenu, entityMenu, entryMenu} {
-		items = append(items, m.menuItemsIn(name)...)
+func (m *workbench) menuItems() []command {
+	items := m.ofWindow()
+	for _, menu := range m.thingMenus {
+		items = append(items, m.menuItemsIn(menu.name)...)
 	}
 	return items
 }
@@ -208,7 +262,7 @@ func menuBar(m *workbench, main *model) *application.Menu {
 			}
 			item.OnClick(func(*application.Context) { m.fromMenuBar(c) })
 			// The system would choose between two with the same keys. meant does that.
-			taken := c.menu != ownMenu && slices.ContainsFunc(own, func(o command) bool { return o.keys == c.keys })
+			taken := c.section != ownSection && slices.ContainsFunc(own, func(o command) bool { return o.keys == c.keys })
 			if keys := c.keys.accelerator(); keys != "" && !taken {
 				item.SetAccelerator(keys)
 			}

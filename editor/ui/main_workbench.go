@@ -32,24 +32,29 @@ func (m *model) register() {
 	}))
 	m.panels.changed, m.panels.choosing = m.leaveTable, m.takeFromMiddle
 
-	m.addCommands(fileMenu,
+	m.addCommands(projectSection,
 		command{id: newProjectCommand, label: "New Project…", stays: true, do: just(m.askForProject)},
 		command{id: openCommand, label: "Open Project…", keys: mainKey(fluidui.KeyO), do: just(m.pickProject)},
+	)
+	m.addCommands(sceneSection,
 		command{id: newSceneCommand, label: "New Scene", stays: true, can: m.isOpen, do: m.list.newScene(false)},
 		command{id: newTemplateCommand, label: "New Template", stays: true, can: m.isOpen, do: m.list.newTemplate},
-		command{id: saveCommand, label: "Save", keys: mainKey(fluidui.KeyS), do: just(func() { m.save() })},
-		command{id: exportCommand, label: "Export…", do: just(m.export)},
-		command{id: settingsCommand, label: "Settings…", keys: mainKey(","), do: just(m.showSettings)},
 	)
-	m.addCommands(editMenu, editCommands(m.workbench)...)
-	m.addCommands(viewMenu, slices.Concat([]command{
-		{id: backCommand, label: "Back", keys: mainKey(fluidui.KeyLeft).withAlt(), do: just(m.goBack)},
-		{id: forwardCommand, label: "Forward", keys: mainKey(fluidui.KeyRight).withAlt(), do: just(m.goForward)},
-		{id: goToAnythingCommand, label: "Go to Anything…", keys: mainKey("p"), do: just(m.finder.start)},
-		{id: findCommand, label: "Search the List", keys: mainKey("f"), do: just(m.findEntity)},
-	}, viewCommands(m.workbench))...)
-	m.addCommands(overlayMenu, m.overlayCommands(nil)...) // followOverlays adds those of the game
-	m.addCommands(panelMenu, append(panelCommands(m.workbench),
+	m.addCommands(saveSection, command{id: saveCommand, label: "Save", keys: mainKey(fluidui.KeyS), do: just(func() { m.save() })})
+	m.addCommands(exportSection, command{id: exportCommand, label: "Export…", do: just(m.export)})
+	m.addCommands(settingsSection, command{id: settingsCommand, label: "Settings…", keys: mainKey(","), do: just(m.showSettings)})
+	m.addCommands(undoSection, editCommands(m.workbench)...)
+	m.addCommands(historySection,
+		command{id: backCommand, label: "Back", keys: mainKey(fluidui.KeyLeft).withAlt(), do: just(m.goBack)},
+		command{id: forwardCommand, label: "Forward", keys: mainKey(fluidui.KeyRight).withAlt(), do: just(m.goForward)},
+	)
+	m.addCommands(searchSection,
+		command{id: goToAnythingCommand, label: "Go to Anything…", keys: mainKey("p"), do: just(m.finder.start)},
+		command{id: findCommand, label: "Search the List", keys: mainKey("f"), do: just(m.findEntity)},
+	)
+	m.addCommands(lookSection, viewCommands(m.workbench)...)
+	m.addCommands(overlaySection, m.overlayCommands(nil)...) // followOverlays adds those of the game
+	m.addCommands(panelSection, append(panelCommands(m.workbench),
 		command{id: sharePanelsCommand, label: "Use These Panels for the Project", do: just(func() { m.report(m.panels.share()) })})...)
 
 	m.commands.on(anEntity,

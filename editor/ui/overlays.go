@@ -70,7 +70,7 @@ func (m *model) followOverlays(v session.View) {
 	commands := m.overlayCommands(v.Types.Overlays)
 	same := slices.EqualFunc(m.menuItemsIn(overlayMenu), commands, func(c, d command) bool { return c.id == d.id })
 	if !same {
-		m.commands.replace(overlayMenu, commands)
+		m.commands.replace(overlaySection, commands)
 	}
 	before := m.overlays.now.Get()
 	m.overlays.now.Set(v.Overlays)

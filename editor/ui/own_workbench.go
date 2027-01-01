@@ -127,7 +127,7 @@ func (w *entryWorkbench) followCommands() bool {
 	var refused []string
 	needed := slices.Concat(ofTextFields, ofSystems)
 	for _, c := range w.commands.about(wholeWindow) {
-		if c.menu != ownMenu {
+		if c.section != ownSection {
 			needed = append(needed, c.keys)
 		}
 	}
@@ -144,7 +144,7 @@ func (w *entryWorkbench) followCommands() bool {
 		commands = append(commands, c)
 	}
 	same := slices.EqualFunc(w.menuItemsIn(ownMenu), commands, func(c, d command) bool { return c.label == d.label && c.keys == d.keys })
-	w.commands.replace(ownMenu, commands)
+	w.commands.replace(ownSection, commands)
 	w.mu.Lock()
 	news := slices.DeleteFunc(refused, func(s string) bool { return slices.Contains(w.refused, s) })
 	w.refused = append(w.refused, news...)

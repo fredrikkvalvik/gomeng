@@ -196,10 +196,10 @@ func (m *workbench) setSurface(s surface) { m.surface = s }
 // another waits in the menu.
 func (m *workbench) addPanel(v panelView) { m.panels.add(v) }
 
-// addCommands registers commands that are about the whole window, in a menu of the menu bar.
+// addCommands registers commands that are about the whole window, in a section of the menu bar.
 // Their shortcuts work while this window has the focus.
-func (m *workbench) addCommands(menu menuName, all ...command) {
-	m.commands.on(wholeWindow, in(menu, all)...)
+func (m *workbench) addCommands(s menuSection, all ...command) {
+	m.commands.on(wholeWindow, in(s, all)...)
 }
 
 // session is where the window sends what the user does.
