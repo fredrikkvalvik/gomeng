@@ -116,6 +116,16 @@ func (m *model) switchTo(dir paths.OnDisk) {
 	m.recent.Set(m.recentProjects())
 }
 
+// loadSettings takes over those of the game in a directory.
+func (m *model) loadSettings(dir paths.OnDisk) {
+	settings := m.settingsOf(dir)
+	m.snapping.keep = settings.KeepSnapping
+	m.snapping.load(settings.Snapping())
+	m.colorWay.keep = settings.KeepColors
+	m.colorWay.now.Set(settings.Colors().Numbers)
+	m.panels.follow(settings.LayoutOf("", m.panels.first))
+}
+
 // startPage is what there is to see while no project is open.
 func startPage(m *model) fluidui.Element {
 	page := fluidui.FlexColumn(

@@ -22,6 +22,19 @@ const (
 	curveStep   = 4 // how far apart the places are that the line goes through
 )
 
+// curveElement is a curve as a small picture, and as a large one while it is open.
+func curveElement(r row, f *field) fluidui.Element {
+	var more []fluidui.Element
+	if r.template.IsSet() {
+		more = append(more, followButton(r, f))
+	}
+	line := faded(f.curve.row(r, more...), f.missing)
+	if !r.open {
+		return line
+	}
+	return fluidui.FlexColumn(line, f.curve.element()).Width(fluidui.Percent(100)).NoShrink()
+}
+
 // curveEditor shows a curve, and lets the user change it. It does not know what the curve
 // is for: change takes a new one. It is for the UI thread, except for show.
 type curveEditor struct {

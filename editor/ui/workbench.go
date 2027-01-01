@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -223,7 +224,7 @@ func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Ele
 	parts := slices.Concat(above, []fluidui.Element{
 		m.panels.element(m.surface.element()).Grow(1).BindVisible(m.hasProject), problemStrip(m),
 	}, below, []fluidui.Element{m.cover(), m.colors.element(), assetPickerDialog(m), spritePickerDialog(m)}, dialogs)
-	return whenShown(fluidui.FlexColumn(parts...).ID("editor").Fill(), func(ui *fluidui.UI, _ string) {
+	return whenShown(fluidui.FlexColumn(parts...).ID("editor").Fill(), func(ui *fluidui.UI, _ elementID) {
 		m.ui.Store(ui)
 		ui.OnKey = m.keyPressed(ui)
 		ui.OnEvent = func(event fluidui.Event) {
@@ -246,6 +247,78 @@ func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Ele
 			}
 		}
 	})
+}
+
+const openCodeID elementID = "problem-code"
+
+// problemStrip has a fixed height, so that a long compiler error scrolls
+// instead of pushing everything else away.
+func problemStrip(m *workbench) fluidui.Element {
+	return fluidui.FlexColumn(
+		line(),
+		fluidui.FlexRow(
+			fluidui.ScrollArea(
+				fluidui.FlexColumn(
+					fluidui.Text("").ID("problem").BindText(m.problem).Tone(fluidui.ToneDestructive),
+				).Width(fluidui.Percent(100)).Padding(space, 2*space),
+			).ID("problems").Grow(1).Basis(fluidui.Px(0)).Height(fluidui.Percent(100)),
+			iconButton(openCodeID, lucide.SquarePen, "Open the code", func() { m.openNamed(m.problem.Get()) }).
+				BindVisible(fluidui.Computed(m.problem, func(text string) bool { _, ok := session.CodeIn(text); return ok })),
+		).Grow(1).Width(fluidui.Percent(100)).Padding(0, space, 0, 0),
+	).ID("problem-strip").Height(fluidui.Px(64)).NoShrink().BindVisible(m.hasProblem)
+}
+
+// keyPressed returns the handler for shortcuts, and for the keys that mean
+// something of their own in a text field. It returns true for a key that needs nothing more.
+func (m *workbench) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) bool {
+	return func(key fluidui.Key, modifiers fluidui.Modifiers) bool {
+		m.tabbed = key == fluidui.KeyTab
+		if m.asking() {
+			return false
+		}
+		if key == fluidui.KeyEscape && (m.putBackNumber() || m.active == nil && m.colors.escape()) {
+			return true
+		}
+		if m.pressed(key, modifiers) {
+			return true
+		}
+		if m.keyDown != nil && m.keyDown(ui, key, modifiers) {
+			return true
+		}
+		if v := m.viewAt(ui); key == fluidui.KeySpace && v != nil && modifiers == (fluidui.Modifiers{}) {
+			m.holdView(v)
+			return true
+		}
+		if m.active == nil {
+			return key == fluidui.KeyEscape && m.leaveSections() // a surface has ended its own things before
+		}
+		f, i, id := m.active, m.activeInput, focusedIn(ui)
+		switch key {
+		case fluidui.KeyEscape:
+			f.cancel(i)
+			ui.Blur()
+			return true
+		case fluidui.KeyUp, fluidui.KeyDown:
+			step := 1.0
+			if modifiers.Shift {
+				step = 10
+			}
+			if key == fluidui.KeyDown {
+				step = -step
+			}
+			text, ok := f.stepped(i, step)
+			if !ok {
+				return f.isNumber()
+			}
+			// Typing it is the only way to change a text that has focus.
+			selectAll(ui, id)
+			ui.TextInput(text)
+			selectAll(ui, id)
+			f.commitText(i)
+			return true
+		}
+		return false
+	}
 }
 
 // toggle folds or unfolds what is under the headers with a name.

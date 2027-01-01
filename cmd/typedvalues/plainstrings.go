@@ -60,6 +60,7 @@ var plainStrings = []string{
 	"editor/ui/components.go",
 	"editor/ui/curves.go",
 	"editor/ui/driver.go",
+	"editor/ui/elements.go",
 	"editor/ui/entitypicker.go",
 	"editor/ui/export.go",
 	"editor/ui/files.go",

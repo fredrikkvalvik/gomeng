@@ -114,7 +114,7 @@ func tree(m *model) fluidui.Element {
 			return t.reveal(m.selected.Get()) // it may have been found with the search
 		},
 	})
-	element = whenShown(element, func(ui *fluidui.UI, _ string) {
+	element = whenShown(element, func(ui *fluidui.UI, _ elementID) {
 		t.handlePointer(ui)
 		inkIcons(ui, t.view, listIndent, func() map[string]treeMark { return t.marks })
 	})

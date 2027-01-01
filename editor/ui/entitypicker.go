@@ -45,7 +45,7 @@ func (p *entityPicker) element() fluidui.Element {
 		Name: "current", OneWay: true,
 		Apply: func(*fluidui.UI, *fluidui.Widget, string) error { return p.mark() },
 	})
-	tree = whenShown(tree, func(ui *fluidui.UI, _ string) {
+	tree = whenShown(tree, func(ui *fluidui.UI, _ elementID) {
 		p.handlePointer(ui)
 		inkIcons(ui, p.view, listIndent, func() map[string]treeMark { return p.marks })
 	})

@@ -84,6 +84,47 @@ func (v *viewControls) around(surface fluidui.Element, pointer func(event surfac
 	return fluidui.FlexColumn(append(parts, buttons)...).Grow(1).Width(fluidui.Percent(100))
 }
 
+// openView returns the preview if the user is in it, and else the view in the middle, which
+// can be nil.
+func (m *workbench) openView() *viewControls {
+	if ui, preview := m.ui.Load(), m.shownEntry.controls; ui != nil && focusedIn(ui) == preview.id {
+		return preview
+	}
+	return m.surface.view()
+}
+
+// inView makes a command for the view that is on screen.
+func (m *workbench) inView(do func(*viewControls)) func() {
+	return func() {
+		if v := m.openView(); v != nil {
+			do(v)
+			v.of.repaint()
+		}
+	}
+}
+
+// viewAt returns the view that Space is for: the one that has the focus, or the one under
+// the pointer while the focus is in the list of the surface. It can be nil.
+func (m *workbench) viewAt(ui *fluidui.UI) *viewControls {
+	at := focusedIn(ui)
+	for _, v := range []*viewControls{m.surface.view(), m.shownEntry.controls} {
+		if v != nil && (at == v.id || v.isUnder(ui) && (!at.IsSet() || at == m.surface.list)) {
+			return v
+		}
+	}
+	return nil
+}
+
+// holdView lets a drag move a view because Space is held, or none with nil.
+func (m *workbench) holdView(v *viewControls) {
+	if m.holding != nil {
+		m.holding.hold(false)
+	}
+	if m.holding = v; v != nil {
+		v.hold(true)
+	}
+}
+
 func (v *viewControls) glassID() elementID { return v.id + "/glass" }
 
 // isUnder says if the pointer is over the surface.

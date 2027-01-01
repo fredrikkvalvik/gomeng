@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/editor/settings"
@@ -104,6 +105,31 @@ func (m *model) element() fluidui.Element {
 		[]fluidui.Element{line(), statusBar(m)},
 		dialogs(m),
 	)
+}
+
+const (
+	playID  elementID = "play"
+	pauseID elementID = "pause"
+	stopID  elementID = "stop"
+	runID   elementID = "run"
+)
+
+func toolbar(m *model) fluidui.Element {
+	return fluidui.FlexRow(append([]fluidui.Element{
+		iconButton(playID, lucide.Play, "Play", m.play).BindVisible(m.canPlay).BindEnabled(m.running),
+		iconButton(pauseID, lucide.Pause, "Pause", m.pause).BindVisible(m.playing),
+		iconButton(stopID, lucide.Square, "Stop", m.stop).BindEnabled(m.running),
+		iconButton(runID, lucide.RotateCw, "Run the game again", m.run).BindVisible(m.stopped),
+		overlaySwitch(m),
+	}, slices.Concat(viewSwitch(m), snapControls(m))...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
+}
+
+func statusBar(m *model) fluidui.Element {
+	return fluidui.FlexRow(
+		fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11).Grow(1),
+		fluidui.Button("").ID("log-button").BindText(m.logTitle).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(func() { m.panels.toggleView(settings.LogView) }).BindVisible(m.hasProject),
+		panelButtons(m.workbench),
+	).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).NoShrink()
 }
 
 // middleElement is what is between the panels: the scene, or a table and the sheet that is

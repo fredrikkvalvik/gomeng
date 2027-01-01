@@ -211,7 +211,7 @@ func (l *projectList) element() fluidui.Element {
 			return false, false
 		},
 	})
-	element = whenShown(element, func(ui *fluidui.UI, _ string) {
+	element = whenShown(element, func(ui *fluidui.UI, _ elementID) {
 		inkIcons(ui, l.view, listIndent, func() map[string]treeMark { return l.marks })
 		l.handlePointer(ui)
 	})
