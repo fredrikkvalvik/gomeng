@@ -22,5 +22,5 @@ func TestTheUsersOwnSettingsCountInEveryGame(t *testing.T) {
 	require.NoError(t, os.WriteFile(string(folders.ConfigFile()), []byte("[panels.left]\nsize = 25\n[snapping]\nstep = 8\n"), 0o644))
 	m.loadSettings(temp())
 	assert.Equal(t, 25., m.panels.layout.Get().Left.Size)
-	assert.Equal(t, 8., m.snapping.step.size.Get())
+	assert.Equal(t, 8., m.panel.snapping.step.size.Get())
 }

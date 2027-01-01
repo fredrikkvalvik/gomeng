@@ -26,7 +26,14 @@ const (
 type scenePanel struct {
 	looking
 
-	m        *model
+	m *model
+
+	snapping  *snapping
+	has3D     fluidui.Ref[bool]       // something of the scene is in the 3D world
+	ownEye    *fluidui.Property[bool] // the user looks at that with an eye of their own
+	ownView3D fluidui.Ref[bool]       // that is so now: never while the game plays
+	lentFocus bool                    // the panel has the focus of the list while F is held
+
 	askedFor protocol.Show
 	views    map[paths.InGame]*sceneView // what the user looks at in each scene
 	asked    *controls                   // who was asked for pictures of that size
@@ -56,10 +63,15 @@ type press struct {
 }
 
 func newScenePanel(m *model) *scenePanel {
-	p := &scenePanel{m: m, views: map[paths.InGame]*sceneView{}}
+	p := &scenePanel{
+		m: m, views: map[paths.InGame]*sceneView{},
+		snapping: newSnapping(), ownEye: fluidui.NewProperty(true), has3D: fluidui.Computed(m.entities, in3D),
+	}
+	both := func(a, b bool) bool { return a && b }
+	p.ownView3D = fluidui.Computed2(fluidui.Computed2(p.has3D, p.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
 	p.looking = looking{
 		m: m.workbench, gizmos: m.gizmos,
-		here: p.view, free: func() bool { return m.ownView3D.Get() }, click: p.clicked,
+		here: p.view, free: func() bool { return p.ownView3D.Get() }, click: p.clicked,
 	}
 	p.tools, p.surface = p.toolsNow, p.surfaceOf
 	p.controls = newViewControls(m.workbench, sceneID, p)
@@ -123,7 +135,7 @@ func (p *scenePanel) element() fluidui.Element {
 		Removed: p.close,
 	}).ID(string(sceneID)).AccessibleName("Scene")
 	picture = inFrames(picture, func(*fluidui.UI) bool { return p.changed() }, nil)
-	column := p.controls.around(picture, p.pointer, p.m.ownView3D, p.m.running)
+	column := p.controls.around(picture, p.pointer, p.ownView3D, p.m.running)
 	p.takeDrops(column.Widget)
 	return column
 }
@@ -440,7 +452,7 @@ func (p *scenePanel) drag() {
 	press.moved = true
 	delta = api.Vec2{X: math.Round(delta.X), Y: math.Round(delta.Y)}
 	position, ok := scene.Moved(press.hit.Transform.Position, delta, press.hit.Parent)
-	position = snapped(position, press.hit.Transform.Position, p.m.snapping.of(press.hit))
+	position = snapped(position, press.hit.Transform.Position, p.snapping.of(press.hit))
 	if !ok || position == press.position {
 		return
 	}
@@ -504,6 +516,28 @@ func (p *scenePanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 	return true
 }
 
+// keyInList does what a key of the view means while the list has the focus. Its letter comes as
+// text too, and the list would go to a name with it. So the panel has the focus until the key is
+// up.
+func (p *scenePanel) keyInList(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Modifiers) bool {
+	if !p.controls.key(key, modifiers) {
+		return false
+	}
+	p.lentFocus = ui.Focus(string(sceneID)) == nil
+	return true
+}
+
+// takeBackFocus gives the focus back to the list after F.
+func (p *scenePanel) takeBackFocus(ui *fluidui.UI, key fluidui.Key) {
+	if key != fluidui.KeyF || !p.lentFocus {
+		return
+	}
+	p.lentFocus = false
+	if focusedIn(ui) == sceneID {
+		_ = ui.Focus(string(treeID))
+	}
+}
+
 // keyStep makes the step of an arrow key longer with Shift.
 func keyStep(delta api.Vec2, modifiers fluidui.Modifiers) api.Vec2 {
 	if modifiers.Shift {
@@ -533,7 +567,7 @@ func (p *scenePanel) nudge(delta api.Vec2) {
 		position, ok = state.Transform.Position, transform3DOf(state) < 0 && selected.Outline.Seen
 		position = api.Vec2{X: roundTo(position.X+step*delta.X, step), Y: roundTo(position.Y+step*delta.Y, step)}
 	}
-	if step := p.m.snapping.of(selected); step > 0 && ok {
+	if step := p.snapping.of(selected); step > 0 && ok {
 		// The key goes along the axis that looks most like it, to the next step.
 		was, times := state.Transform.Position, step*max(math.Abs(delta.X), math.Abs(delta.Y))
 		by := api.Vec2{X: position.X - was.X, Y: position.Y - was.Y}

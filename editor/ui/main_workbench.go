@@ -80,7 +80,7 @@ func (m *model) register() {
 
 	m.dialogs = append(m.dialogs, m.questions.open()...)
 	m.dialogs = append(m.dialogs, m.exporting.open, m.creating.open, m.code.open, m.finder.open, m.adding.open)
-	m.keyDown, m.keyUp = m.keyInScene, m.takeBackFocus
+	m.keyDown, m.keyUp = m.keyInScene, m.panel.takeBackFocus
 	m.grids = func() []*entryGrid {
 		all := []*entryGrid{m.data.entryGrid, m.sheets.entryGrid}
 		for _, d := range m.panelTables {
@@ -122,7 +122,7 @@ func toolbar(m *model) fluidui.Element {
 		iconButton(stopID, lucide.Square, "Stop", m.stop).BindEnabled(m.running),
 		iconButton(runID, lucide.RotateCw, "Run the game again", m.run).BindVisible(m.stopped),
 		overlaySwitch(m),
-	}, slices.Concat(viewSwitch(m), snapControls(m))...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
+	}, slices.Concat(viewSwitch(m.panel), snapControls(m.panel))...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
 }
 
 func statusBar(m *model) fluidui.Element {
@@ -217,13 +217,7 @@ func (m *model) keyInScene(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Mo
 	at := focusedIn(ui)
 	switch key {
 	case fluidui.KeyF:
-		if at != treeID || !m.panel.controls.key(key, modifiers) {
-			return false
-		}
-		// The letter comes as text too, and the list would go to a name with it. So the
-		// scene has the focus until the key is up.
-		m.lentFocus = ui.Focus(string(sceneID)) == nil
-		return true
+		return at == treeID && m.panel.keyInList(ui, key, modifiers)
 	case fluidui.KeyEscape:
 		if _, dragging := ui.DragState(); dragging || !m.inside.Get() || m.active != nil || m.typingInCell() {
 			return false
@@ -238,15 +232,4 @@ func (m *model) keyInScene(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Mo
 		return true
 	}
 	return false
-}
-
-// takeBackFocus gives the focus back to the list after F.
-func (m *model) takeBackFocus(ui *fluidui.UI, key fluidui.Key) {
-	if key != fluidui.KeyF || !m.lentFocus {
-		return
-	}
-	m.lentFocus = false
-	if focusedIn(ui) == sceneID {
-		_ = ui.Focus(string(treeID))
-	}
 }

@@ -69,10 +69,6 @@ type model struct {
 	*workbench
 
 	selected  *fluidui.Property[api.EntityID]
-	has3D     fluidui.Ref[bool]       // something of the scene is in the 3D world
-	ownEye    *fluidui.Property[bool] // the user looks at that with an eye of their own
-	lentFocus bool                    // the scene has the focus of the list while F is held
-	ownView3D fluidui.Ref[bool]       // that is so now: never while the game plays
 	brushText *fluidui.Property[string]
 	hasEntity *fluidui.Property[bool] // one is selected that can be edited
 	// The table that is in the middle in place of the scene, or nothing.
@@ -87,7 +83,6 @@ type model struct {
 	logFilter logFilter
 	browser   *fileBrowser
 	finder    *finder
-	snapping  *snapping
 
 	handledHeader *fluidui.Property[elementID] // the key of the header of the component that is handled
 
@@ -129,7 +124,6 @@ func newModel() *model {
 		overlays:    newOverlays(),
 		outside:     fluidui.NewProperty(false),
 		search:      fluidui.NewProperty(""),
-		ownEye:      fluidui.NewProperty(true),
 		panelTables: map[api.TableName]*dataTable{},
 
 		handledHeader: fluidui.NewProperty(noElement),
@@ -140,7 +134,6 @@ func newModel() *model {
 			w.wake()
 		}
 	}, func(file paths.InGame) { m.session().DrawThumbnail(file, thumbnailSide) })
-	m.snapping = newSnapping()
 	m.browser = newFileBrowser(m.workbench, filesID, m.assets, m.openCard)
 	m.finder = newFinder(m)
 	m.browser.drags, m.browser.about = true, m.cardThing
@@ -168,9 +161,6 @@ func newModel() *model {
 		}
 	})
 	m.entry.Watch(func(api.EntryKey) { m.followEntry() })
-	m.has3D = fluidui.Computed(m.entities, in3D)
-	both := func(a, b bool) bool { return a && b }
-	m.ownView3D = fluidui.Computed2(fluidui.Computed2(m.has3D, m.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
 	m.register()
 	return m
 }

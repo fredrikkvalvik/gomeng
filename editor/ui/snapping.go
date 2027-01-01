@@ -91,9 +91,9 @@ func (s *snapping) in(in3D bool) float64 {
 }
 
 // pictured shows what the scene looks like, on any goroutine.
-func (m *model) pictured(p protocol.Picture) {
-	m.snapping.measure(p.Unit)
-	m.panel.take(p)
+func (p *scenePanel) pictured(picture protocol.Picture) {
+	p.snapping.measure(picture.Unit)
+	p.take(picture)
 }
 
 // of returns the step for the position of something that is there already: the one of the view
@@ -126,9 +126,9 @@ func onStep(now, was, step float64) float64 {
 const snapID elementID = "snap"
 
 // snapControls are in the toolbar. The step is that of what the user sees: 2D or 3D.
-func snapControls(m *model) []fluidui.Element {
-	s := m.snapping
-	in3D := fluidui.Computed2(m.has3D, m.ownEye, func(some, own bool) bool { return some && own })
+func snapControls(p *scenePanel) []fluidui.Element {
+	s := p.snapping
+	in3D := fluidui.Computed2(p.has3D, p.ownEye, func(some, own bool) bool { return some && own })
 	field := func(id elementID, name string, step *snapStep, shown fluidui.Ref[bool]) fluidui.Element {
 		input := fluidui.Input().ID(string(id)).AccessibleName(name).WithTooltip(name).WithTooltipOptions(tips).BindValue(step.text).Width(fluidui.Px(52)).Height(fluidui.Px(rowHeight))
 		return bind(input, step.text, fluidui.Target[string]{

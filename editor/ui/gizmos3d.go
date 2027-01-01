@@ -310,7 +310,7 @@ func (p *scenePanel) nudge3D(key fluidui.Key, modifiers fluidui.Modifiers) bool 
 	if math.Abs(z.X) > math.Abs(x.X) {
 		sideways, ahead, side, up = ahead, sideways, z.X, x.Y
 	}
-	snap := p.m.snapping.in(true)
+	snap := p.snapping.in(true)
 	step := cmp.Or(snap, nudgeStep3D)
 	if modifiers.Shift {
 		step = cmp.Or(10*snap, wideNudge3D)

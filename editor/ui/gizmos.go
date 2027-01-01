@@ -173,14 +173,14 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 			field api.FieldName
 		}{{gizmoMove3D, api.PositionField}, {gizmoTurn3D, api.RotationField}, {gizmoStretch3D, api.ScaleField}} {
 			g := gizmoOf(transform3D, of.field, of.kind, data.ValueIn(m.state.Components[transform3D].Fields, of.field))
-			g.step = m.snapping.of(at)
+			g.step = m.panel.snapping.of(at)
 			all = append(all, g)
 		}
 		return all
 	}
 	if at.Outline != nil && !at.Placed {
 		g := gizmoOf(scene.TransformIndex, api.PositionField, gizmoMove, valueOf(m.state.Transform.Position))
-		g.step = m.snapping.of(at)
+		g.step = m.panel.snapping.of(at)
 		all = append(all, g)
 	}
 	if !fixed {

@@ -119,8 +119,8 @@ func (m *model) switchTo(dir paths.OnDisk) {
 // loadSettings takes over those of the game in a directory.
 func (m *model) loadSettings(dir paths.OnDisk) {
 	settings := m.settingsOf(dir)
-	m.snapping.keep = settings.KeepSnapping
-	m.snapping.load(settings.Snapping())
+	m.panel.snapping.keep = settings.KeepSnapping
+	m.panel.snapping.load(settings.Snapping())
 	m.colorWay.keep = settings.KeepColors
 	m.colorWay.now.Set(settings.Colors().Numbers)
 	m.panels.follow(settings.LayoutOf("", m.panels.first))

@@ -121,14 +121,14 @@ func in3D(entities []session.Entity) bool {
 }
 
 // viewSwitch is for scenes that have both a 3D world and what is on the game's screen.
-func viewSwitch(m *model) []fluidui.Element {
+func viewSwitch(p *scenePanel) []fluidui.Element {
 	side := func(id elementID, text, tooltip string, own bool) []fluidui.Element {
 		button := func(id elementID, variant fluidui.Variant) fluidui.Element {
 			return fluidui.Button(text).ID(string(id)).Variant(variant).Size(34, rowHeight).AccessibleName(tooltip).WithTooltip(tooltip).WithTooltipOptions(tips).
-				OnClick(func() { m.ownEye.Set(own) })
+				OnClick(func() { p.ownEye.Set(own) })
 		}
 		is := func(now bool) fluidui.Ref[bool] {
-			return fluidui.Computed2(m.has3D, m.ownEye, func(some, eye bool) bool { return some && (eye == own) == now })
+			return fluidui.Computed2(p.has3D, p.ownEye, func(some, eye bool) bool { return some && (eye == own) == now })
 		}
 		return []fluidui.Element{button(id, fluidui.Ghost).BindVisible(is(false)), button(id+"/now", fluidui.Secondary).BindVisible(is(true))}
 	}
