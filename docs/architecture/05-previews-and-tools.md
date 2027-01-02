@@ -19,6 +19,7 @@
 - `Preview.Dark` puts black behind everything, in 2D and in 3D. The previewer tells `picture.black` and `game.dark`, and `surround` in `space.go` makes the sky black if nothing has `Surroundings`.
 - `Preview.Version` goes up when the editor asks for another round, and `Preview.Data` when it changes data. The previewer starts over then.
 - A preview made with `Show` does not start over for data, a try, a dragged handle or something remembered: the script gets `Changed`, and calls the function again. Its handles and its `step` are collected anew each time. `Repeats` says that this is possible, because nothing came from `Spawn`.
+- `BenchmarkPreview` in `engine/preview_speed_test.go` measures one change of an entry whose preview shows 108 or 225 things, and how long each part of it takes: run it in both modes after a change here.
 - `ShowPreview.Surface` says that a preview is on the surface of a workbench. There it may be empty, as long as nothing came from `Spawn`. It then shows the game's screen, so the user can put the first thing there.
 - `Preview.Around` says how much there is to see at least. `previewer.extent` counts it, also before there is anything to see, and the preview does not start over while it is empty. When the size changes, the first view does too. In 3D it is only about how far things go to each side: the eye makes no room for the corners of a box of that size.
 
