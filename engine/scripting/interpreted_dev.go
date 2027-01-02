@@ -47,6 +47,7 @@ func init() {
 			"NewToolID":         reflect.ValueOf(api.NewToolID),
 			"NewControlID":      reflect.ValueOf(api.NewControlID),
 			"NewMarkName":       reflect.ValueOf(api.NewMarkName),
+			"NewMesh":           reflect.ValueOf(api.NewMesh),
 			"PathTo":            reflect.ValueOf(api.PathTo),
 		},
 		Vars: map[string]reflect.Value{
@@ -150,6 +151,9 @@ func init() {
 			"Shape3D":           reflect.TypeFor[api.Shape3D](),
 			"Form":              reflect.TypeFor[api.Form](),
 			"Model":             reflect.TypeFor[api.Model](),
+			"MeshShape":         reflect.TypeFor[api.MeshShape](),
+			"Mesh":              reflect.TypeFor[api.Mesh](),
+			"MeshPoint":         reflect.TypeFor[api.MeshPoint](),
 			"ModelAnimationRef": reflect.TypeFor[api.ModelAnimationRef](),
 			"Light":             reflect.TypeFor[api.Light](),
 			"Shading":           reflect.TypeFor[api.Shading](),

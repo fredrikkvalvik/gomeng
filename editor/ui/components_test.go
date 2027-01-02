@@ -54,7 +54,7 @@ func TestGroupsOfComponents(t *testing.T) {
 		assert.Equal(t, []string{"All components", "2D", "3D", "Interface", "General", "particles", "ui_test", "Scripts"}, dialog.Choices(groupFilter))
 		for group, want := range map[string]string{
 			"2D":        "Camera DepthSort Fixed Projection Sprite Text Tilemap",
-			"3D":        "Camera3D Facing Light Model Shading Shape Surroundings Transform3D View3D",
+			"3D":        "Camera3D Facing Light MeshShape Model Shading Shape Surroundings Transform3D View3D",
 			"Interface": "Anchor Button Menu Panel Stack Theme Window",
 			"General":   "Area Realtime",
 			"ui_test":   "Buoy Lid",

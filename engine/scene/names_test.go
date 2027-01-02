@@ -13,7 +13,7 @@ import (
 // The names come from Go, so a struct that gets another name would break the files of every game.
 func TestTheNamesInFilesStay(t *testing.T) {
 	assert.Equal(t, []api.ComponentName{
-		"Anchor", "Area", "Button", "Camera", "Camera3D", "DepthSort", "Facing", "Fixed", "Light", "Menu", "Model", "Panel", "Projection",
+		"Anchor", "Area", "Button", "Camera", "Camera3D", "DepthSort", "Facing", "Fixed", "Light", "Menu", "MeshShape", "Model", "Panel", "Projection",
 		"Realtime", "Script", "Shading", "Shape", "Sprite", "Stack", "Surroundings", "Text", "Theme", "Tilemap", "Transform3D", "View3D", "Window",
 	}, EngineTypes().Names())
 }

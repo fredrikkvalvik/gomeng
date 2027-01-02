@@ -80,6 +80,7 @@ var engineTypes = func() *Catalogue {
 	add(c, in3D, icon.Rotate3d, Facing{Turn: api.TurnUpright})
 	add(c, in3D, icon.Shapes, Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: shapeColor})
 	add(c, in3D, icon.Box, Model{Rate: 1})
+	add(c, in3D, icon.Mountain, MeshShape{})
 	add(c, in3D, icon.Sun, Light{Color: api.HexWhite, Strength: 0.8, Shadows: true, Reach: 40})
 	add(c, in3D, icon.Contrast, Shading{Lit: true, Shadow: true})
 	add(c, in3D, icon.CloudSun, Surroundings{Sky: skyColor, Light: ambientColor, Fog: skyColor, FogStart: 20})

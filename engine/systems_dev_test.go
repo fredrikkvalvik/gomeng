@@ -104,9 +104,15 @@ func (w *windy) change(from, to, until string) {
 	require.Contains(w.t, windyScripts, from)
 	w.logs.Reset()
 	w.write("scripts/scripts.go", strings.Replace(windyScripts, from, to, 1))
+	w.until(until)
+}
+
+// until waits until a reload has written some text in the log.
+func (w *windy) until(text string) {
+	w.t.Helper()
 	require.Eventually(w.t, func() bool {
 		w.scripts.Reload(w.spawnWished)
-		return strings.Contains(w.logs.String(), until)
+		return strings.Contains(w.logs.String(), text)
 	}, 20*time.Second, 5*time.Millisecond, w.logs.String())
 }
 

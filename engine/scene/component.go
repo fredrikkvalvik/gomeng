@@ -19,7 +19,7 @@ type Component struct {
 }
 
 // These are in api because scripts read and change them too. None may have a slice
-// or a map: a script gets a copy, and would share it.
+// or a map: a script gets a copy, and would share it. A MeshShape shares a mesh that cannot change.
 type (
 	Sprite       = api.Sprite
 	Text         = api.Text
@@ -33,6 +33,7 @@ type (
 	Facing       = api.Facing
 	Shape        = api.Shape3D
 	Model        = api.Model
+	MeshShape    = api.MeshShape
 	View3D       = api.View3D
 	Light        = api.Light
 	Shading      = api.Shading

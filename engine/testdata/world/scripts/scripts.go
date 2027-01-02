@@ -27,6 +27,7 @@ func init() {
 	script.Register(func() script.Script { return &Looker{} })
 	script.Register(func() script.Script { return &Painter{} })
 	script.Register(func() script.Script { return &Tile{} })
+	script.Register(func() script.Script { return &Mason{} })
 	script.Register(func() script.Script { return &Matcher{} })
 	script.Register(func() script.Script { return &Ranger{} })
 }

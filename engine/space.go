@@ -179,6 +179,8 @@ func (g *game) solidsOf(e *scene.Entity, c *scene.Component) []space.Thing {
 		}}}
 	case *scene.Model:
 		return g.modelSolids(c, data)
+	case *scene.MeshShape:
+		return g.meshes.solids(data.Mesh())
 	}
 	return nil
 }

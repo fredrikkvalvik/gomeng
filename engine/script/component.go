@@ -28,6 +28,8 @@ type (
 	Shape = api.Shape3D
 	// Model shows a glTF file.
 	Model = api.Model
+	// MeshShape shows a Mesh.
+	MeshShape = api.MeshShape
 	// ModelAnimationRef points to an animation that a glTF file has.
 	ModelAnimationRef = api.ModelAnimationRef
 	// Light is the sun of the 3D world.

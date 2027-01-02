@@ -55,11 +55,12 @@ func TestSizesHaveAGizmo(t *testing.T) {
 }
 
 // A script gets a copy of a component. What a slice or a map points to would be
-// shared, so a change to it would count at once and without a check.
+// shared, so a change to it would count at once and without a check. The mesh of a MeshShape is
+// finished, and can be shared.
 func TestComponentsForScriptsCanBeCopied(t *testing.T) {
 	for name, c := range EngineTypes().types {
-		if name == "Script" || name == "Tilemap" {
-			continue // Get does not know them
+		if name == "Script" || name == "Tilemap" || name == "MeshShape" {
+			continue // Get does not know the first two
 		}
 		typ := reflect.TypeOf(c.make()).Elem()
 		assert.Equal(t, reflect.TypeFor[Sprite]().PkgPath(), typ.PkgPath(), "%s must be in package api", name)
@@ -122,7 +123,7 @@ func TestGroups(t *testing.T) {
 	types := EngineTypes().Described([]api.ComponentType{{Name: "wind.Sail"}, {Name: "tides.Moon"}, {Name: "wind.Kite"}})
 	assert.Equal(t, []Group{
 		{"2D", []api.ComponentName{"Camera", "DepthSort", "Fixed", "Projection", "Sprite", "Text", "Tilemap"}},
-		{"3D", []api.ComponentName{"Camera3D", "Facing", "Light", "Model", "Shading", "Shape", "Surroundings", "Transform3D", "View3D"}},
+		{"3D", []api.ComponentName{"Camera3D", "Facing", "Light", "MeshShape", "Model", "Shading", "Shape", "Surroundings", "Transform3D", "View3D"}},
 		{"Interface", []api.ComponentName{"Anchor", "Button", "Menu", "Panel", "Stack", "Theme", "Window"}},
 		{"General", []api.ComponentName{"Area", "Realtime"}},
 		{"tides", []api.ComponentName{"tides.Moon"}},
