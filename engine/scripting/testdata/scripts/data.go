@@ -89,8 +89,34 @@ func init() {
 	script.Register(func() script.Script { return &Swinger{Own: script.Curve{{Value: 2}, {At: 1, Value: 4, Corner: true}}} })
 	script.Register(func() script.Script { return &Painter{} })
 	script.RegisterData("paints", func() paint { return paint{Color: "#ffcc00"} })
+	script.RegisterData("tickets", func() ticket { printed++; return ticket{Number: printed} })
+	script.Register(func() script.Script { return &Conductor{} })
 	script.RegisterData("tagged", func() tagged { return tagged{Range: 2} })
 	script.RegisterWorkbench("Sketch", func(w *script.Workbench[tagged]) { w.Mode("Draw", func(*script.Tool, *tagged) {}) })
+}
+
+// ticket has another Number each time that one is made.
+type ticket struct {
+	Number int
+	To     string
+}
+
+var printed int
+
+// Conductor reads a ticket.
+type Conductor struct {
+	Ticket script.Ref[ticket]
+	Valid  bool
+	Number int
+	To     string
+}
+
+func (c *Conductor) ScriptName() string { return "Conductor" }
+
+func (c *Conductor) Update(ctx script.Context, dt float64) {
+	var t ticket
+	t, c.Valid = c.Ticket.Get()
+	c.Number, c.To = t.Number, t.To
 }
 
 type paint struct {

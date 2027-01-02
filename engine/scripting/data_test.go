@@ -11,6 +11,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
 func tables(t *testing.T, monsters, weapons string) []api.DataTable {
@@ -168,6 +169,59 @@ drops = ["#00ff00", "blue"]
 		`paints wrong, Color: a color must look like #ffcc00, not "red"`,
 		`paints wrong, Drops, item 2: a color must look like #ffcc00, not "blue"`,
 	}, texts(data.Check(types, all)))
+}
+
+// Only the entries that are different are made again.
+func TestChangedData(t *testing.T) {
+	h := newHost(t)
+	require.NoError(t, h.Create(1, "Conductor", &entity{}))
+	type ticket struct {
+		Ticket string
+		Valid  bool
+		Number int
+		To     string
+	}
+	read := func(key string) (found ticket) {
+		t.Helper()
+		require.NoError(t, h.SetField(1, "Ticket", valueOf(t, key)))
+		require.NoError(t, h.Update(1, 0))
+		fields, err := h.Fields(1)
+		require.NoError(t, err)
+		require.NoError(t, value.Into(api.Value{Kind: api.KindStruct, Fields: fields}, &found))
+		return found
+	}
+	all := []api.DataTable{tableOf(t, "tickets", `
+[[entry]]
+key = "a"
+to = "Oslo"
+
+[[entry]]
+key = "b"
+to = "Rome"
+`)}
+	edit := func(e data.Edit) {
+		t.Helper()
+		var err error
+		all, _, err = data.Apply(all, e)
+		require.NoError(t, err)
+		load(t, h, all)
+	}
+	load(t, h, all)
+	a, b := read("a"), read("b")
+	assert.Equal(t, "Oslo", a.To)
+
+	edit(data.SetField{Table: "tickets", Key: "a", Field: "To", Value: valueOf(t, "Bergen")})
+	assert.Equal(t, "Bergen", read("a").To)
+	assert.NotEqual(t, a.Number, read("a").Number, "it is made again")
+	assert.Equal(t, b, read("b"), "it is the one from before")
+
+	edit(data.Rename{Table: "tickets", Key: "b", To: "c"})
+	assert.False(t, read("b").Valid)
+	assert.Equal(t, "Rome", read("c").To)
+	edit(data.Add{Table: "tickets", Entry: api.DataEntry{Key: "b"}})
+	assert.Empty(t, read("b").To, "nothing is left of what had the key before")
+	edit(data.Remove{Table: "tickets", Key: "a"})
+	assert.False(t, read("a").Valid)
 }
 
 // What does not fit is left out, and everything around it counts.

@@ -19,6 +19,7 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 - **Where they are from.** On its own, a game reads its files with `FollowData`, and warns about what does not fit. With an editor, it gets them from there with `SetData`, does not look at the files, and leaves the warnings to the editor, which uses the same `data.Check`.
 - **Edits** are plain data, in `data/edit.go`. `data.Apply` returns new tables and the edit that undoes it, and leaves the old tables as they were. The editor and the game make the same edit, so a `SetField` says at which place a new field goes; `data.PlaceOf` knows where that is.
 - **Whose data counts.** Each host has its own entries, as an `api.GameData`. `Ref.Get` does not know a game, so it looks in `api.DataInUse`, which is one variable for interpreted and compiled code. Only `Manager` switches it: to a host when that begins to run the scripts, and with `Manager.UseData` when a game loads, since tests have several in a process. One with `borrows`, which is that of a preview, has it only during `Within`.
+- **After an edit**, `Host.LoadData` gets all data, and makes only the entries again whose fields are different. Interpreted code takes about 3 ms for an entry with a list of 225 structs.
 - `Ref.Get` returns a copy. Only for types with lists does it cost more than an assignment, see `value.Separate`. A lookup takes 44 ns compiled and 0.5 µs interpreted.
 
 Data is not part of a `GameState`, which has only the keys.

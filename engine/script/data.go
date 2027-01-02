@@ -259,10 +259,18 @@ func (h *Host) Types() (types api.Types, err error) {
 	return api.Types{Data: all, Scripts: described, Structs: shapes.Structs, Blocks: shapes.Blocks, Problems: shapes.Problems}, nil
 }
 
-// LoadData replaces all data of this host. What does not fit is left out.
+// readEntry is an entry of data as its type, and the fields that it was made from.
+type readEntry struct {
+	fields []api.Field
+	entry  any
+}
+
+// LoadData replaces all data of this host. What does not fit is left out. An entry with the
+// same fields as before is not made again: interpreted code takes long for a lot of data, and
+// an edit changes only one entry of it.
 func (h *Host) LoadData(data []api.DataTable) (err error) {
 	defer catch(&err)
-	all := map[TableName]api.Entries{}
+	all, read := map[TableName]api.Entries{}, map[api.DataID]readEntry{}
 	for _, t := range dataTables {
 		entries, keys := map[EntryKey]any{}, []EntryKey{}
 		for _, table := range data {
@@ -270,17 +278,23 @@ func (h *Host) LoadData(data []api.DataTable) (err error) {
 				continue
 			}
 			for _, e := range table.Entries {
-				entry, err := t.entry(e.Fields)
-				if err != nil {
-					return fmt.Errorf("%s %s: %w", t.name, e.Key, err)
+				id := api.DataID{Table: t.name, Key: e.Key}
+				one, known := h.read[id]
+				if !known || !reflect.DeepEqual(one.fields, e.Fields) {
+					entry, err := t.entry(e.Fields)
+					if err != nil {
+						return fmt.Errorf("%s %s: %w", t.name, e.Key, err)
+					}
+					one = readEntry{e.Fields, entry}
 				}
-				entries[e.Key] = entry
+				read[id] = one
+				entries[e.Key] = one.entry
 				keys = append(keys, e.Key)
 			}
 		}
 		all[t.name] = api.Entries{ByKey: entries, Keys: keys}
 	}
-	h.data.Tables = all
+	h.data.Tables, h.read = all, read
 	return nil
 }
 
