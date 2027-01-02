@@ -71,8 +71,9 @@ type game struct {
 	models    models
 	poses     map[*scene.Component]posed // of the models that were drawn last
 	meshes    meshes
-	in3D      bool     // something is in the 3D world
-	pictures  pictures // of the systems
+	textures  map[api.ImageRef]texture // of the images on meshes
+	in3D      bool                     // something is in the 3D world
+	pictures  pictures                 // of the systems
 	overlays  overlays
 	views     views
 	files     changes
@@ -136,7 +137,7 @@ func newGameWith(settings api.GameSettings, scripts *scripting.Manager, disk *di
 
 // bareGame returns a game that has no scripts yet.
 func bareGame(settings api.GameSettings, source fs.FS, disk *disk) *game {
-	g := &game{settings: settings, source: source, disk: disk, editor: editorlink.None, images: images{}, models: models{}, meshes: meshes{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, settings.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[api.TemplateRef]*scene.Template{}, components: scene.EngineTypes().With(api.Components())}
+	g := &game{settings: settings, source: source, disk: disk, editor: editorlink.None, images: images{}, models: models{}, meshes: meshes{}, textures: map[api.ImageRef]texture{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, settings.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[api.TemplateRef]*scene.Template{}, components: scene.EngineTypes().With(api.Components())}
 	g.useActions(nil)
 	return g
 }

@@ -54,20 +54,28 @@ func (im images) load(files fs.FS, path api.ImageRef) error {
 
 // read takes the image from its file. If that fails, the old one stays.
 func (im images) read(files fs.FS, path api.ImageRef) error {
+	img, err := readImage(files, path)
+	if err != nil {
+		return err
+	}
+	im[path] = graphics.NewImage(img)
+	return nil
+}
+
+func readImage(files fs.FS, path api.ImageRef) (image.Image, error) {
 	file, err := files.Open(path.String())
 	if err != nil {
-		return fmt.Errorf("load image: %w", err)
+		return nil, fmt.Errorf("load image: %w", err)
 	}
 	defer file.Close()
 	img, _, err := image.Decode(file)
 	if err != nil {
-		return fmt.Errorf("load image %s: %w", path, err)
+		return nil, fmt.Errorf("load image %s: %w", path, err)
 	}
 	if size := img.Bounds().Size(); max(size.X, size.Y) > graphics.LargestSide {
-		return fmt.Errorf("load image %s: it is %d by %d pixels, and a side can have %d at most", path, size.X, size.Y, graphics.LargestSide)
+		return nil, fmt.Errorf("load image %s: it is %d by %d pixels, and a side can have %d at most", path, size.X, size.Y, graphics.LargestSide)
 	}
-	im[path] = graphics.NewImage(img)
-	return nil
+	return img, nil
 }
 
 // shownFiles goes through the files of all images and models.

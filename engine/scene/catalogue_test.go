@@ -55,8 +55,8 @@ func TestSizesHaveAGizmo(t *testing.T) {
 }
 
 // A script gets a copy of a component. What a slice or a map points to would be
-// shared, so a change to it would count at once and without a check. The mesh of a MeshShape is
-// finished, and can be shared.
+// shared, so a change to it would count at once and without a check. What a
+// MeshShape points to never changes, so it can be shared.
 func TestComponentsForScriptsCanBeCopied(t *testing.T) {
 	for name, c := range EngineTypes().types {
 		if name == "Script" || name == "Tilemap" || name == "MeshShape" {

@@ -1,62 +1,58 @@
 # Plan 072: Meshes from code
 
-Signed off by the owner on 2027-01-02.
+Signed off by the owner on 2027-01-02, and again on the same day after the first version: see [the first version](#the-first-version).
 
 ## Why
 
-A game can only show 3D shapes that the engine has, or models from files. One that makes its world from rules, such as the ground of a map, has to put it together from models. Then every detail stops at the edge of a model.
+A game can only show 3D shapes that the engine has, or models from files. Some things have to be made by code: ground, water, trails, ropes, or a shape that changes.
 
 ## What the user gets
 
-A script builds a mesh and shows it on an entity. It has light and shadows, hides what is behind it and can be pointed at, as a model. It works in the game, in previews and in workbenches.
+An ordinary mesh, as Unity and Godot have it: points, and triangles between them. The engine knows nothing of what it is for.
 
 ```go
-mesh := script.NewMesh()
-mesh.Grid(script.Grid{Columns: 16, Rows: 16, Square: 1.0 / 16, Bottom: -1}, func(x, y int) (height float64, color script.Color) {
-	return heightAt(x, y), colorAt(x, y)
-})
-script.Get[script.MeshShape](tile).Show(mesh) // tile is a 3D entity
+mesh := &script.Mesh{
+	Points: []script.MeshPoint{
+		{At: script.Vec3{}, Color: green},
+		{At: script.Vec3{Z: 1}, Color: green},
+		{At: script.Vec3{X: 1}, Color: green},
+	},
+	Triangles: []int{0, 1, 2},
+}
+shape, _ := script.Get[script.MeshShape](ctx)
+shape.Show(mesh)
+script.Set(ctx, shape)
 ```
 
-- **`Triangle`** adds one triangle, and **`Box`** a box.
-- **`Grid`** asks a function for the height and the color of each square. It makes a flat top for each, and walls where heights differ. A square without a color is a hole.
-- **`Add`** copies another mesh into this one.
-- A mesh that is shown is finished. To change what is seen, a script builds a new one and shows that. Changing a finished one is an error that says so.
-- A mesh is not saved in the scene. The code makes it again.
+- **A point** has a place, a normal, a color and a place in an image. Scripts and packages can read and change all of it.
+- **What is left out is worked out:** a point without a normal gets that of its triangles, and a mesh without any colors is white.
+- **`Smooth`** works out all normals again, after the points have moved. **`Flat`** gives every triangle points of its own, for hard edges. **`Add`** copies another mesh into this one.
+- **The component `MeshShape`** shows a mesh, with an `Image` on it if one is chosen, and from `BothSides` if that is on. It has light and shadows, and can be pointed at, as a model.
+- **`Show` takes the mesh as it is then.** A script can keep the mesh, change it and show it again. `shape.Mesh()` returns a copy of what is shown.
+- **A mesh is not saved in the scene.** The code makes it again.
 
-## How
+## Not in the engine
 
-- Scripts describe, and compiled code makes the triangles. Building each square in an interpreted script took 640 ms for a map of 225 tiles with 16 by 16 squares. With a function that is asked for each square it took 81 ms.
-- A large surface is many meshes next to each other, and a change replaces one of them. There is no way to change a part of a mesh. Finding what is under the pointer takes 0.05 ms in 225 pieces, and 1.9 ms in one.
-- `Grid` also asks for the squares just outside of its edge, so that it knows which walls it needs there. If a square at the edge changes, the piece next to it has to be built again too.
-- A mesh is colored triangles and nothing else. What a square means is in the data of the game.
-- `solidsOf` in `engine/space.go` gets one more kind of component. Drawing, pointing and the editor then know it.
-
-## Steps
-
-1. `Mesh` with `Triangle` and `Box`, and the component `MeshShape`. Tests for light, shadows, pointing and a reload.
-2. `Grid` and `Add`, with tests for holes and for pieces that meet.
-3. A speed test at the size of a real map: one piece built again for each move of the pointer, and a handle that is dragged over the hills.
-4. A page in the guide with a small example, the architecture and the decisions.
+A grid of squares, terrain, noise and the like. A game makes what it needs of the points. If the same thing is needed again and again, it can become a package. Packages have the same access as a game.
 
 ## Not in this plan
 
-Textures, smooth slopes in `Grid`, moving single points, physics, and anything that knows about terrain or tiles.
+Skeletons, shaders of a game's own, more data on a point, and reading the mesh of a model.
+
+## Steps
+
+1. The mesh and the component, in place of those of the first version, with tests.
+2. The speed again, with the map of the first version.
+3. The guide with an ordinary example, the architecture and the decisions.
 
 ## Try it
 
-1. Open the example of the guide, and paint a hill in its workbench.
-2. Drag something over the hill.
+1. Follow "raise hills" in [the guide](../guide/17-3d.md#try-it-raise-hills), and draw a hill.
+2. Drag the rock over it.
 3. Change a color in the code while it is open.
 
-## Outcome
+## The first version
 
-**All four steps, 2027-01-02.** Built as planned, but for how a mesh is shown. It waits for the owner's review.
+It followed the wish of one game, a tower defense, and had `Mesh.Grid` in the engine: squares with a height and walls between them. Points were hidden, every side was flat, and a wall had the color of the top. The owner had asked for something general, and sent it back before it was pushed.
 
-- A script shows a mesh with `script.Set(tile, mesh.Shape())`, because that is how it changes every other component. `Shape` is also the moment when the mesh is finished.
-- A box made by code gives exactly the same picture as a `Shape`, with its light and its shadow. A mesh stays over a reload of the scripts.
-- A wall belongs to the piece that has the higher square, so no wall is there twice. Four pieces have the same triangles as one large grid.
-- Measured with `BenchmarkGround`, in a dev build on an M1 Max: a script makes one piece of 16 by 16 squares in 0.6 ms. 225 of them are drawn in 6 ms at 1280 by 720 with shadows, also right after one was replaced. The place under the pointer takes 0.2 ms.
-- The example of the guide builds its whole island again for each new hill, which takes up to 23 ms with about ten hills. Most of that is its own rule, which looks at every hill for every square.
-- The example was tried through the engine: its tool, its preview, the rock on a hill and a stroke. It was not clicked through by hand in the editor.
-- All sides of a square have its color. Grass with earth on its sides is not possible with `Grid` yet.
+The reason given for it was speed, and that was wrong. To fill ordinary lists for a map of 225 tiles takes an interpreted script 82 ms, and `Grid` took 81 ms. What had been slow was a call for each square.
