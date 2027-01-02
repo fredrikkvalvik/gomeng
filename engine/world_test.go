@@ -81,7 +81,7 @@ func isEntity(t *testing.T, want, got api.EntityID, why ...any) {
 }
 
 // field returns a field of the first script on an entity, as it is now.
-func field(t *testing.T, g *game, e *scene.Entity, name api.FieldName) api.Value {
+func field(t testing.TB, g *game, e *scene.Entity, name api.FieldName) api.Value {
 	t.Helper()
 	require.NotNil(t, e)
 	fields, err := g.ScriptFields(e.Components[0])
@@ -102,7 +102,7 @@ func named(g *game, name string) *scene.Entity {
 func births(t *testing.T, g *game) int64 { return field(t, g, named(g, "Counter"), "Births").Int }
 
 // add puts an entity in the scene that is being edited.
-func add(t *testing.T, g *game, data scene.EntityData) {
+func add(t testing.TB, g *game, data scene.EntityData) {
 	t.Helper()
 	require.NoError(t, g.Apply(atTheEnd(g.current.scene, []scene.EntityData{data})))
 }

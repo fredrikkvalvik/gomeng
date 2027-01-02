@@ -89,7 +89,7 @@ func TestExamplesHaveWhatTheyShow(t *testing.T) {
 }
 
 // skipIfShort marks a test as slow.
-func skipIfShort(t *testing.T) {
+func skipIfShort(t testing.TB) {
 	t.Helper()
 	if testing.Short() {
 		t.Skip("slow")

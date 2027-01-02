@@ -24,7 +24,7 @@ func touchable(id api.EntityID, script string, x, y float64) scene.EntityData {
 
 // hand is a pointer in a test.
 type hand struct {
-	t    *testing.T
+	t    testing.TB
 	g    *game
 	down bool
 }
@@ -62,7 +62,7 @@ func (h *hand) clicks(id api.EntityID) int64 {
 	return field(h.t, h.g, h.g.Entity(id), "Clicks").Int
 }
 
-func newHand(t *testing.T, entities ...scene.EntityData) *hand {
+func newHand(t testing.TB, entities ...scene.EntityData) *hand {
 	g := newSmall(t, "")
 	for _, data := range entities {
 		add(t, g, data)
