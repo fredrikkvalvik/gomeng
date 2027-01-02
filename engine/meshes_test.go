@@ -90,6 +90,22 @@ func TestAScriptMakesAMesh(t *testing.T) {
 	assert.Empty(t, logs.String())
 }
 
+func TestAScriptMakesAGrid(t *testing.T) {
+	logs := logged(t)
+	h := newHand(t, withScript(part(t, "hill", "", in3D(0, 0, 0), &scene.MeshShape{}), "Mason"))
+	h.sets("hill", "Slope", api.Value{Kind: api.KindBool, Bool: true})
+	h.sets("hill", "Size", api.Value{Kind: api.KindFloat, Float: 5})
+	h.g.step(1. / 60)
+	assert.Equal(t, 5., h.g.bodyHeight("hill"), "from 4 down to what is beside it, at -1")
+	assert.Empty(t, logs.String())
+
+	h.sets("hill", "Fails", api.Value{Kind: api.KindBool, Bool: true})
+	h.sets("hill", "Size", api.Value{Kind: api.KindFloat, Float: 6})
+	h.g.step(1. / 60)
+	assert.Contains(t, logs.String(), "no idea")
+	assert.Equal(t, 5., h.g.bodyHeight("hill"), "it still shows the old one")
+}
+
 // bodyHeight returns how high what is seen of an entity is.
 func (g *game) bodyHeight(id api.EntityID) float64 {
 	b, _ := g.bodyOf(g.Entity(id))

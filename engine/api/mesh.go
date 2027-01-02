@@ -43,9 +43,7 @@ func (m *Mesh) side(middle, across, up Vec3, color Color) {
 // add makes triangles between places around a flat side, which looks along front. Nothing is
 // added if it has no area.
 func (m *Mesh) add(front Vec3, color Color, around ...Vec3) {
-	if m.finished {
-		panic("a mesh cannot change after Shape: make a new one")
-	}
+	m.change()
 	length := front.Length()
 	if length == 0 {
 		return
@@ -56,6 +54,13 @@ func (m *Mesh) add(front Vec3, color Color, around ...Vec3) {
 	}
 	for next := first + 1; next+1 < uint32(len(m.points)); next++ {
 		m.corners = append(m.corners, first, next, next+1)
+	}
+}
+
+// change must be called before anything is added.
+func (m *Mesh) change() {
+	if m.finished {
+		panic("a mesh cannot change after Shape: make a new one")
 	}
 }
 

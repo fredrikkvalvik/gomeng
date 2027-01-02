@@ -153,6 +153,7 @@ func init() {
 			"Model":             reflect.TypeFor[api.Model](),
 			"MeshShape":         reflect.TypeFor[api.MeshShape](),
 			"Mesh":              reflect.TypeFor[api.Mesh](),
+			"Grid":              reflect.TypeFor[api.Grid](),
 			"MeshPoint":         reflect.TypeFor[api.MeshPoint](),
 			"ModelAnimationRef": reflect.TypeFor[api.ModelAnimationRef](),
 			"Light":             reflect.TypeFor[api.Light](),
