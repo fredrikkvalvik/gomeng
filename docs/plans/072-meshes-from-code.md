@@ -56,3 +56,14 @@ Skeletons, shaders of a game's own, more data on a point, and reading the mesh o
 It followed the wish of one game, a tower defense, and had `Mesh.Grid` in the engine: squares with a height and walls between them. Points were hidden, every side was flat, and a wall had the color of the top. The owner had asked for something general, and sent it back before it was pushed.
 
 The reason given for it was speed, and that was wrong. To fill ordinary lists for a map of 225 tiles takes an interpreted script 82 ms, and `Grid` took 81 ms. What had been slow was a call for each square.
+
+## Outcome
+
+**All three steps, 2027-01-02.** Built as planned. It waits for the owner's review.
+
+- A closed box made by code gives exactly the same picture as a `Shape`, with its light and its shadow. A mesh stays over a reload of the scripts.
+- A script can change single points of a mesh that it keeps, also in interpreted code.
+- A mesh whose triangles do not fit its points stops the script, and the log says which triangle it is. What was shown before stays.
+- Measured with `BenchmarkGround`, in a dev build on an M1 Max: a script makes a piece of 16 by 16 squares with smooth normals in 0.9 ms. 225 pieces, each with 256 boxes, are drawn in 7 to 9 ms at 1280 by 720 with shadows, also right after one was replaced. The place under the pointer takes 0.2 ms.
+- The example of the guide makes its whole island again for each new hill, in up to 22 ms with about ten hills.
+- The example was tried through the engine: its tool, its preview, the rock on a hill and a stroke. It was not clicked through by hand in the editor.
