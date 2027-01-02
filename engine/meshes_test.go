@@ -2,6 +2,7 @@ package engine
 
 import (
 	"bytes"
+	"encoding/gob"
 	"image"
 	"image/color"
 	"image/png"
@@ -151,6 +152,37 @@ func TestAScriptMakesAMesh(t *testing.T) {
 	h.g.step(1. / 60)
 	assert.Contains(t, logs.String(), "has the point 99, but there are 25 points")
 	assert.Equal(t, 3., h.g.bodyHeight("hill"), "it still shows the old one")
+}
+
+// The editor builds the game again when compiled code changes, and sends what runs to the new one.
+func TestMeshesGoOnInANewGame(t *testing.T) {
+	h := newHand(t,
+		withScript(part(t, "hill", "", in3D(0, 0, 0), &scene.MeshShape{BothSides: true}), "Mason"),
+		part(t, "box", "", in3D(0, 0, 0), &scene.MeshShape{}),
+		part(t, "other", "", in3D(0, 0, 0), &scene.MeshShape{}),
+		part(t, "empty", "", in3D(0, 0, 0), &scene.MeshShape{}),
+	)
+	h.sets("hill", "Squares", api.Value{Kind: api.KindInt, Int: 4})
+	h.g.step(1. / 60)
+	h.showsMesh("other", meshBox(1, api.Color{R: 1, A: 0.5}))
+	shape := func(id api.EntityID) *scene.MeshShape { return scene.ComponentsOf[scene.MeshShape](h.g.Entity(id))[0] }
+	*shape("box") = *shape("other")
+	hill, box := shape("hill").Mesh(), shape("box").Mesh()
+
+	saved, err := h.g.Save()
+	require.NoError(t, err)
+	assert.Len(t, saved.Current.Meshes, 2, "two entities share one")
+	var sent bytes.Buffer
+	require.NoError(t, gob.NewEncoder(&sent).Encode(saved))
+	var got scene.GameState
+	require.NoError(t, gob.NewDecoder(&sent).Decode(&got))
+	require.NoError(t, h.g.Load(got))
+	h.g.step(1. / 60)
+	assert.Equal(t, hill, shape("hill").Mesh())
+	assert.True(t, shape("hill").BothSides)
+	assert.Equal(t, box, shape("box").Mesh())
+	assert.Same(t, shape("box").Drawn(), shape("other").Drawn())
+	assert.Nil(t, shape("empty").Mesh())
 }
 
 // bodyHeight returns how high what is seen of an entity is.

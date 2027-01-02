@@ -41,6 +41,7 @@ func (g *game) newWorld(state scene.State) (*world, error) {
 	if w.file.IsSet() {
 		g.warnOfLacks(w.file, s)
 	}
+	showMeshes(s, state.Meshes)
 	if g.scripts != nil { // a thumbnail has none
 		g.scripts.Assign()
 	}
@@ -76,6 +77,7 @@ func (g *game) state(w *world) (state scene.State, err error) {
 	if state.Document, err = w.scene.Document(); err != nil {
 		return state, err
 	}
+	state.Meshes = shownMeshes(w.scene)
 	for _, e := range w.scene.Entities() {
 		if w.made[e.ID()] {
 			state.Made = append(state.Made, e.ID())

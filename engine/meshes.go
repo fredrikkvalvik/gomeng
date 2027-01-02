@@ -83,3 +83,43 @@ func (ms meshes) thing(mesh *api.Mesh) space.Thing {
 	}}
 	return ms[key]
 }
+
+// shownMeshes returns the meshes of a scene, for a State. One that several entities have is
+// there once.
+func shownMeshes(s *scene.Scene) (all []scene.MeshState) {
+	known := map[*api.Mesh]int{}
+	for _, e := range s.Entities() {
+		for i, c := range e.Components {
+			shape, ok := c.Data.(*scene.MeshShape)
+			if !ok || shape.Drawn() == nil {
+				continue
+			}
+			at, ok := known[shape.Drawn()]
+			if !ok {
+				at = len(all)
+				known[shape.Drawn()] = at
+				all = append(all, scene.MeshState{Mesh: *shape.Drawn()})
+			}
+			all[at].On = append(all[at].On, scene.MeshPlace{Entity: e.ID(), Component: i})
+		}
+	}
+	return all
+}
+
+// showMeshes puts the meshes of a State back.
+func showMeshes(s *scene.Scene, all []scene.MeshState) {
+	for _, m := range all {
+		var shown scene.MeshShape
+		shown.Show(&m.Mesh)
+		for _, on := range m.On {
+			e := s.Entity(on.Entity)
+			if e == nil || on.Component < 0 || on.Component >= len(e.Components) {
+				continue
+			}
+			if shape, ok := e.Components[on.Component].Data.(*scene.MeshShape); ok {
+				shown.Image, shown.BothSides = shape.Image, shape.BothSides
+				*shape = shown
+			}
+		}
+	}
+}

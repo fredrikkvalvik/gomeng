@@ -14,6 +14,19 @@ type State struct {
 	Scripts  []ScriptState
 	Made     []api.EntityID // the entities that scripts have made
 	Strayed  bool           // scripts have made or removed entities
+	Meshes   []MeshState    // what scripts show with a MeshShape, which no file has
+}
+
+// MeshState is a mesh that a script has made, and where it is seen.
+type MeshState struct {
+	Mesh api.Mesh
+	On   []MeshPlace
+}
+
+// MeshPlace is a MeshShape on an entity.
+type MeshPlace struct {
+	Entity    api.EntityID
+	Component int // index in Entity.Components
 }
 
 // GameState is everything that runs in a game, as plain data.

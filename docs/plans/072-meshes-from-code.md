@@ -67,3 +67,5 @@ The reason given for it was speed, and that was wrong. To fill ordinary lists fo
 - Measured with `BenchmarkGround`, in a dev build on an M1 Max: a script makes a piece of 16 by 16 squares with smooth normals in 0.9 ms. 225 pieces, each with 256 boxes, are drawn in 7 to 9 ms at 1280 by 720 with shadows, also right after one was replaced. The place under the pointer takes 0.2 ms.
 - The example of the guide makes its whole island again for each new hill, in up to 22 ms with about ten hills.
 - The example was tried through the engine: its tool, its preview, the rock on a hill and a stroke. It was not clicked through by hand in the editor.
+
+**Meshes go on in a new game, 2027-01-02.** The tower defense tried meshes for its ground. They were gone after `Reload` of `gametest`, which saves the whole game and loads it again. The editor does the same when the code of a compiled package changes. A `scene.State` has the meshes now, and the protocol is version 57.
