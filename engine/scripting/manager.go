@@ -141,36 +141,48 @@ func NewManager(dir paths.OnDisk, files fs.FS, compiled Host) (*Manager, error) 
 	return m, nil
 }
 
-// feed gives a host the data, and finds out what types the host has.
+// feed gives a host the data, and finds out what types the host has if it is not in use yet.
 func (m *Manager) feed(host Host) error {
-	types, err := host.Types()
-	if err != nil {
-		return err
+	types := m.types
+	if host != m.host {
+		var err error
+		if types, err = typesOf(host); err != nil {
+			return err
+		}
 	}
 	if m.hasData {
 		if err := m.give(host); err != nil {
 			return fmt.Errorf("load data: %w", err)
 		}
 	}
-	// These are compiled, so the host does not know them.
-	types.Components = api.ComponentTypes()
-	if err := data.AddSettings(&types); err != nil {
-		return err
-	}
 	news := m.types != nil && !slices.Equal(m.types.Problems, types.Problems)
-	m.types = &types
+	m.types = types
 	if news {
 		m.LogProblems()
 	}
 	if m.follows {
-		for _, problem := range data.Check(types, m.data) {
+		for _, problem := range data.Check(*types, m.data) {
 			m.logger().Warn("data not used", "detail", problem.String())
 		}
-		for _, problem := range data.LacksIn(types, m.data, m.Has) {
+		for _, problem := range data.LacksIn(*types, m.data, m.Has) {
 			m.logger().Warn("something in the data is missing", "detail", problem.String())
 		}
 	}
 	return nil
+}
+
+// typesOf describes all types that the scripts and data of a host can have.
+func typesOf(host Host) (*api.Types, error) {
+	types, err := host.Types()
+	if err != nil {
+		return nil, err
+	}
+	// These are compiled, so the host does not know them.
+	types.Components = api.ComponentTypes()
+	if err := data.AddSettings(&types); err != nil {
+		return nil, err
+	}
+	return &types, nil
 }
 
 // LogProblems logs what in the code of the scripts has no effect. After a reload that happens
