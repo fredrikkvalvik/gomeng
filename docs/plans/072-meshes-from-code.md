@@ -48,3 +48,15 @@ Textures, smooth slopes in `Grid`, moving single points, physics, and anything t
 1. Open the example of the guide, and paint a hill in its workbench.
 2. Drag something over the hill.
 3. Change a color in the code while it is open.
+
+## Outcome
+
+**All four steps, 2027-01-02.** Built as planned, but for how a mesh is shown. It waits for the owner's review.
+
+- A script shows a mesh with `script.Set(tile, mesh.Shape())`, because that is how it changes every other component. `Shape` is also the moment when the mesh is finished.
+- A box made by code gives exactly the same picture as a `Shape`, with its light and its shadow. A mesh stays over a reload of the scripts.
+- A wall belongs to the piece that has the higher square, so no wall is there twice. Four pieces have the same triangles as one large grid.
+- Measured with `BenchmarkGround`, in a dev build on an M1 Max: a script makes one piece of 16 by 16 squares in 0.6 ms. 225 of them are drawn in 6 ms at 1280 by 720 with shadows, also right after one was replaced. The place under the pointer takes 0.2 ms.
+- The example of the guide builds its whole island again for each new hill, which takes up to 23 ms with about ten hills. Most of that is its own rule, which looks at every hill for every square.
+- The example was tried through the engine: its tool, its preview, the rock on a hill and a stroke. It was not clicked through by hand in the editor.
+- All sides of a square have its color. Grass with earth on its sides is not possible with `Grid` yet.

@@ -27,7 +27,7 @@ This guide explains the ideas first, then walks you through adding something to 
 14. [Images that move](14-images-that-move.md): cut a sheet into frames, and play animations
 15. [Maps](15-maps.md): paint a map of tiles, and find ways through it
 16. [Isometric and other slanted views](16-isometric.md): show a map from an angle
-17. [3D](17-3d.md): use models, light and a 3D camera, and mix them with 2D
+17. [3D](17-3d.md): use models, light and a 3D camera, make shapes in code, and mix it all with 2D
 18. [Physics](18-physics.md): let things fall, bounce and stop at walls
 
 ## Data and effects

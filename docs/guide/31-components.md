@@ -43,6 +43,7 @@ The package `physics2d` has [three more](18-physics.md#three-kinds-of-things). T
 | `Surroundings` | The sky, the light from everywhere, and fog |
 | `Shape` | Shows a box, a ball, a cylinder or a plane |
 | `Model` | Shows a 3D model, and plays its animations |
+| `MeshShape` | Shows a shape [made by a script](17-3d.md#shapes-made-by-code) |
 | `Facing` | Says how what is 2D on the entity [is turned](17-3d.md#flat-things-in-the-3d-world) |
 | `Shading` | Says if the entity takes light, and if it throws a shadow |
 | `View3D` | Shows the 3D world in [a picture](17-3d.md#a-picture-of-the-3d-world) on something 2D |
