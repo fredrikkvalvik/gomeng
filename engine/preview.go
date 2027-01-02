@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -246,12 +247,14 @@ func (p *previewer) tell(field api.FieldName, to any) {
 }
 
 // giveData gives the scripts the data of the real game, with what the user tries.
-func (p *previewer) giveData(real *game) error {
-	err := p.scripts.SetData(real.scripts.Data())
-	if err == nil && p.wanted.Try != nil {
-		err = p.scripts.EditData(p.wanted.Try)
+func (p *previewer) giveData(real *game) (err error) {
+	tables := real.scripts.Data()
+	if p.wanted.Try != nil {
+		if tables, _, err = data.Apply(tables, p.wanted.Try); err != nil {
+			return err
+		}
 	}
-	return err
+	return p.scripts.SetData(tables)
 }
 
 // copyScripts gets a new copy whenever the real game has new scripts. It returns true
