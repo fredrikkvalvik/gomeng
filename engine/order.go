@@ -31,7 +31,7 @@ func (p drawn) first() bool { return p.strip <= 0 }
 
 // order returns the parts of all entities that are not hidden, in the order they are
 // drawn: the last one is on top. Layers count first, then the scenes, the global one
-// below the current one, and then the place in the scene. What moves with an entity
+// below the current one, then the scenery, and then the place in the scene. What moves with an entity
 // that has a DepthSort comes right after that, sorted by its depth in a lens.
 //
 // Pictures are only in it if they are given. They come after the entities of their layer, or
@@ -39,14 +39,18 @@ func (p drawn) first() bool { return p.strip <= 0 }
 func (g *game) order(lens lens, pictures ...drawn) []drawn {
 	var all []*scene.Entity
 	var sorting bool
-	for _, w := range g.worlds() {
-		for _, e := range w.scene.Entities() {
+	add := func(entities []*scene.Entity) {
+		for _, e := range entities {
 			if !e.IsHidden() {
 				all = append(all, e)
 				sorting = sorting || scene.Has[scene.DepthSort](e)
 			}
 		}
 	}
+	for _, w := range g.worlds() {
+		add(w.scene.Entities())
+	}
+	add(g.scenery.shown())
 	parts := make([]drawn, 0, len(all)+len(pictures))
 	if sorting {
 		parts = g.sorted(lens, all, pictures, parts)

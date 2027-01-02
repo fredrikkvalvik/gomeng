@@ -94,20 +94,22 @@ type game struct {
 	disk      *disk
 	speed     float64 // of the game's time; 0 is a pause
 	plain     plainFrames
-	clock     float64                    // how long tiles have been animated, in seconds of the game
-	realClock float64                    // the same, whatever the speed of the game is
-	arranged  bool                       // what arrange does is up to date
-	stacked   map[*scene.Entity]api.Vec2 // the size of every Stack
-	themes    []*scene.Theme             // those that count for the whole game
-	warned    map[string]bool            // see warnOnce
-	log       *slog.Logger               // nil for the usual one
-	alone     bool                       // it cannot go to other scenes or quit
-	over      bool                       // a script has quit
-	daylight  bool                       // the 3D world has a light if nothing in it is one
-	dark      bool                       // the 3D world has a black sky if nothing in it has Surroundings
-	cutout    bool                       // the eye of the editor sees neither the sky nor a grid
-	previews  previews                   // for the editor
-	canvas    *graphics.Target           // the SmallScreen before it is enlarged; nil until it is drawn
+	clock     float64                       // how long tiles have been animated, in seconds of the game
+	realClock float64                       // the same, whatever the speed of the game is
+	arranged  bool                          // what arrange does is up to date
+	stacked   map[*scene.Entity]api.Vec2    // the size of every Stack
+	themes    []*scene.Theme                // those that count for the whole game
+	warned    map[string]bool               // see warnOnce
+	log       *slog.Logger                  // nil for the usual one
+	alone     bool                          // it cannot go to other scenes or quit
+	over      bool                          // a script has quit
+	daylight  bool                          // the 3D world has a light if nothing in it is one
+	dark      bool                          // the 3D world has a black sky if nothing in it has Surroundings
+	cutout    bool                          // the eye of the editor sees neither the sky nor a grid
+	previews  previews                      // for the editor
+	scenery   scenery                       // for the editor
+	makers    map[api.EntityID]api.EntityID // in the game of a scenery: the stand-in that an entity comes from
+	canvas    *graphics.Target              // the SmallScreen before it is enlarged; nil until it is drawn
 
 	components *scene.Catalogue // the types that there are
 }
@@ -181,6 +183,7 @@ func (g *game) Update() error {
 	g.scripts.Reload(g.spawnWished)
 	g.reloadImages()
 	g.previews.update(g)
+	g.scenery.update(g)
 	playing := g.editor.Playing()
 	g.sounds.pause(!playing)
 	if !playing {

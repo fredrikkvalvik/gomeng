@@ -360,7 +360,12 @@ type MapView struct{ Map script.Ref[WorldMap] }
 
 func (v *MapView) ScriptName() string { return "MapView" }
 
-func (v *MapView) Start(ctx script.Context) {
+func (v *MapView) Start(ctx script.Context) { v.draw(ctx) }
+
+// Preview is what the editor shows before you press Play.
+func (v *MapView) Preview(p script.ScenePreview) { v.draw(p) }
+
+func (v *MapView) draw(ctx script.Context) {
 	m, _ := v.Map.Get()
 	for _, path := range m.Paths {
 		from, ok := m.at(path.From)
@@ -381,6 +386,7 @@ func (v *MapView) Start(ctx script.Context) {
 script.Register(func() script.Script { return &MapView{} })
 ```
 
-20. In the main window, open the scene `main`. Add an entity with the **Script: MapView**, and choose `forest` next to **Map**. Press Cmd+S, and click **Play**.
+20. In the main window, open the scene `main`. Add an entity with the **Script: MapView**, and choose `forest` next to **Map**. The map is in the scene at once, because the script has a [`Preview`](21-previews.md#see-what-a-script-makes-in-the-scene). Move a place in the workbench, and it moves here too.
+21. Press Cmd+S, and click **Play**. Now `Start` has made the map.
 
 Previous: [Making a workbench](25-workbenches.md) | Next: [Saving](27-saving.md)

@@ -34,7 +34,8 @@ type instance struct {
 	script   Script
 	ctx      Context
 	handlers []Handler
-	stopped  bool // it failed, so it gets no messages
+	stopped  bool     // it failed, so it gets no messages
+	preview  *inScene // only this runs, if it is not nil
 
 	timers     []*timer
 	animations []*animation
@@ -119,6 +120,10 @@ func (h *Host) Start(id int) (err error) {
 	if err != nil {
 		return err
 	}
+	if in.preview != nil {
+		in.preview.update(in.ctx)
+		return nil
+	}
 	if st, ok := in.script.(Starter); ok {
 		st.Start(in.ctx)
 	}
@@ -132,6 +137,10 @@ func (h *Host) Update(id int, dt float64) (err error) {
 	in, err := h.get(id)
 	if err != nil {
 		return err
+	}
+	if in.preview != nil {
+		in.preview.update(in.ctx)
+		return nil
 	}
 	if u, ok := in.script.(Updater); ok {
 		u.Update(in.ctx, dt)
@@ -156,6 +165,9 @@ func (h *Host) SetField(id int, name api.FieldName, v api.Value) (err error) {
 	in, err := h.get(id)
 	if err != nil {
 		return err
+	}
+	if in.preview != nil {
+		in.preview.changed = true
 	}
 	return value.SetField(in.script, name, v)
 }

@@ -63,6 +63,7 @@ func (g *game) Apply(edit scene.Edit) error {
 		err = g.follow(w)
 	}
 	if err == nil {
+		g.scenery.stale = true
 		return nil
 	}
 	errs := []error{err}
@@ -219,6 +220,8 @@ func (g *game) Load(state scene.GameState) error {
 	if state.Speed != nil {
 		g.speed = state.Speed.Times
 	}
+	g.scenery.hide(g)
+	g.scenery.stale = true
 	g.wipe()
 	g.sounds.stop()    // they start again where the systems say
 	clear(g.templates) // the files may have changed
@@ -247,10 +250,16 @@ func (g *game) Types() *api.Types {
 }
 
 // SetData replaces all data with that of the editor.
-func (g *game) SetData(tables []api.DataTable) error { return g.scripts.SetData(tables) }
+func (g *game) SetData(tables []api.DataTable) error {
+	g.scenery.stale, g.scenery.data = true, true
+	return g.scripts.SetData(tables)
+}
 
 // EditData makes an edit to the data.
-func (g *game) EditData(edit data.Edit) error { return g.scripts.EditData(edit) }
+func (g *game) EditData(edit data.Edit) error {
+	g.scenery.stale, g.scenery.data = true, true
+	return g.scripts.EditData(edit)
+}
 
 // RunTool lets a tool of the editor act, and says what it looks like then.
 func (g *game) RunTool(call api.ToolCall) (api.ToolAnswer, error) { return g.scripts.RunTool(call) }

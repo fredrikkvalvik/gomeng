@@ -149,10 +149,16 @@ func (g *game) drawPart(target *graphics.Target, p drawn, place func() scene.Mat
 // nil. With an eye, only the 3D world is seen, from there.
 func (g *game) At(p api.Vec2, eye *scene.Eye) *scene.Entity {
 	lens := g.lensOf(eye)
-	if e := g.topmost(lens, p, g.seen).entity; e != nil {
-		return e
+	e := g.topmost(lens, p, g.seen).entity
+	if e == nil {
+		e = g.topmost(lens, p, g.touched).entity
 	}
-	return g.topmost(lens, p, g.touched).entity
+	if e != nil {
+		if maker := g.scenery.maker(e); maker.IsSet() {
+			return g.Entity(maker)
+		}
+	}
+	return e
 }
 
 // topmost returns the first entity from the top that has one of its shapes at a

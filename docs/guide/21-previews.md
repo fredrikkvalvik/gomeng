@@ -100,6 +100,32 @@ The shape is drawn around the origin of the preview. In 3D, it lies on the groun
 - The preview has only the values of the entry itself. For those of an entry that it refers to, click the arrow next to that value.
 - A circle is always round here, also if your game shows it as an oval because of a `Projection`.
 
+## See what a script makes in the scene
+
+A script that makes something in `Start`, such as a map, leaves the scene empty until you press **Play**. Give it the method `Preview`, and the editor shows that before:
+
+```go
+func (v *Forest) Start(ctx script.Context) { v.plant(ctx, random.NewSeed()) }
+
+// Preview is only called by the editor.
+func (v *Forest) Preview(p script.ScenePreview) { v.plant(p, p.Seed()) }
+
+func (v *Forest) plant(ctx script.Context, seed int) {
+	luck := random.New(seed, "trees")
+	for range v.Trees {
+		ctx.Spawn(v.Tree, script.Vec2{X: luck.Between(-5, 5), Y: luck.Between(-3, 3)})
+	}
+}
+```
+
+- **The fields of the script say what there is to see.** The editor calls `Preview` again when you change one of them, the data or the code. Nothing shows while a field is empty that must not be.
+- **The same values always look the same.** `p.Seed()` is the same number each time, for [`random.New`](09-moving-and-luck.md). If the things that you spawn need luck as well, send them a seed in a message. Do not use `math/rand` here: it gives other numbers every time. Previews of data have `p.Seed()` too.
+- **Nothing of it is in the scene file.** A click on a tree selects the entity with the script. With **Play**, the preview goes away, and the game begins with `Start`.
+- **It stands still.** No time passes, and there is no sound. `Preview` sees its own entity and all data, but no other entities of the scene.
+- **Use `p.Show` for many things.** It works as for data: what has the same ID stays, and only gets its message again. What you make with `Spawn` is made anew at each change.
+
+[Draw a map](26-draw-a-map.md) has an example to follow.
+
 ## More scripts in a preview
 
 Some things need more than a target. A tower of `examples/defense` asks who is in range, and the script `Horde` of the game answers: it sends the enemies, and knows where they are. An empty scene has no `Horde`, so the preview of a tower adds one. `p.Add` makes an entity with a script, straight from code:

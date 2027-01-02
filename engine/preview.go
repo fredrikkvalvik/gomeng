@@ -15,7 +15,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
-	"github.com/fredrikkvalvik/gomeng/engine/scripting"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
@@ -93,13 +92,10 @@ const (
 // game with its own copy of the scripts, so nothing that happens there gets to the real
 // game.
 type previewer struct {
-	id      int // of the preview, see protocol.ShowPreview
-	scripts *scripting.Manager
-	types   *api.Types         // those of the real game when it was time to copy the scripts
-	copying chan copyResult    // nil unless scripts are being copied
-	log     *problemLog        // of scripts and game
-	game    *game              // nil until there is something to show
-	wanted  editorlink.Preview // what it shows
+	scriptCopy
+	id     int                // of the preview, see protocol.ShowPreview
+	game   *game              // nil until there is something to show
+	wanted editorlink.Preview // what it shows
 
 	problem string        // why there is no picture
 	told    bool          // the editor knows the problem
@@ -126,26 +122,6 @@ type previewScript struct {
 	Follows, Repeats, Spawned, Selects, Over, Dark bool
 	Around                                         api.Vec3
 	Held                                           []api.EntityRef
-}
-
-type copyResult struct {
-	scripts *scripting.Manager
-	log     *problemLog
-	err     error
-}
-
-// close ends a previewer that is not used again.
-func (p *previewer) close() {
-	if p.scripts != nil {
-		p.scripts.Close()
-	}
-	if p.copying != nil {
-		go func() {
-			if r := <-p.copying; r.scripts != nil {
-				r.scripts.Close()
-			}
-		}()
-	}
 }
 
 // update lets the preview go on by one update.
@@ -257,36 +233,11 @@ func (p *previewer) giveData(real *game) error {
 // copyScripts gets a new copy whenever the real game has new scripts. It returns true
 // when one has come.
 func (p *previewer) copyScripts(real *game) bool {
-	if types := real.scripts.Types(); types != p.types && p.copying == nil {
-		p.types = types
-		done := make(chan copyResult, 1)
-		p.copying = done
-		go func() {
-			log := &problemLog{}
-			scripts, err := real.scripts.Copy(slog.New(log))
-			done <- copyResult{scripts, log, err}
-		}()
+	copied := p.follow(real)
+	if copied && p.game != nil {
+		p.game.global, p.game.current = nil, nil // their scripts are gone
 	}
-	select {
-	case r := <-p.copying:
-		p.copying = nil
-		if r.err != nil {
-			if p.scripts == nil {
-				real.logger().Error("previews do not work", "error", r.err)
-			}
-			return false // the real game says what is wrong with new scripts
-		}
-		if p.scripts != nil {
-			p.scripts.Close()
-		}
-		p.scripts, p.log = r.scripts, r.log
-		if p.game != nil {
-			p.game.global, p.game.current = nil, nil // their scripts are gone
-		}
-		return true
-	default:
-		return false
-	}
+	return copied
 }
 
 // start makes the entry from its beginning, in a new game that keeps only what takes

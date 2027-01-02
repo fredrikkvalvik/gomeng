@@ -127,6 +127,7 @@ type ScriptType struct {
 	Fields  []FieldShape
 	Tools   []ToolType
 	Overlay bool   // it has one
+	Preview bool   // it has one, for a scene that is not played
 	In      string // its Go struct, as in a FieldShape, for the editor to find its comment
 }
 

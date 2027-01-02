@@ -264,6 +264,9 @@ func (c scriptContext) spawned(id api.EntityID, err error) api.EntityRef {
 	if err != nil {
 		c.game.logger().Error("entity not made", "script", c.script, "entity", c, "error", err)
 	}
+	if c.game.makers != nil {
+		c.game.makers[id] = c.game.makerOf(c.entity)
+	}
 	return id.Ref()
 }
 

@@ -8,13 +8,11 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// Preview is a small scene of its own, in which the editor shows an entry of data. It can do
-// all that a Context can, for an entity in the middle of an empty scene. From the global
-// scene it has only the Theme. It becomes a 3D scene as soon as something 3D is spawned in
-// it. What happens in it changes nothing in the game.
-type Preview interface {
+// ScenePreview is what the editor shows of a script in a scene that is not played, see
+// ScenePreviewer. It can do all that a Context can, in a copy of the game where only such
+// previews are. So what happens in it changes nothing in the game.
+type ScenePreview interface {
 	Context
-	Remembering
 
 	// Show says that there is a copy of a template at a position. A preview made with Show is
 	// never out of date: its function is called again whenever something changes, and says what
@@ -22,11 +20,27 @@ type Preview interface {
 	// position if that is another one than last time, and always the message, which can be
 	// nil. What is not shown again is removed, and what is gone by itself comes back.
 	//
-	// Use it for everything in a preview. Spawn, for what goes on by itself, makes a new copy
-	// each time the preview starts over.
+	// Use it for everything in a preview. Spawn makes a new copy each time the preview starts
+	// over.
 	Show(id string, template TemplateRef, position Vec2, message any)
 	// Show3D is Show for a template that has a Transform3D.
 	Show3D(id string, template TemplateRef, place Vec3, message any)
+
+	// Seed is for everything random in a preview. It is always the same, so the preview only
+	// changes when what it is made from does. See the package random:
+	//
+	//	luck := random.New(p.Seed(), "map")
+	Seed() int
+}
+
+// Preview is a small scene of its own, in which the editor shows an entry of data. It can do
+// all that a Context can, for an entity in the middle of an empty scene. From the global
+// scene it has only the Theme. It becomes a 3D scene as soon as something 3D is spawned in
+// it. What happens in it changes nothing in the game.
+type Preview interface {
+	ScenePreview
+	Remembering
+
 	// Add makes an entity with a script, straight from code. It is for what the preview needs
 	// and nobody sees, such as somebody who sends the enemies. The script does not have to be
 	// registered. As with Spawn, it goes on by itself until the preview starts over.
@@ -126,22 +140,11 @@ type preview struct {
 	Held    []EntityRef // what is shown by a name in the Selection
 
 	show    func(p Preview, key EntryKey)
-	showing bool // show is being called
-	calls   int  // of show
-	shown   map[string]*shownThing
+	showing showing
 	step    func(dt float64)
 	memory  memory
 
 	run api.PreviewRun // does all of it in a compiled package, if the preview is of that
-}
-
-// shownThing is an entity from Show.
-type shownThing struct {
-	entity   EntityRef
-	template TemplateRef
-	place    Vec3
-	call     int  // the last call of show that has shown it
-	coming   bool // it is new, so it may not be there in the next update
 }
 
 func (p *preview) ScriptName() string { return string(api.PreviewScript) }
@@ -158,7 +161,7 @@ func (p *preview) Start(ctx Context) {
 			p.runThere(0)
 			return
 		}
-		p.show, p.shown = of.show, map[string]*shownThing{}
+		p.show = of.show
 		p.showAll(ctx)
 		return
 	}
@@ -171,14 +174,7 @@ func (p *preview) Update(ctx Context, dt float64) {
 		return
 	}
 	p.memory.update(p.Remembered)
-	again := p.Changed
-	for _, s := range p.shown {
-		if _, there := ctx.Entity(s.entity); !there && !s.coming {
-			again = true
-		}
-		s.coming = false
-	}
-	if again {
+	if lost := p.showing.lost(ctx); p.Changed || lost {
 		p.Changed = false
 		p.showAll(ctx)
 	}
@@ -192,7 +188,7 @@ func (p *preview) Update(ctx Context, dt float64) {
 func (p *preview) hold() {
 	var held []EntityRef
 	for _, name := range p.Selection {
-		if s := p.shown[string(name)]; s != nil {
+		if s := p.showing.things[string(name)]; s != nil {
 			held = append(held, s.entity)
 		}
 	}
@@ -202,17 +198,7 @@ func (p *preview) hold() {
 // showAll calls show, and removes what it does not show any more.
 func (p *preview) showAll(ctx Context) {
 	p.Handles, p.step, p.Follows, p.Selects, p.Around, p.Dark = nil, nil, false, false, Vec3{}, false
-	p.calls++
-	p.showing = true
-	p.show(previewContext{ctx, p}, p.Key)
-	p.showing = false
-	for id, s := range p.shown {
-		if s.call == p.calls {
-			continue
-		}
-		ctx.Destroy(s.entity)
-		delete(p.shown, id)
-	}
+	p.showing.call(ctx, func() { p.show(previewContext{ctx, p}, p.Key) })
 	p.Repeats = !p.Spawned
 }
 
@@ -240,54 +226,21 @@ type previewContext struct {
 	of *preview
 }
 
+func (c previewContext) Seed() int { return previewSeed }
+
 func (c previewContext) Show(id string, template TemplateRef, position Vec2, message any) {
-	c.put(id, template, Vec3{X: position.X, Y: position.Y}, message,
-		func() EntityRef { return c.Context.Spawn(template, position) },
-		func(e Entity) { e.SetPosition(position) })
+	c.of.shows()
+	c.of.showing.flat(c.Context, id, template, position, message)
 }
 
 func (c previewContext) Show3D(id string, template TemplateRef, place Vec3, message any) {
-	c.put(id, template, place, message,
-		func() EntityRef { return c.Context.Spawn3D(template, place) },
-		func(e Entity) {
-			at, _ := Get[Transform3D](e)
-			at.Position = place
-			Set(e, at)
-		})
+	c.of.shows()
+	c.of.showing.solid(c.Context, id, template, place, message)
 }
 
-// put is Show for both kinds of places.
-func (c previewContext) put(id string, template TemplateRef, place Vec3, message any, spawn func() EntityRef, move func(Entity)) {
-	p := c.of
-	if !p.showing {
-		panic("Show is for the function of the preview, and not for later")
-	}
+func (p *preview) shows() {
 	if p.Spawned {
 		panic(noSpawn)
-	}
-	s := p.shown[id]
-	if s != nil && s.call == p.calls {
-		panic(fmt.Sprintf("two things are shown as %q", id))
-	}
-	if s != nil {
-		e, there := c.Entity(s.entity)
-		switch {
-		case there && s.template != template:
-			c.Destroy(s.entity)
-			s = nil
-		case !there:
-			s = nil
-		case s.place != place:
-			move(e)
-		}
-	}
-	if s == nil {
-		s = &shownThing{entity: spawn(), template: template, coming: true}
-		p.shown[id] = s
-	}
-	s.place, s.call = place, p.calls
-	if message != nil {
-		c.Send(s.entity, message)
 	}
 }
 
@@ -324,7 +277,7 @@ func (c previewContext) Add(s Script, position Vec2) EntityRef {
 }
 
 func (p *preview) spawns() {
-	if len(p.shown) > 0 {
+	if len(p.showing.things) > 0 {
 		panic(noSpawn)
 	}
 	p.Spawned, p.Repeats = true, false
@@ -356,3 +309,105 @@ func (c previewContext) Dark() { c.of.Dark = true }
 func (c previewContext) Update(step func(dt float64)) { c.of.step, c.of.Follows = step, true }
 
 func (c previewContext) StartOver() { c.of.Over = true }
+
+// shownThing is an entity from Show.
+type shownThing struct {
+	entity   EntityRef
+	template TemplateRef
+	place    Vec3
+	call     int  // the last call that has shown it
+	coming   bool // it is new, so it may not be there in the next update
+}
+
+// showing is what a preview has made with Show, by its id.
+type showing struct {
+	things map[string]*shownThing
+	calls  int  // of the function of the preview
+	now    bool // that is being called
+}
+
+// call calls the function of a preview, and removes what it does not show any more.
+func (s *showing) call(ctx Context, show func()) {
+	if s.things == nil {
+		s.things = map[string]*shownThing{}
+	}
+	s.calls++
+	s.now = true
+	show()
+	s.now = false
+	for id, thing := range s.things {
+		if thing.call == s.calls {
+			continue
+		}
+		ctx.Destroy(thing.entity)
+		delete(s.things, id)
+	}
+}
+
+// lost says if something is gone by itself.
+func (s *showing) lost(ctx Context) (lost bool) {
+	for _, thing := range s.things {
+		if _, there := ctx.Entity(thing.entity); !there && !thing.coming {
+			lost = true
+		}
+		thing.coming = false
+	}
+	return lost
+}
+
+// flat is Show.
+func (s *showing) flat(ctx Context, id string, template TemplateRef, position Vec2, message any) {
+	s.put(ctx, id, template, Vec3{X: position.X, Y: position.Y}, message,
+		func() EntityRef { return ctx.Spawn(template, position) },
+		func(e Entity) { e.SetPosition(position) })
+}
+
+// solid is Show3D.
+func (s *showing) solid(ctx Context, id string, template TemplateRef, place Vec3, message any) {
+	s.put(ctx, id, template, place, message,
+		func() EntityRef { return ctx.Spawn3D(template, place) },
+		func(e Entity) {
+			at, _ := Get[Transform3D](e)
+			at.Position = place
+			Set(e, at)
+		})
+}
+
+// put is Show for both kinds of places.
+func (s *showing) put(ctx Context, id string, template TemplateRef, place Vec3, message any, spawn func() EntityRef, move func(Entity)) {
+	if !s.now {
+		panic("Show is for the function of the preview, and not for later")
+	}
+	thing := s.things[id]
+	if thing != nil && thing.call == s.calls {
+		panic(fmt.Sprintf("two things are shown as %q", id))
+	}
+	if thing != nil {
+		e, there := ctx.Entity(thing.entity)
+		switch {
+		case there && thing.template != template:
+			ctx.Destroy(thing.entity)
+			thing = nil
+		case !there:
+			thing = nil
+		case thing.place != place:
+			move(e)
+		}
+	}
+	if thing == nil {
+		thing = &shownThing{entity: spawn(), template: template, coming: true}
+		s.things[id] = thing
+	}
+	thing.place, thing.call = place, s.calls
+	if message != nil {
+		ctx.Send(thing.entity, message)
+	}
+}
+
+func (c sceneContext) Show(id string, template TemplateRef, position Vec2, message any) {
+	c.of.showing.flat(c.Context, id, template, position, message)
+}
+
+func (c sceneContext) Show3D(id string, template TemplateRef, place Vec3, message any) {
+	c.of.showing.solid(c.Context, id, template, place, message)
+}

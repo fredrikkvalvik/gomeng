@@ -216,6 +216,9 @@ func (g *game) ScriptProblem() string {
 			problems = append(problems, s.problem)
 		}
 	}
+	if g.scenery.problem != nil {
+		problems = append(problems, "preview of a script: "+g.scenery.problem.Error())
+	}
 	return strings.Join(problems, "\n")
 }
 

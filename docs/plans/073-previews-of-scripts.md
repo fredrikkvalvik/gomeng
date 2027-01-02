@@ -38,3 +38,12 @@ Other entities of the scene, as seen from `Preview`. Anything that moves.
 ## How others do it
 
 Unity runs the normal code of a script in the editor with `ExecuteAlways`, and warns that it must guard itself against changing the scene. Unreal has a seeded `RandomStream`, which gives the same numbers each time. Here the editor has a function of its own, and the copy of the game is the guard.
+
+## Outcome
+
+**Steps 2 to 5, 2027-01-02.** Built as planned. It waits for the owner's review.
+
+- The map of the guide was made from the text of the guide in a copy of the project. Its preview and the played game give exactly the same picture, and a click on a place selects the entity with the script.
+- Scenes with such scripts need another copy of the scripts, which takes about 0.6 s when the scene opens, and 90 MB. Others need nothing.
+- Lights and cameras that a preview makes do not count in the scene.
+- It was not clicked through by hand in the editor.

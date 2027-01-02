@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/random"
 )
 
 // Board is data whose preview is made with Show.
@@ -87,3 +88,42 @@ func (t *Tile) Hear(ctx script.Context, w Written) {
 }
 
 func (t *Tile) Update(ctx script.Context, dt float64) { t.Age += dt }
+
+// BoardView puts the tiles of a Board in a scene. In the editor, its preview does.
+type BoardView struct {
+	Board script.Ref[Board]
+	Move  float64 // how far to the right
+	Wrong bool    // the preview fails
+	Loose bool    // the preview uses Spawn
+
+	Calls int // of Preview
+}
+
+func (v *BoardView) ScriptName() string { return "BoardView" }
+
+func (v *BoardView) Start(ctx script.Context) {
+	board, _ := v.Board.Get()
+	for range board.Tiles {
+		ctx.Spawn(board.Tile, script.Vec2{X: 1000})
+	}
+}
+
+func (v *BoardView) Preview(p script.ScenePreview) {
+	if v.Wrong {
+		panic("the board is wrong")
+	}
+	v.Calls++
+	board, _ := v.Board.Get()
+	luck := random.New(p.Seed(), "tiles")
+	for _, tile := range board.Tiles {
+		at := p.Position().Add(tile.Place).Add(script.Vec2{X: v.Move, Y: luck.Between(0, 5)})
+		switch {
+		case tile.Crate:
+			p.Show3D(string(tile.Name), board.Crate, script.Vec3{X: at.X}, nil)
+		case v.Loose:
+			p.Send(p.Spawn(board.Tile, at), Written{Text: tile.Says})
+		default:
+			p.Show(string(tile.Name), board.Tile, at, Written{Text: tile.Says, Leave: tile.Leave})
+		}
+	}
+}

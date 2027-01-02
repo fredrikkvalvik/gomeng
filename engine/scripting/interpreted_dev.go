@@ -304,6 +304,10 @@ func (h *Interpreted) Create(id int, name api.ScriptName, ctx api.Context) error
 	return h.call("Create", id, name, ctx)
 }
 
+func (h *Interpreted) CreatePreview(id int, name api.ScriptName, ctx api.Context) error {
+	return h.call("CreatePreview", id, name, ctx)
+}
+
 func (h *Interpreted) Remove(id int) error { return h.call("Remove", id) }
 
 func (h *Interpreted) Stop(id int) error { return h.call("Stop", id) }

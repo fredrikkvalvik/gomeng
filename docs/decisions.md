@@ -351,3 +351,6 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A mesh from code is ordinary: points with a normal, a color and a place in an image, and triangles. The engine has no grid, terrain or noise. | Owner's choice. Unity and Godot have the same, and it is good for more than one kind of game. What a game needs on top, it can make. If that comes up again and again, it can become a package. |
 | A script fills the lists of a mesh itself. | In interpreted code that is fast enough. Slow is a call into the engine for each triangle. |
 | `MeshShape.Show` copies the mesh. | The script can go on changing its own, and nothing half done is ever seen. |
+| What a script shows in a scene before Play is a method of its own, `Preview`, that only the editor calls. | Owner's choice. Running `Start` in the editor would also start music or send enemies, and it has to be clear what is for the editor. |
+| `Seed` of a preview is always 0. | Owner's choice. A preview may only change when something that it is made from does. |
+| A preview in a scene stands still. | It is there to place things by. What moves can be seen with Play. |

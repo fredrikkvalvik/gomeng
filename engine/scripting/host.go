@@ -10,6 +10,7 @@ type Host interface {
 	Systems() ([]api.Loader, error)
 	Names() ([]api.ScriptName, error)
 	Create(id int, name api.ScriptName, ctx api.Context) error
+	CreatePreview(id int, name api.ScriptName, ctx api.Context) error
 	Remove(id int) error
 	Stop(id int) error
 	Start(id int) error

@@ -277,8 +277,24 @@ func (m *Manager) RunTool(call api.ToolCall) (api.ToolAnswer, error) { return m.
 // fields. The script starts at the next Begin or Update. The other methods know it by
 // the ID this returns.
 func (m *Manager) Attach(name api.ScriptName, fields []api.Field, ctx api.Context) (id int, err error) {
+	return m.attach(m.host.Create, name, fields, ctx)
+}
+
+// AttachPreview is Attach for a script of which only the preview runs, see
+// script.ScenePreviewer.
+func (m *Manager) AttachPreview(name api.ScriptName, fields []api.Field, ctx api.Context) (id int, err error) {
+	return m.attach(m.host.CreatePreview, name, fields, ctx)
+}
+
+// Started says if a script has begun to run.
+func (m *Manager) Started(id int) bool {
+	a := m.find(id)
+	return a != nil && a.started
+}
+
+func (m *Manager) attach(create func(int, api.ScriptName, api.Context) error, name api.ScriptName, fields []api.Field, ctx api.Context) (id int, err error) {
 	a := &attachment{id: m.lastID + 1, ctx: ctx, last: api.Snapshot{Script: name, Fields: fields}}
-	if err := m.host.Create(a.id, name, ctx); err != nil {
+	if err := create(a.id, name, ctx); err != nil {
 		return 0, err
 	}
 	for _, f := range fields {

@@ -18,12 +18,13 @@ import (
 
 // world is a running scene: its entities and their scripts.
 type world struct {
-	file    paths.InGame // where the scene is from; empty if it is from nowhere
-	run     string       // tells this run of the scene from others
-	scene   *scene.Scene
-	scripts map[*scene.Component]int // what the script manager calls them
-	made    map[api.EntityID]bool    // the entities that scripts made
-	strayed bool                     // scripts have made or removed entities
+	file     paths.InGame // where the scene is from; empty if it is from nowhere
+	run      string       // tells this run of the scene from others
+	scene    *scene.Scene
+	scripts  map[*scene.Component]int // what the script manager calls them
+	made     map[api.EntityID]bool    // the entities that scripts made
+	strayed  bool                     // scripts have made or removed entities
+	standIns map[api.EntityID]bool    // in the game of a scenery: those whose scripts have only their previews
 }
 
 // newWorld makes what a state describes. Scripts that have a state continue
@@ -134,7 +135,11 @@ func (g *game) prepare(w *world, e *scene.Entity) error {
 		if _, running := w.scripts[c]; !ok || running {
 			continue
 		}
-		id, err := g.scripts.Attach(s.Name, s.Fields.Fields, scriptContext{scriptEntity{e, g}, s.Name})
+		attach := g.scripts.Attach
+		if w.standIns[e.ID()] {
+			attach = g.scripts.AttachPreview
+		}
+		id, err := attach(s.Name, s.Fields.Fields, scriptContext{scriptEntity{e, g}, s.Name})
 		if err != nil {
 			return fmt.Errorf("entity %s: attach script: %w", e, err)
 		}

@@ -22,6 +22,19 @@
 - `ShowPreview.Surface` says that a preview is on the surface of a workbench. There it may be empty, as long as nothing came from `Spawn`. It then shows the game's screen, so the user can put the first thing there.
 - `Preview.Around` says how much there is to see at least. `previewer.extent` counts it, also before there is anything to see, and the preview does not start over while it is empty. When the size changes, the first view does too. In 3D it is only about how far things go to each side: the eye makes no room for the corners of a box of that size.
 
+## Previews of scripts in a scene
+
+A script with the method `Preview` shows in the open scene what it will make. `api.ScriptType.Preview` says which scripts have one.
+
+- `scenery` in `engine/scenery.go` runs them, in one second `game` for all of them. It is there only while the editor is connected and does not play, and only if a script in the scene has a preview. `scriptCopy`, in `scriptcopy.go`, is what it has in common with a `previewer`.
+- That game has a **stand-in** for each entity with such a script, and for those above it, with the same ID. `standIns` makes them. A script that has started has none, so in a pause one sees the game. Neither has one with a field that lacks something, which `lacks` says.
+- `Manager.AttachPreview` makes a script of which only `Preview` runs: `Host.CreatePreview` gives its `instance` an `inScene`. What `Show` does is in `showing`, which previews of data use too.
+- Nothing is asked in every update. `Apply`, `Load` and a change of the data set `scenery.stale`, and the next update compares the stand-ins with the last ones. If only fields are different, the scripts get those. Otherwise it starts over.
+- After a change, the game has a few steps of `moment`, so that new things get their messages and look like themselves. Then it stands still.
+- `order` and `arrange` take the entities of the scenery along with those of the scenes, so the real game draws them, with its own images and models. Nothing else knows them: they are not in `worlds`, so they are not saved, and no script finds them. Lights and cameras among them do not count.
+- `game.makers` has the stand-in that each entity comes from. `At` returns that one's entity for a click.
+- If anything goes wrong, nothing of it is shown, and `ScriptProblem` says why.
+
 ## Tools of a game
 
 A **tool** is a function in the scripts that the editor shows as a panel, and as handles, lines and other marks in the scene or in a preview. `script.RegisterTool` keeps them by the type that they are for: a script, a type of data, or the type of a field. `api.DataType`, `api.ScriptType` and `api.Shape` list the tools of theirs.
