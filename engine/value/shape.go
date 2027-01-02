@@ -241,10 +241,7 @@ func (takes filter) fill(v api.Value, target reflect.Value) {
 			if !ok || !field.IsExported() || !takes(field, f.Value) {
 				continue
 			}
-			fresh := reflect.New(field.Type).Elem()
-			fresh.Set(target.FieldByIndex(field.Index))
-			takes.fill(f.Value, fresh)
-			target.FieldByIndex(field.Index).Set(fresh)
+			takes.fill(f.Value, target.FieldByIndex(field.Index))
 		}
 	case target.Kind() == reflect.Slice && v.Kind == api.KindList && target.Type().Elem().Kind() == reflect.Interface:
 		list := reflect.MakeSlice(target.Type(), 0, len(v.List))
