@@ -15,6 +15,7 @@ import (
 type Host struct {
 	systems []Loader
 	data    *api.GameData
+	read    map[api.DataID]readEntry // all that is in data
 
 	live  map[int]*instance
 	given map[EntityRef]Script // by a preview, for entities that are not made yet

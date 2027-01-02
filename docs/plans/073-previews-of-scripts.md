@@ -47,3 +47,5 @@ Unity runs the normal code of a script in the editor with `ExecuteAlways`, and w
 - Scenes with such scripts need another copy of the scripts, which takes about 0.6 s when the scene opens, and 90 MB. Others need nothing.
 - Lights and cameras that a preview makes do not count in the scene.
 - It was not clicked through by hand in the editor.
+
+**Step 1, 2027-01-02.** Each change converted all data of the game again, once for the game and once for the preview. Now only the entry that is different is converted. `BenchmarkPreview` measures it, in a dev build on an M1 Max: one change of a map with 225 tiles takes 13 ms instead of 17, and 13 instead of 76 if the game has ten such maps. Messages and `Show3D` were only a small part. It was not measured in the tower defense.

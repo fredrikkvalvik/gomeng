@@ -1,0 +1,5 @@
+format = 1
+
+[[entry]]
+key = "one"
+patch = "patch"

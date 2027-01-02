@@ -158,7 +158,9 @@ func TestReloadOnSave(t *testing.T) {
 		fields := []api.Field{{Name: "Sole", Value: valueOf(t, sole)}}
 		return []api.DataTable{{Name: "shoes", Entries: []api.DataEntry{{Key: "boot", Fields: fields}}}}
 	}
+	known := m.Types()
 	require.NoError(t, m.SetData(boot(3)))
+	assert.Same(t, known, m.Types(), "the scripts are the same")
 	runUntil("data of the editor", func() bool { return e.pos.Y == 8 })
 	assert.Equal(t, 3.0, sole())
 	require.NoError(t, m.EditData(data.SetField{Table: "shoes", Key: "boot", Field: "Sole", Value: valueOf(t, 4.)}))
